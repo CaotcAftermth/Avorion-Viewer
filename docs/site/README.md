@@ -59,3 +59,7 @@ Reference images are embedded in collapsible galleries, organized by their edito
 ## Place images with their controls
 
 Control captures belong beside the corresponding explanation: tool icons in tool-table rows, category symbols in the property-tab table, and panel images within the relevant task or property subsection. Do not collect them in a separate gallery chapter. `scripts/publish-manual-media.mjs` maintains this placement and can be rerun after capture updates.
+
+## November 30 reconciliation
+
+See [Documentation audit](../DOCUMENTATION_AUDIT_2026-11-30.md) for the source-baseline map, corrected workflows, screenshot provenance, and validation limits. `scripts/capture-docs-audit.mjs` refreshes the affected UI illustrations using the locally configured Windows Playwright runtime. `tests/documentation.check.mjs` includes the rebuilt turret, folder, texture, color, and coverage pages at desktop size, plus key updated workflows at mobile size. Original capture inventories are historical evidence; new captures do not certify every unchanged control.

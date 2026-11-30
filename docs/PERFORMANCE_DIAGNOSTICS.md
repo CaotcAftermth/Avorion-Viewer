@@ -38,3 +38,7 @@ Automated checks use `node --test tests/performance-diagnostics.test.mjs`. The b
 The hull writer counts vertices from shared topology and writes final attribute buffers directly. The legacy staging counters retain their meaning and report zero for this writer. The hull construction event records final attribute and index bytes, largest batch bytes, and vertex and instance counts. A separate event records classification, sizing, and writing with bounds calculation. Worker replies include the same metrics under `construction`. Finalization time includes picking tree setup, which is also reported separately. On worker installation the payload already owns its attribute buffers.
 
 These figures exclude block-local surface and crease scratch, classification records, seam processing storage, picking metadata, transparent sort records, and runtime pose copies. Zero model-scale numeric staging describes the hull attributes and initial blended indices. It does not measure worker heap or peak browser-process memory.
+
+## Progressive texture observations
+
+Native texture resolution first submits a lightweight preview, then uploads visible maps at original resolution. Preview-ready and native-textures-ready marks describe different stages; a preview frame is not proof that full-resolution maps are displayed. Shader Texture Resolution exposes this as **Native (512 px preview)**. See [Textures](site/content/textures.md) for user instructions.

@@ -1,0 +1,44 @@
+[
+  {
+    "file": "turret-preview-current.png",
+    "section": "studio",
+    "status": "recaptured 2026-11-30",
+    "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "turret-camera-settings-current.png",
+    "section": "timelines",
+    "status": "recaptured 2026-11-30",
+    "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "turret-animation-current.png",
+    "section": "turret-export",
+    "status": "recaptured 2026-11-30",
+    "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "ui-welcome.png",
+    "section": "splash-screen",
+    "status": "recaptured 2026-11-30",
+    "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "asset-folders-current.png",
+    "section": "assets",
+    "status": "recaptured 2026-11-30",
+    "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "editor-color.png",
+    "section": "colors",
+    "status": "recaptured 2026-11-30",
+    "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+    "density": 1.5
+  }
+]

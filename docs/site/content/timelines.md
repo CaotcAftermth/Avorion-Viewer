@@ -1,108 +1,73 @@
-# Create showcase cameras and timelines
+# Showcase cameras and timelines
 
-## Choose a camera preset
+## Choose a useful shot
 
-Open **Showcase & Timeline > Camera**.
+Open **Showcase & Timeline > Camera**. A simple preview needs only a camera and the Simulation Editor's Play button.
 
-| Preset | Presentation use |
+| Camera | Use |
 |---|---|
-| **manual** | Use your own viewport framing |
-| **orbit** | Move around the turret |
-| **close-up** | Show the design closely |
-| **barrel-focus** | Emphasize the barrel |
-| **tracking-view** | Show aiming movement |
-| **firing-profile** | Show firing from a useful profile |
-| **projectile-follow** | Present projectile motion |
-| **beam-showcase** | Present beam effects |
-| **hero-shot** | Use a presentation view |
-| **camera keys** | Follow your saved camera path |
+| **FreeCam** | Keep your own viewport framing; orbit, pan, and zoom with the normal controls |
+| **Overview** | See the whole turret |
+| **Orbit** | Move around the design |
+| **Barrel Detail** | Inspect the barrel assembly |
+| **Firing Side View** | See articulation and firing from the side |
+| **Barrel Sight** | Look along the barrel from just above its base |
+| **Rear Right** | View motion and firing from above, behind, and to the right |
 
-Camera Field of View and Camera Distance Scale change framing. Showcase Setup controls background and lighting separately from the main ship presentation.
+FreeCam preserves the displayed shot when selected. It uses normal viewport navigation, rather than a separate flight-control scheme.
 
-Dragging a preset camera normally returns you to manual framing. Camera-keys mode has special paused-edit behavior described below.
+Enable **Lock preset camera** to prevent viewport navigation from replacing a preset with FreeCam. A notice in the viewport explains that mouse navigation is disabled and offers **Unlock**. Selecting a block alone does not replace the camera. With the lock off, an actual navigation drag can switch to FreeCam.
 
-## Use the automated sequence
+Camera information follows **Viewport Overlays > Text > General Info** and the master overlays switch. The lock notice remains visible as an interaction warning.
 
-Enable **Automated sequence**. Choose its duration and whether to loop.
+## Adjust and reuse presets
 
-The sequence contains Inspection, Acquisition, Tracking, Firing, Detail, and Closing phases. In **Sequence Phases**, choose each phase's camera and whether firing, tracking, and the target marker are active.
+Open **Camera Settings** beside **View / Select** in the viewport header. Choose the preset to edit, adjust its position, yaw, pitch, lens, distance, or framing, and choose **Preview preset** to activate it. **Use current view** captures your composition; reset restores that preset's defaults. Undo and Redo apply to these adjustments.
 
-Phase starts are fractions of total duration. For example, 0.5 means halfway through the sequence. Changing total duration changes the time represented by those fractions.
+**Camera attachment** can follow the Base, Body, or Barrel position. Attachments follow position without inheriting component rotation; preset cameras keep a level horizon. Changing attachment preserves the composition, so movement may become apparent only when the turret articulates. Barrel Sight deliberately aims along the barrel while keeping the horizon level.
 
-Use the timeline controls to seek to a time, step backward or forward, play, pause, or restart. Step controls advance by 1/30 second.
+Preset adjustments are shared across turrets and saved automatically in this browser. They are not draft-only asset edits: Cancel or Discard in the asset modal does not undo them. Clearing site data removes these preferences.
 
-## Make a custom camera path
+Showcase background and presentation lighting affect the live preview and relevant rendered outputs. Review the output preview before downloading.
 
-A camera key saves a shot at a particular time. Playback moves between the keys.
+![Shared preset settings with component attachment and composition controls.](../assets/turret-camera-settings-current.png)
 
-1. Open **Camera keys** in Showcase & Timeline.
-2. Pause playback.
-3. Frame the first shot.
-4. Set **Seek time** to its time.
-5. Select **Add key at current time**.
-6. Set another time and frame the next shot.
-7. Add another key.
-8. Select **Play / Resume** to inspect the path.
+## Customize a sequence only when needed
 
-The first key switches the camera to camera-keys mode. A key row lets you change its time, anchor, and transition. **Jump** goes to it. **Update from view** replaces its framing while retaining its time and anchor. **Delete** removes it.
+Choose **Customize sequence…** for phase cameras, camera keyframes, and timed events. **Use simple preview** returns to the basic controls without deleting authored phases, keys, or events.
 
-Click a timeline key marker to jump to that key. To retime a key, edit its time field; the marker strip does not support drag-to-retime.
+The Simulation Editor shows phase, key, and event markers and uses the same selection as the Properties inspectors. Times and frame ranges follow its frame rate. Selecting a row or marker jumps to its start; edit timing in its inspector rather than dragging markers to retime them.
 
-## Choose anchors and transitions
+## Sequence Phases
+
+The preset sequence has Inspection, Acquisition, Tracking, Firing, Detail, and Closing phases. Each row aligns the phase name, frame range, and seconds. Select a phase to choose its camera and whether firing, tracking, and the target marker are active.
+
+The transition into a phase can be smooth with an adjustable duration, or a cut. Use cuts when a continuous move between very different shots would be distracting. Detail and Closing start with cuts. Review transitions during playback after changing cameras or timing.
+
+## Camera Keyframes
+
+1. Pause and seek to the desired time in the Simulation Editor.
+2. Frame the shot in the viewport.
+3. Choose **Add camera key**.
+4. Seek elsewhere, compose another shot, and add another key.
+5. Use **Preview camera path** and Play to review it.
+
+Select a key to inspect its frame, anchor, and transition. Updating the selected key from the current view replaces its composition. Duplicate frames are rejected. Jumping, seeking, or resuming the path returns to the saved camera; navigating while paused lets you compose without silently overwriting a key.
 
 | Anchor | Behavior |
 |---|---|
-| **world** | Keeps the key fixed in the scene |
-| **turret** | Follows the first muzzle position and barrel heading |
-| **target** | Follows the demonstration target |
+| **World** | Keep the shot fixed in scene coordinates |
+| **Follow turret position** | Follow the turret anchor's position without inheriting heading |
+| **Follow target position** | Follow the demonstration target position |
 
-The turret anchor follows heading, not barrel elevation. An estimated first muzzle makes the anchor approximate.
+Transitions to the next key are **Smooth**, **Linear**, or **Hold then cut**. Changing an anchor re-expresses the shot at that key's time; review the motion between keys afterward.
 
-Transitions to the next key can be **smooth**, **linear**, or **hold**. Hold produces a cut rather than a continuous move to the next shot.
+## Timed Events
 
-Changing an anchor re-expresses the shot at that key's time. Review the movement between keys after an anchor change.
+Timed events control firing, tracking, and target visibility on an active camera-key path. Choose an action and **Add at playhead**, then use the selected event's inspector to adjust its frame and behavior. **Keep previous** retains the preceding value. Before an event establishes a value, the Studio settings supply it.
 
-## Frame while using keys
+Editing events rebuilds simulation behavior at the current time. Keys and events can be generated from the preset sequence separately; clearing or regenerating one does not silently erase the other. Read replacement confirmations before accepting them.
 
-While paused in camera-keys mode, orbiting or zooming frees the viewport so you can compose a shot. This does not change an existing key.
+## Export the result
 
-Use **Update from view** or add a new key to keep the shot. **Follow keys**, seeking, jumping, or playing returns the view to the saved path. Dragging during playback pauses it.
-
-## Use sequence events
-
-Timed events can switch firing, tracking, or the target marker on and off. Unset event values use the normal Studio settings.
-
-Events affect simulation behavior. Editing them rebuilds playback at the current time.
-
-**Fill from preset sequence** converts the current preset sequence to editable camera keys and events. It replaces existing keys after confirmation. Save an asset copy first if you need to retain the old path.
-
-In camera-keys mode, sequence length follows the last key or event, with a minimum of one second.
-
-## Export a showcase
-
-Open **Showcase Export**.
-
-1. Choose an Export preset or set your own format.
-2. Set width and height.
-3. Set start time, duration, and frame rate.
-4. Choose transparency, effect quality, and target-marker visibility.
-5. Select **Export animation / still**.
-6. Wait for completion, or select **Cancel export**.
-7. Keep the downloaded output and its metadata file.
-
-**Use full sequence length** sets the start to 0 and uses the sequence duration, capped at 60 seconds.
-
-| Format | Result and limits |
-|---|---|
-| **PNG** | One still frame; supports transparency |
-| **PNG sequence** | ZIP of individual frames and sequence information; supports transparency |
-| **GIF** | Loopable animation with limited colors and binary transparency |
-| **WebM** | Silent video on browsers with supported VP8 WebCodecs; no alpha in this path |
-
-MP4 is not supported. WebM availability depends on the browser's encoder support.
-
-Showcase output dimensions are 16–4096 pixels per side. Frame rate is 24, 30, or 60. Duration is at most 60 seconds, and the selected time range must fit within 300 seconds.
-
-Studio GIF has separate limits from the ship Turntable GIF: at most 1280 pixels on a side and 120 million total frame-pixels. Encoded showcase output is also limited to 256 MiB. Reduce duration, resolution, or frame rate if an export is rejected.
-
-All showcase animations are silent. Save the library asset separately to retain the editable Studio and camera settings.
+Choose **Export Turret** from the modal footer or **Showcase Export**. Animation can use the Simulation Editor interval, full sequence, or a custom interval. See [Export a turret](../turret-export/) for formats, timing, guides, and rescaling.

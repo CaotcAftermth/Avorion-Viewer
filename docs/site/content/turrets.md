@@ -98,6 +98,10 @@ In **Turrets > Aiming Configuration**, enable or disable the selected turret for
 
 **Fixed aiming (coaxial assumption)** treats the weapon as fixed at its current direction. **Fixed weapon spread** sets the cone's half-angle. These are analysis assumptions, not edits to the game's combat statistics.
 
+## Preview or export a library turret
+
+Double-click its tile in Asset Library to open the isolated Turret Asset modal. [Preview a turret](../studio/) explains pose, mounting, guides, and the Simulation Editor; [Cameras and timelines](../timelines/) covers presentation. Choose **Export Turret** for models, images, blueprints, animations, or a resized native XML copy; see [Export a turret](../turret-export/). Saving the library draft is separate from updating a mounted instance.
+
 ## Component attachments
 
 

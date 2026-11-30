@@ -784,7 +784,7 @@
     },
     {
       "id": "editor-properties-scene-properties-model-summary-42",
-      "label": "Scene properties \u00b7 Model Summary",
+      "label": "Scene properties · Model Summary",
       "section": "editor-properties",
       "kind": "panel",
       "file": "controls/editor-properties-scene-properties-model-summary-42.png",
@@ -803,7 +803,7 @@
     },
     {
       "id": "editor-properties-scene-properties-capture-43",
-      "label": "Scene properties \u00b7 Capture",
+      "label": "Scene properties · Capture",
       "section": "editor-properties",
       "kind": "panel",
       "file": "controls/editor-properties-scene-properties-capture-43.png",
@@ -879,7 +879,7 @@
     },
     {
       "id": "turrets-turrets-socket-display-47",
-      "label": "Turrets \u00b7 Socket Display",
+      "label": "Turrets · Socket Display",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-socket-display-47.png",
@@ -898,7 +898,7 @@
     },
     {
       "id": "turrets-turrets-mounting-48",
-      "label": "Turrets \u00b7 Mounting",
+      "label": "Turrets · Mounting",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-mounting-48.png",
@@ -917,7 +917,7 @@
     },
     {
       "id": "turrets-turrets-socket-details-49",
-      "label": "Turrets \u00b7 Socket Details",
+      "label": "Turrets · Socket Details",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-socket-details-49.png",
@@ -955,7 +955,7 @@
     },
     {
       "id": "turrets-components-create-sockets-51",
-      "label": "Components \u00b7 Create Sockets",
+      "label": "Components · Create Sockets",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-create-sockets-51.png",
@@ -974,7 +974,7 @@
     },
     {
       "id": "turrets-components-component-socket-52",
-      "label": "Components \u00b7 Component Socket",
+      "label": "Components · Component Socket",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-component-socket-52.png",
@@ -993,7 +993,7 @@
     },
     {
       "id": "turrets-components-ship-component-files-53",
-      "label": "Components \u00b7 Ship Component Files",
+      "label": "Components · Ship Component Files",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-ship-component-files-53.png",
@@ -1031,7 +1031,7 @@
     },
     {
       "id": "coverage-weapon-coverage-visualization-55",
-      "label": "Weapon Coverage \u00b7 Visualization",
+      "label": "Weapon Coverage · Visualization",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-visualization-55.png",
@@ -1039,7 +1039,7 @@
       "cssHeight": 201.0,
       "pixelWidth": 831,
       "pixelHeight": 603,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1050,7 +1050,7 @@
     },
     {
       "id": "coverage-weapon-coverage-turret-scope-56",
-      "label": "Weapon Coverage \u00b7 Turret Scope",
+      "label": "Weapon Coverage · Turret Scope",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-turret-scope-56.png",
@@ -1058,7 +1058,7 @@
       "cssHeight": 119.0,
       "pixelWidth": 831,
       "pixelHeight": 357,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1069,7 +1069,7 @@
     },
     {
       "id": "coverage-weapon-coverage-analysis-57",
-      "label": "Weapon Coverage \u00b7 Analysis",
+      "label": "Weapon Coverage · Analysis",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-analysis-57.png",
@@ -1077,7 +1077,7 @@
       "cssHeight": 265.0,
       "pixelWidth": 831,
       "pixelHeight": 795,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1088,7 +1088,7 @@
     },
     {
       "id": "coverage-weapon-coverage-slice-settings-58",
-      "label": "Weapon Coverage \u00b7 Slice Settings",
+      "label": "Weapon Coverage · Slice Settings",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-slice-settings-58.png",
@@ -1096,7 +1096,7 @@
       "cssHeight": 310.0,
       "pixelWidth": 831,
       "pixelHeight": 930,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1107,7 +1107,7 @@
     },
     {
       "id": "coverage-weapon-coverage-appearance-colors-59",
-      "label": "Weapon Coverage \u00b7 Appearance & Colors",
+      "label": "Weapon Coverage · Appearance & Colors",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-appearance-colors-59.png",
@@ -1115,7 +1115,7 @@
       "cssHeight": 144.0,
       "pixelWidth": 831,
       "pixelHeight": 432,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1126,7 +1126,7 @@
     },
     {
       "id": "coverage-weapon-coverage-inspection-statistics-60",
-      "label": "Weapon Coverage \u00b7 Inspection & Statistics",
+      "label": "Weapon Coverage · Inspection & Statistics",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-inspection-statistics-60.png",
@@ -1134,7 +1134,7 @@
       "cssHeight": 199.0,
       "pixelWidth": 831,
       "pixelHeight": 597,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1145,7 +1145,7 @@
     },
     {
       "id": "coverage-weapon-coverage-comparison-export-61",
-      "label": "Weapon Coverage \u00b7 Comparison & Export",
+      "label": "Weapon Coverage · Comparison & Export",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-comparison-export-61.png",
@@ -1153,7 +1153,7 @@
       "cssHeight": 189.0,
       "pixelWidth": 831,
       "pixelHeight": 567,
-      "status": "captured",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1164,7 +1164,7 @@
     },
     {
       "id": "coverage-weapon-coverage-advanced-analysis-62",
-      "label": "Weapon Coverage \u00b7 Advanced Analysis",
+      "label": "Weapon Coverage · Advanced Analysis",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-advanced-analysis-62.png",
@@ -1172,7 +1172,7 @@
       "cssHeight": 925.6666666666666,
       "pixelWidth": 831,
       "pixelHeight": 2777,
-      "status": "visible-portion",
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset",
       "outlineCropPixels": [
         7,
         7,
@@ -1202,7 +1202,7 @@
     },
     {
       "id": "workspaces-workspace-settings-window-system-64",
-      "label": "Workspace settings \u00b7 Window system",
+      "label": "Workspace settings · Window system",
       "section": "workspaces",
       "kind": "panel",
       "file": "controls/workspaces-workspace-settings-window-system-64.png",
@@ -1335,5 +1335,8 @@
     }
   ],
   "capturePassCompleted": true,
-  "framing": "yellow outline; no outer margin"
+  "framing": "yellow outline; no outer margin",
+  "auditDate": "2026-11-30",
+  "auditNote": "Original captures are retained historical evidence, not all freshly validated. Superseded coverage panels were removed from published prose. New/replaced UI captures are listed separately in site/assets/audit-captures-2026-11-30.json.",
+  "currentAuditCaptures": "audit-captures-2026-11-30.json"
 }

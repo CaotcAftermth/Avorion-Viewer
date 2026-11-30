@@ -20,7 +20,7 @@
 
 Choose **Window > Open Color Workshop**, use the **Painting & Regions** workspace, or change an area's editor type to **Color Editor**.
 
-The editor has **Wheel**, **List**, **Palettes**, and **Regions** tabs. Open **Apply…** for channel, target, and paint history actions.
+The editor has vertical icon tabs for **Wheel**, **List**, **Palettes**, and **Regions**. Hover for their names; with a tab focused, Up/Down, Home, and End move between tabs. Open **Apply…** for channel, target, and paint history actions.
 
 ## Choose a named color
 
@@ -30,7 +30,7 @@ Use Wheel for a visual choice. Colors run from darker to lighter outward through
 
 List search can find names, RGB values, hexadecimal values, and source rows. A source row identifies a row in the supplied palette data; it is not a verified game item ID.
 
-Choose a base, then an available variant. The app does not invent missing variants. Its grayscale control selects an existing gray rather than making an arbitrary new RGB color.
+Choose a base, then an available variant. The app does not invent missing variants. With **Avorion colors** selected, its grayscale control snaps to the nearest existing grayscale base. With **All colors** enabled, grayscale can choose any value from black to white.
 
 ## Build a harmony
 

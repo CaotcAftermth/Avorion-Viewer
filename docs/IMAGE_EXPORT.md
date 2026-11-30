@@ -1,5 +1,8 @@
 # Image export
 
+> The ship workflow below remains a technical reference. For the Turret Asset modal's shared exporter, current categories, captured pose, animation layout, and native XML rescaling, see [Export a turret](site/content/turret-export.md) and [Turret integration](turret-integration.md).
+
+
 Open **File → Advanced Export… → Image Export**.
 
 ## Goals, visible controls and remembered settings

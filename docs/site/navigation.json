@@ -30,8 +30,8 @@
   {
     "id": "splash-screen",
     "title": "Splash Screen",
-    "status": "Manual chapter; source-reviewed, release validation ongoing",
-    "source": "Current app UI and manual authoring"
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md",
+    "source": "Current working-tree source; documentation audit 2026-11-30"
   },
   {
     "id": "topbar",
@@ -60,8 +60,8 @@
   {
     "id": "ui-regions",
     "title": "Regions",
-    "status": "Manual chapter; source-reviewed, release validation ongoing",
-    "source": "Current app UI and manual authoring"
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md",
+    "source": "Current working-tree source; documentation audit 2026-11-30"
   },
   {
     "id": "tabs-panels",
@@ -137,17 +137,15 @@
     "id": "turrets",
     "title": "Turrets & Components",
     "description": " Select turret sockets",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current source and documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; new links to turret preview/export; existing placement workflow retained"
   },
   {
     "id": "coverage",
     "title": "Weapon Coverage",
     "description": " Start an analysis",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "editor-info",
@@ -174,33 +172,29 @@
     "id": "colors",
     "title": "Color Editor",
     "description": " Open the Color Editor",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "assets",
     "title": "Asset Library",
     "description": " Turrets and Components",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "studio",
     "title": "Turret Studio",
     "description": " Open the turret asset workspace",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "timelines",
     "title": "Cameras & Timelines",
     "description": " Choose a camera preset",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "model-project",
@@ -225,30 +219,28 @@
   {
     "id": "export",
     "title": "Export",
-    "status": "Manual chapter; source-reviewed, release validation ongoing",
-    "source": "Current app UI and manual authoring"
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md",
+    "source": "Current working-tree source; documentation audit 2026-11-30"
   },
   {
     "id": "image-export",
     "title": "Images & Blueprints",
     "description": " Choose an image goal",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "model-export",
     "title": "3D Models & Print Geometry",
     "description": " Choose a starting goal",
-    "source": "WEB_APP_USER_GUIDE.md",
-    "sourceVersion": "0.12.0 deployed snapshot",
-    "status": "Migrated — release review required"
+    "source": "Current working-tree source; documentation audit 2026-11-30",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md"
   },
   {
     "id": "textures",
     "title": "Textures",
-    "status": "Manual chapter; source-reviewed, release validation ongoing",
-    "source": "Current app UI and manual authoring"
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md",
+    "source": "Current working-tree source; documentation audit 2026-11-30"
   },
   {
     "id": "reference",
@@ -271,5 +263,11 @@
     "source": "WEB_APP_USER_GUIDE.md",
     "sourceVersion": "0.12.0 deployed snapshot",
     "status": "Migrated — release review required"
+  },
+  {
+    "id": "turret-export",
+    "title": "Export a Turret",
+    "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md",
+    "source": "Current working-tree source; documentation audit 2026-11-30"
   }
 ]

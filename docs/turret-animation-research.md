@@ -1,5 +1,8 @@
 # Avorion turret animation reconstruction
 
+> Historical implementation/research note. Controls, camera names, and limitations here describe that phase, not the current interface. Use [Turret integration](turret-integration.md) and the [current manual](site/content/studio.md) for present behavior.
+
+
 Research date: October 28, 2026. This is a source-based reconstruction specification, not an implemented animation system or a claim of visual parity.
 
 The installed scripts specify all 19 standard weapon families, their appearance parameters, firing cadence, cooling, and turn-speed generation. They do not expose the complete renderer, barrel recoil curves, muzzle flash envelopes, or beam geometry algorithms. Faithful reconstruction requires preserving the scripted parameters and measuring the remaining native behavior in game.

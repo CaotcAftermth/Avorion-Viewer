@@ -1,23 +1,25 @@
 # Textures
 
-Textures supply game surface detail. They are optional: without them, the viewer uses plain colors and fallback surfaces. Loading textures changes appearance, not block geometry.
+Textures supply optional game surface detail. Without them, the viewer uses plain colors and fallback surfaces. Loading textures changes appearance, not block geometry.
 
-## Load a texture folder
+## Load game textures
 
-Use Welcome's **Load texture folder…**, or **File > Load local texture folder…**. Choose the folder containing the game texture images, wait for loading to finish, and examine the result in an appropriate material or rendered display mode.
+Open **File > Asset folders…** and choose **Import Textures folder…**, then select the game's **blocks** folder. Welcome also offers **Load texture folder…**. Use a material or rendered display mode to examine the result.
 
-## Browser storage and folders
+For a remembered link, use **Link Textures folder…**. If the browser blocks AppData or Program Files, import directly or copy blocks to `Documents/Avorion Textures/blocks` and link that copy. See [Folders & saved models](../assets/) for reconnecting, refreshing, and storage behavior.
 
-Texture originals can be retained in this browser for later visits. Folder handles and permission behavior depend on the browser. If a remembered folder cannot reconnect, use the one-time picker. Clearing site data can remove retained textures; keep your game installation and original files.
+## Preview and native resolution
+
+**Properties > Shaders > Texture Resolution** offers fixed resolutions and **Native (512 px preview)**. Native first displays a lightweight preview, then upgrades visible texture maps to their original dimensions. A briefly softer preview during loading does not mean the originals were replaced. Fixed-resolution options resample the display maps.
+
+Imported originals can be retained in this browser and restored on later visits. Wait for loading and upgrades before judging detail. You do not need to reimport the same textures to switch display resolution. Another browser or device may require its own import; project files are not a backup of your texture library.
 
 ## Troubleshoot appearance
 
-Check the current display mode, whether textures loaded successfully, and any Info warnings. A loaded texture cannot provide a detail that the source asset does not contain. Lighting and shader controls also affect the result.
+Check display mode, the loaded texture status, Texture Resolution, and Info warnings. Lighting, shader settings, and the source texture itself also affect the result. Updating a copy of the game folder does not automatically refresh imported files; import again or update and relink your copy.
 
-## Unload and reuse
-
-**File > Unload textures** clears the viewer's loaded texture library. It does not delete the game folder. Avoid assuming a project file includes your texture library; another browser may need a separate texture import.
+**File > Unload textures** removes the loaded/saved texture import without deleting the game folder. Clearing site data can also remove retained textures.
 
 ## Asset rights
 
-Use textures you are allowed to access and redistribute. This documentation's tutorial ship and examples require no imported game texture pack.
+Use textures you are allowed to access and redistribute. The manual's tutorial examples require no imported game texture pack.

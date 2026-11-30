@@ -1,30 +1,19 @@
 # Manage folders and saved models
 
-## Choose asset folders
+## Link or import a folder
 
-Open **File > Asset folders…**. The dialog has separate rows for **Textures**, **XML models**, and **Other assets**.
+Open **File > Asset folders…** for Textures, XML models, and Other assets. Your original files stay unchanged.
 
-Choose the folder that belongs to each row. A remembered folder is a permitted location that the app can read again. It is different from a downloaded backup.
+- **Link** remembers read access to a folder where the browser permits it. If access expires, use **Reconnect folders** or choose the folder again.
+- **Import** reads files without keeping a folder link. You can choose it immediately; you do not need to try Link first.
 
-In supported Chrome and Edge configurations, the browser can remember the folder. On a later visit, it can reconnect automatically or ask you to select **Reconnect folders**.
+Browsers can block linking folders under **AppData** or **Program Files**. For game textures, choose **Import Textures folder…** and select the game's **blocks** folder.
 
-If a folder moves or permission is lost, reconnect it or choose it again.
+If you prefer a link, copy the **blocks** folder to an unrestricted location, such as `Documents/Avorion Textures/blocks`, then choose **Link Textures folder…** and select that copy.
 
-## Use the one-time picker
+Textures and imported XML model copies are retained in this browser. Other imported assets are available for the current session. After game files change, import the textures again, update the linked copy and link it again, or use **Refresh imported models…** for models. A folder link is not a live file watcher.
 
-Browsers can refuse to remember protected folders. This can affect game folders under Program Files and ship folders under AppData.
-
-If the folder chooser reports **Can't open this folder**:
-
-1. Return to **File > Asset folders…**.
-2. Select **Use one-time picker…** when offered.
-3. Choose the folder again.
-
-The app can keep copies of ship files and loaded textures in browser storage. The browser does not need to retain permission to the original folder for those copies.
-
-A one-time ship-folder copy does not update itself when you save new ships in the game. Use **Refresh…** and choose the folder again to read its current contents.
-
-Browsers without remembered-folder support use a one-time picker.
+Browsers without folder-link support provide Import instead. Clearing site data can remove imported copies and remembered links; keep your original files.
 
 ## Find a ship in the model browser
 

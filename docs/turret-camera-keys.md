@@ -1,5 +1,8 @@
 # Turret Studio: camera keys
 
+> Historical implementation/research note. Controls, camera names, and limitations here describe that phase, not the current interface. Use [Turret integration](turret-integration.md) and the [current manual](site/content/studio.md) for present behavior.
+
+
 Added November 1, 2026. Lets you build a custom showcase camera path by framing the viewport and saving keys at timeline times. Playback, seeking and every showcase export format (PNG, PNG sequence, GIF, WebM) follow the same path, because the keyed camera is evaluated from simulation time just like the built-in presets.
 
 ## Use

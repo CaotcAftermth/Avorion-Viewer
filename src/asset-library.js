@@ -116,14 +116,13 @@ function statusText(kind) {
   if (entry.state === 'copy') return `${entry.name} · ${entry.files.length} model${entry.files.length === 1 ? '' : 's'} · saved copy from ${new Date(entry.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
   if (entry.state === 'prompt') return `${entry.name} · needs one click to reconnect` + textures;
   if (entry.state === 'denied') return `${entry.name} · ${entry.error || 'not available'}` + textures;
-  return `${entry.name} · ${entry.files.length} ${kind === 'models' ? 'model' : 'file'}${entry.files.length === 1 ? '' : 's'}${entry.state === 'session' ? ' · this session only' : ''}` + textures;
+  return `${entry.name} · ${entry.files.length} ${kind === 'models' ? 'model' : 'file'}${entry.files.length === 1 ? '' : 's'}${entry.state === 'session' ? (kind === 'textures' ? ' · imported files (no folder link)' : ' · this session only') : ''}` + textures;
 }
 
 export function mountAssetLibrary(host, actions) {
   const remembered = supportsFolderHandles();
   const note = document.createElement('p'); note.className = 'panel-note';
-  note.textContent = (remembered ? 'Folders you choose here are remembered and reopen on your next visit. If the browser asks again, one Reconnect click restores them all. ' : 'This browser cannot remember folders. ')
-    + 'Loaded textures, and ships read with the one-time picker, are saved in this browser either way.';
+  note.textContent = 'Choose the folders the app should read. Your original files stay unchanged.';
   const banner = document.createElement('div'); banner.className = 'asset-folder asset-reconnect';
   const bannerText = document.createElement('span'); bannerText.className = 'panel-note';
   const reconnectAll = document.createElement('button'); reconnectAll.type = 'button'; reconnectAll.textContent = 'Reconnect folders';
@@ -145,10 +144,27 @@ export function mountAssetLibrary(host, actions) {
     const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Load textures';
     const drop = document.createElement('button'); drop.type = 'button'; drop.textContent = 'Forget';
     const once = document.createElement('button'); once.type = 'button';
-    const hint = document.createElement('p'); hint.className = 'panel-note asset-blocked-hint';
-    hint.textContent = kind === 'models'
-      ? 'Chrome cannot remember folders inside Program Files or AppData, where Avorion saves ships. Use the one-time picker for those: the app keeps a copy of your ships, so you only pick again to pick up new ones.'
-      : 'Chrome cannot remember folders inside Program Files or AppData, where Steam installs Avorion. Use the one-time picker for those' + (kind === 'textures' ? ': loaded textures stay saved in this browser, so this is a one-time step.' : '.');
+    const hint = document.createElement('div'); hint.className = 'panel-note asset-folder-help';
+    const importHelp = kind === 'textures'
+      ? 'Choose the game’s blocks folder. Textures are saved in this browser. Import again when game textures change.'
+      : kind === 'models' ? 'Import saves a copy of your ships in this browser. Refresh imported models to add new or changed ships.'
+      : 'Imported files are available until you close the app.';
+    function explainFolder(){
+      hint.replaceChildren();
+      const paragraph=text=>{const p=document.createElement('p');p.textContent=text;hint.append(p);};
+      if(offerOnce.has(kind))paragraph('The folder was not linked. You can still import its files.');
+      if(kind==='textures'){
+        if(remembered)paragraph('Is your texture folder inside AppData or Program Files? The browser may block linking it. You have two options:');
+        const choices=document.createElement('ul');
+        const choice=(title,text)=>{const li=document.createElement('li'),strong=document.createElement('strong');strong.textContent=title+' ';li.append(strong,text);choices.append(li);};
+        choice('Import from the game:', 'Choose Import Textures folder… and select the game’s blocks folder. The app saves the textures in this browser.');
+        if(remembered)choice('Link a copy:', 'Copy the blocks folder to Documents (for example, Documents/Avorion Textures/blocks). Choose Link Textures folder… and select that copy.');
+        hint.append(choices);paragraph(remembered?'If game textures change, import again or update your copied blocks folder and link it again.':'If game textures change, import the blocks folder again.');
+      }else{
+        paragraph(importHelp);
+        if(remembered)paragraph('Link remembers the folder for future visits. If linking is blocked, use Import or copy the folder to Documents and link that copy.');
+      }
+    }
     // Models get a searchable browser below the row instead of a dropdown.
     const browserHost = kind === 'models' ? document.createElement('div') : null;
     let browser = null, browsed = null;
@@ -158,16 +174,19 @@ export function mountAssetLibrary(host, actions) {
         if (list.length && browsed !== list) { browsed = list; browser ??= mountModelBrowser(browserHost, { openModel: actions.openModel }); void browser.update(entry.name, list); }
         else if (!list.length && browser) { browser.dispose(); browser = null; browsed = null; }
       }
-      pick.textContent = (entry ? 'Change ' : 'Choose ') + label + ' folder…';
+      pick.textContent = (remembered ? (entry?.handle ? 'Change linked ' : 'Link ') : 'Import ') + label + ' folder…';
+      pick.title = remembered ? 'Remember this folder for future visits. If the browser blocks it, import the files or link a copy in Documents.' : importHelp;
       status.textContent = statusText(kind);
       again.hidden = !(entry?.state === 'prompt' || (entry?.state === 'denied' && entry.handle));
       drop.hidden = !(entry?.handle || entry?.state === 'copy');
       drop.title = entry?.state === 'copy' ? 'Delete the saved copy of these ships from this browser. Files on disk are not touched.' : 'Stop remembering this folder. Files on disk are not touched.';
       const refresh = entry?.state === 'copy';
-      once.textContent = refresh ? 'Refresh…' : 'Use one-time picker…';
-      once.title = refresh ? 'Pick the ships folder again to pick up ships saved since the copy was made.' : 'Read a folder the browser will not remember, such as one inside Program Files or AppData.';
-      once.hidden = !(refresh || offerOnce.has(kind));
-      hint.hidden = !offerOnce.has(kind);
+      once.textContent = refresh ? 'Refresh imported models…' : 'Import ' + label + ' folder…';
+      once.title = refresh ? 'Choose the ships folder again to update the saved copy.' : 'Choose the original folder. The app reads its files without linking the folder.';
+      once.hidden = !remembered;
+      explainFolder();
+      hint.classList.toggle('asset-blocked-hint', offerOnce.has(kind));
+      hint.hidden = false;
       open.hidden = kind !== 'textures' || !list.length;
     };
     const run = async (button, job) => {

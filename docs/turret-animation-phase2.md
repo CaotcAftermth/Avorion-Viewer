@@ -1,5 +1,8 @@
 # Initial weapon effects  -  development history
 
+> Historical implementation/research note. Controls, camera names, and limitations here describe that phase, not the current interface. Use [Turret integration](turret-integration.md) and the [current manual](site/content/studio.md) for present behavior.
+
+
 > Historical milestone report. For current behavior, see [Turret Studio](TURRET_STUDIO.md).
 
 ## Status since this milestone

@@ -9,11 +9,12 @@ const handler=viewerHandler('.');const server=http.createServer((req,res)=>{if(r
 const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));const root=`http://127.0.0.1:${server.address().port}`;
- for(const id of ['', 'window-system/','editor-viewport/','areas/','image-export/']){
+ for(const id of ['', 'window-system/','editor-viewport/','areas/','image-export/','studio/','timelines/','turret-export/','coverage/','assets/','textures/','colors/','splash-screen/']){
   await page.goto(root+'/docs/'+id);assert.equal(await page.locator('h1').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.equal(await page.locator('.sidebar-tree').count(),1);for(const image of await page.locator('article img').all()){await image.evaluate(el=>el.decode());const size=await image.boundingBox();if(await image.evaluate(el=>el.classList.contains('manual-small-image')))assert.ok(Math.abs(size.height-50)<1);else assert.ok(size.height<=801);assert.ok(size.width<=((await image.evaluate(e=>e.classList.contains('manual-bar-image')))?1227:801));}
   await page.screenshot({path:`test-results/documentation/furo-${id.replace('/','')||'home'}.png`});
  }
+ for(const id of ['studio','timelines','turret-export','assets','coverage']){await page.setViewportSize({width:390,height:844});await page.goto(root+'/docs/'+id+'/');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,id+' mobile overflow');}await page.setViewportSize({width:1500,height:1000});
  await page.emulateMedia({colorScheme:'dark'});await page.goto(root+'/docs/window-system/');
  const demo=page.frameLocator('iframe.manual-window-frame');await demo.locator('.area').first().waitFor();assert.equal(await demo.locator('.area').count(),2);
  const divider=demo.getByRole('separator').first();const original=await divider.getAttribute('aria-valuenow');await divider.focus();await page.keyboard.press('ArrowLeft');assert.notEqual(await divider.getAttribute('aria-valuenow'),original);await divider.dblclick();assert.equal(await divider.getAttribute('aria-valuenow'),'50');

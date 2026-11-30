@@ -1,5 +1,8 @@
 # Turret Studio
 
+> Current workflow and ownership: [Turret integration](turret-integration.md). User controls: [Preview a turret](site/content/studio.md), [Cameras and timelines](site/content/timelines.md), [Export a turret](site/content/turret-export.md). This overview summarizes capabilities; the phase links below are development history.
+
+
 Open a turret library asset and select Turret Properties. The editor uses an isolated workspace so editing and playback do not replace the main ship scene.
 
 ## Capabilities

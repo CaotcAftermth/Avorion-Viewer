@@ -124,3 +124,8 @@ If preparation fails, reduce dimensions, supersampling, or costly effects. A lar
 Some rendering stages cannot stop immediately. Wait for cancellation to finish before starting another large export.
 
 Weapon Coverage overlays are excluded from image and blueprint outputs. App panels are also excluded. Use your browser or operating system's screen capture if you need an image of the interface itself.
+
+
+## Images from the Turret Asset modal
+
+Choose **Export Turret > Image & Blueprint** for a rendered still, transparent turret, or blueprint. **Customize blueprint…** opens its detailed settings; the footer's Export action prepares and downloads the result. Turret turntables are in **Animation**, alongside simulation output. These controls differ from the ship export's Prepare/Download workflow. See [Export a turret](../turret-export/).

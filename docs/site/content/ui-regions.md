@@ -21,3 +21,8 @@ This is the editor's working content: a viewport canvas, Outliner tree, color ch
 ## Paint regions
 
 For named sets such as hull trim or engines, see [Color Editor](../colors/). They do not change the screen layout.
+
+
+## Drag numeric values
+
+Drag an editable numeric field to adjust its value, or click it to type precisely. Where pointer lock is supported, dragging uses relative motion and a wrapping cursor, so reaching the screen edge does not stop the adjustment. Release commits the change; Escape cancels the current drag. If pointer lock is denied or unavailable, the field uses ordinary pointer dragging.

@@ -1,5 +1,8 @@
 # Avorion Viewer documentation plan
 
+> Historical planning document. The current publication tree is `site/manual.json`; the November 30 reconciliation and remaining validation limits are in [Documentation audit](DOCUMENTATION_AUDIT_2026-11-30.md). Version numbers and proposed workflows below are not the current release contract.
+
+
 Status: proposed implementation plan. This document authorizes no deployment and makes no application changes.
 
 ## 1. Outcome and visual direction

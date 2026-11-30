@@ -441,7 +441,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-visualization-55.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-turret-scope-56",
@@ -449,7 +449,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-turret-scope-56.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-analysis-57",
@@ -457,7 +457,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-analysis-57.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-slice-settings-58",
@@ -465,7 +465,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-slice-settings-58.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-appearance-colors-59",
@@ -473,7 +473,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-appearance-colors-59.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-inspection-statistics-60",
@@ -481,7 +481,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-inspection-statistics-60.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-comparison-export-61",
@@ -489,7 +489,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-comparison-export-61.png",
-      "status": "captured"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "coverage-weapon-coverage-advanced-analysis-62",
@@ -497,7 +497,7 @@
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-advanced-analysis-62.png",
-      "status": "visible-portion"
+      "status": "superseded; removed from manual 2026-11-30; retained as historical asset"
     },
     {
       "id": "property-symbols-workspace-settings-63",
@@ -562,6 +562,52 @@
       "kind": "control",
       "file": "controls/assets-area-options-70.png",
       "status": "captured"
+    }
+  ],
+  "auditDate": "2026-11-30",
+  "auditNote": "Original captures are retained historical evidence, not all freshly validated. Superseded coverage panels were removed from published prose. New/replaced UI captures are listed separately in site/assets/audit-captures-2026-11-30.json.",
+  "currentAuditCaptures": [
+    {
+      "file": "turret-preview-current.png",
+      "section": "studio",
+      "status": "recaptured 2026-11-30",
+      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "density": 1.5
+    },
+    {
+      "file": "turret-camera-settings-current.png",
+      "section": "timelines",
+      "status": "recaptured 2026-11-30",
+      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "density": 1.5
+    },
+    {
+      "file": "turret-animation-current.png",
+      "section": "turret-export",
+      "status": "recaptured 2026-11-30",
+      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "density": 1.5
+    },
+    {
+      "file": "ui-welcome.png",
+      "section": "splash-screen",
+      "status": "recaptured 2026-11-30",
+      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "density": 1.5
+    },
+    {
+      "file": "asset-folders-current.png",
+      "section": "assets",
+      "status": "recaptured 2026-11-30",
+      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "density": 1.5
+    },
+    {
+      "file": "editor-color.png",
+      "section": "colors",
+      "status": "recaptured 2026-11-30",
+      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "density": 1.5
     }
   ]
 }

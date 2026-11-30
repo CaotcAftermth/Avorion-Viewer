@@ -1,5 +1,8 @@
 # Advanced Export  -  milestones 1–4
 
+> The ship workflow below remains a technical reference. For the Turret Asset modal's shared exporter, current categories, captured pose, animation layout, and native XML rescaling, see [Export a turret](site/content/turret-export.md) and [Turret integration](turret-integration.md).
+
+
 Open **File > Advanced Export** after loading a ship or block preview. Start with a goal: **Blender / game asset** (GLB, editable grouped mesh, real scale), **3D print** (3MF printable shell, 100 mm longest dimension, sealed cavities filled) or **Quick share** (GLB of the visible blocks, real scale). A goal fills the form; changing any value switches to **Custom**. File format, geometry output, scope and size stay visible. Placement, colors, repair, transparency, thin-block filtering, cavity fill, solid tolerance and memory budget sit under **Advanced**, and rows that do not apply to the current format or mode are hidden.
 
 **Size** is either **Real scale (1 unit = 1 m)**, the default for GLB, glTF and OBJ, or **Fit longest dimension** in millimetres, the default for STL and 3MF. Real scale passes `unitScale: 1000` (mm per native unit) to the pipeline, so glTF output stays at one metre per Avorion unit.

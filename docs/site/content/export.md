@@ -14,3 +14,8 @@ Export turns the working model or viewport into a game file, picture, animation 
 | GLB, glTF, OBJ or print geometry | Advanced Export > 3D Model Export |
 
 The subchapters explain settings, units, preparation and limitations for each output family. Keep source files and a project alongside exported assets.
+
+
+## Export an individual turret
+
+Open a turret asset and choose **Export Turret**. Its shared exporter adds **Animation** and **Rescale/Export Turret** alongside model, image, and blueprint output. [Export a turret](../turret-export/) explains captured poses, simulation intervals, guides, and native XML scaling.

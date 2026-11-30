@@ -25,7 +25,9 @@ These are starting settings. Read the selected format, geometry output, scope, a
 
 Mesh exports do not bake the full game-style shader, surface textures, secondary-color blending, glow sprites, or animated effects. Metadata can retain information that the visible mesh material does not reproduce.
 
-Embedded turret designs are omitted by the documented mesh conversion. Do not assume a mesh contains every native turret plan or every item visible in another workflow. Read warnings and examine the processed result. Keep XML for original game data.
+Mounted and restored turret geometry participates in supported mesh outputs. An embedded native turret plan that has not become a mounted instance is not automatically a visible mesh. Read warnings and inspect the processed result; keep XML for original game data.
+
+For an individual library turret, open its asset modal and choose **Export Turret > 3D Model Export**. That route captures its pose and offers component selection. See [Export a turret](../turret-export/).
 
 Mounted component geometry participates in supported mesh and image outputs.
 

@@ -22,7 +22,7 @@ An asset is a reusable imported design. A mounted copy is an instance of that de
 
 Open an **Asset Library** editor, then choose **Turrets** or **Components** in its header. These are separate libraries.
 
-Press **Space** over a suitable non-text editing area to open the **Quick Asset Library**. It leaves the viewport available for placement. Use its close button or **Escape** to close it.
+Press **Space** over a suitable non-text editing area to open the **Quick Asset Library**. It leaves the viewport available for placement. Use its close button or **Escape** to close it. The mouse wheel scrolls along the asset row when it overflows.
 
 ## Import and organize assets
 
@@ -40,7 +40,7 @@ Press **Space** over a suitable non-text editing area to open the **Quick Asset 
 <!-- end-inline-capture -->
 
 
-Use the **+** tile to import the appropriate XML design. Importing the same design can select the existing asset instead of making a duplicate.
+Use the **+** tile to choose **Import XML files…** or **Import folder…** for the appropriate designs. Imported subfolders appear as folder tiles; use the path or Up control to navigate. Inside a folder, **Move from library…** lets you select top-level library entries and choose **Move selected** to move them into that folder. Both library and Quick Asset Library offer **Search assets**. Importing the same design can select the existing asset instead of making a duplicate.
 
 Click a tile to select it. Double-click the tile to open its asset workspace. Double-click the name, or focus it and press **F2** or **Enter**, to rename it. Press Enter to save the name or Escape to cancel.
 
@@ -58,6 +58,8 @@ An asset workspace is a separate editing window inside the app. Its changes rema
 
 Editing a library asset does not automatically update every mounted copy. Inspect the instance update controls before changing an existing layout.
 
+For turret playback, mounting previews, and output, see [Preview a turret](../studio/) and [Export a turret](../turret-export/).
+
 ## Manage the source of a mounted turret
 
 With a turret selected, open **Properties > Turrets > Selected Turret**. The library source controls show the mounted and library revisions where available.
@@ -73,31 +75,22 @@ If the source is unavailable, the mounted copy remains usable. This does not res
 ## Folders & saved models
 
 
-### Choose asset folders
+### Link or import a folder
 
-Open **File > Asset folders…**. The dialog has separate rows for **Textures**, **XML models**, and **Other assets**.
+Open **File > Asset folders…** for Textures, XML models, and Other assets. Your original files stay unchanged.
 
-Choose the folder that belongs to each row. A remembered folder is a permitted location that the app can read again. It is different from a downloaded backup.
+- **Link** remembers read access to a folder where the browser permits it. If access expires, use **Reconnect folders** or choose the folder again.
+- **Import** reads files without keeping a folder link. You can choose it immediately; you do not need to try Link first.
 
-In supported Chrome and Edge configurations, the browser can remember the folder. On a later visit, it can reconnect automatically or ask you to select **Reconnect folders**.
+Browsers can block linking folders under **AppData** or **Program Files**. For game textures, choose **Import Textures folder…** and select the game's **blocks** folder.
 
-If a folder moves or permission is lost, reconnect it or choose it again.
+If you prefer a link, copy the **blocks** folder to an unrestricted location, such as `Documents/Avorion Textures/blocks`, then choose **Link Textures folder…** and select that copy.
 
-### Use the one-time picker
+Textures and imported XML model copies are retained in this browser. Other imported assets are available for the current session. After game files change, import the textures again, update the linked copy and link it again, or use **Refresh imported models…** for models. A folder link is not a live file watcher.
 
-Browsers can refuse to remember protected folders. This can affect game folders under Program Files and ship folders under AppData.
+Browsers without folder-link support provide Import instead. Clearing site data can remove imported copies and remembered links; keep your original files.
 
-If the folder chooser reports **Can't open this folder**:
-
-1. Return to **File > Asset folders…**.
-2. Select **Use one-time picker…** when offered.
-3. Choose the folder again.
-
-The app can keep copies of ship files and loaded textures in browser storage. The browser does not need to retain permission to the original folder for those copies.
-
-A one-time ship-folder copy does not update itself when you save new ships in the game. Use **Refresh…** and choose the folder again to read its current contents.
-
-Browsers without remembered-folder support use a one-time picker.
+![Asset folders offers Link and Import with guidance before opening a picker.](../assets/asset-folders-current.png)
 
 ### Find a ship in the model browser
 

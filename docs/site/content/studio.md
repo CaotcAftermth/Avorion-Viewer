@@ -1,102 +1,81 @@
-# Use Turret Studio
+# Preview a turret in action
 
-## Open the turret asset workspace
+## Open a turret
 
-Double-click a turret's preview tile in **Asset Library > Turrets**. The separate workspace contains a viewport, structure tools, and turret Properties.
+Double-click a turret tile in **Asset Library > Turrets**. The Turret Asset modal has its own viewport, Outliner, Properties, and **Simulation Editor** below the viewport. Editing here leaves the main ship scene independent.
 
-Changes in this workspace do not replace the main ship scene. Choose **Save asset** to keep the edited library asset. Cancel leaves the saved asset unchanged.
+For a first preview:
 
-The asset Properties categories are:
+1. Open **Turret Studio** and choose a **Preview weapon**.
+2. Choose tracking, firing, or both, and a target motion.
+3. Press **Play** in the Simulation Editor header.
+4. Choose a camera in **Showcase & Timeline > Camera**.
+5. Choose **Export Turret** when the preview is ready.
 
-| Category | Purpose |
+New previews start paused with a ten-second looping interval. Custom phases, camera keys, and timed events are optional; see [Showcase cameras and timelines](../timelines/).
+
+![Turret preview with Properties and the Simulation Editor below the viewport.](../assets/turret-preview-current.png)
+
+## Find the Properties controls
+
+| Tab | Purpose |
 |---|---|
-| **Structure** | Select structural groups, control visibility, and change selected block colors |
-| **Pose & Mechanics** | Set the preview pose and show axes or muzzle guides |
-| **Turret Studio** | Choose a weapon demonstration and its playback settings |
-| **Showcase & Timeline** | Set presentation cameras, sequences, keys, and events |
-| **Showcase Export** | Export a still or animation |
-| **Calibration & Development** | Compare reference media and adjust effect appearance |
+| **Structure** | Select, hide, or isolate Base, Body, and Barrel; edit selected block colors |
+| **Pose & Mechanics** | Set pose, preview mounting orientation, and viewport guides |
+| **Turret Studio** | Choose a preview weapon, behavior, target, and effects |
+| **Showcase & Timeline** | Choose a camera or optionally author a sequence |
+| **Showcase Export** | Review the output setup and open Export Turret |
+| **Calibration & Development** | Compare reference media and calibrate effect appearance |
 
-Use the Properties search field to find controls across these categories.
+The tabs retain the Properties editor layout. Search finds controls across them.
 
-## Examine the turret structure
+## Structure and pose
 
-In Structure, select **Base**, **Body**, or **Barrel** groups. Component Visibility can hide groups or isolate the selected structural group.
+Each Base, Body, and Barrel row has a selection button and the same **Hide** eye and **Isolate** icons used in the Outliner. Empty structural groups are unavailable. These groups are distinct from the ship Components library.
 
-**Block Appearance** changes selected block colors in the asset draft. The Base/Body/Barrel groups describe turret structure. They are different from the separate ship Components library.
+**Body rotation** spans 0–360°. **Barrel elevation** uses the turret's limits. **Neutral pose** smoothly returns the preview to neutral. Drag numeric fields to adjust them, or click to type. Supported pointer-lock dragging wraps the displayed cursor at the screen edge; Escape cancels the drag. If pointer lock is unavailable, ordinary dragging remains available.
 
-This interface does not provide a complete turret construction or rig-authoring system. Selection and appearance changes do not establish new rotation pivots or authored muzzle data.
+**Viewport Guides** offers rotation axes, muzzle positions, and attachment point. Body rotation is magenta, elevation is gold, muzzles are cyan, and the attachment point is lime. Guides help inspect the imported rig; they do not author new pivots or muzzles. Read the status to distinguish authored muzzle positions from estimates.
 
-## Set a preview pose
+## Preview a mounting orientation
 
-In Pose & Mechanics, adjust **Body rotation** and **Barrel elevation**. Use **Neutral pose** to reset the preview.
+In **Pose & Mechanics > Preview Mount**, choose Top, Underside, Left, Right, Front, or Rear. Add a mounting plate or reference plane if useful. The preview camera keeps a level horizon as the model changes orientation.
 
-Enable **Show rotation axes** or **Show muzzle positions** to examine the guides:
+This changes the presentation, not the source design's game mounting data. A plate or plane is a visual reference, not part of the exported mesh. Enable **Include mount reference in exports** if you want it in visual outputs. Native XML exports retain the authored orientation. See [Export a turret](../turret-export/) for output differences.
 
-- Violet identifies body rotation.
-- Yellow identifies barrel elevation.
-- Cyan identifies muzzle positions.
+## Use the Simulation Editor
 
-Rotation guides use dashed lines and rings. They are not the world coordinate axes. If no muzzle information is defined, some demonstrations use an estimated fallback. Read the status message.
+The centered header controls jump to the start or end, step one frame, play/pause, and restart. Drag the timeline to scrub; it pauses playback. With the timeline focused, Left/Right step and Space plays or pauses. Time and Duration are shown in seconds for the simple preview.
 
-## Make a tracking or firing demonstration
+The header's **Simulation settings** gear holds Frame, Start, End, frame rate (24, 30, or 60 fps), Speed, and Loop. Changing frame rate preserves the interval in seconds. **Use showcase range** is available for custom sequences; turn it off to choose an independent interval. Sequence markers and previous/next key-or-event controls appear when relevant.
 
-1. Open **Turret Studio**.
-2. Choose a **Weapon family**.
-3. Choose **Tracking only**, **Firing only**, or **Tracking and firing**.
-4. Choose **Normal tracking** or **Coaxial** behavior.
-5. Choose a target motion.
-6. Select **Play / Resume**.
-7. Use **Pause** to examine a moment, or **Restart** to return to the beginning.
+The status reports events, projectiles, beams, hits, and muzzle information. Representative resource or burst behavior can interrupt firing; check the status before treating a stopped effect as an error.
 
-The app supplies 19 source-based weapon-family presets. The selected family changes the representative firing and effect settings. It does not turn the ship into a combat simulation.
+## Choose weapon and behavior
 
-## Set target motion
+**Preview weapon** lists 19 source-based presets alphabetically. They provide representative effects and firing behavior, not native combat parity. Choose Tracking only, Firing only, or Tracking and firing.
 
-| Target choice | Use |
-|---|---|
-| **stationary** | Examine a turret aimed at a fixed target |
-| **linear** | Examine movement between target positions |
-| **orbit** | Examine continuous tracking around a path |
-| **custom** | Use your own list of positions |
+**Normal tracking** aims toward the demonstration target. **Coaxial · fixed aim** keeps the pose chosen in Pose & Mechanics and fires from its muzzles. It does not simulate steering a ship. The initial behavior respects imported coaxial metadata; changing the preview behavior does not rewrite the original XML flag.
 
-**Target period** changes movement timing. **Orbit radius** changes the orbit size.
-
-For Custom, enter a list of native-coordinate positions in **Target positions**. For example:
+Target motion can be stationary, linear, orbit, or custom. Target period sets timing; orbit radius sets orbit size. Custom **Target positions** accepts up to 100 finite native-coordinate `[X, Y, Z]` positions, for example:
 
 ```json
 [[0, 5, 20], [15, 10, 20], [15, 5, 5]]
 ```
 
-Each group is `[X, Y, Z]`. Use finite numbers. The control accepts up to 100 positions. This is an optional advanced path control; presets do not require it.
+Base turning speed affects tracking; playback Speed is in the Simulation Editor settings. Firing Pattern supports generated, alternating, simultaneous, and burst demonstrations. Custom shots per event uses the preset when set to 0. Profile Statistics and its seed allow repeatable variations.
 
-## Set tracking, firing, and effects
+Family-specific controls appear only where relevant. Weapon Effects can control muzzle flashes, trails, impacts, target markers, and supported beam layers. Effects quality trades presentation detail for cost.
 
-**Base turning speed** changes representative tracking speed. **Playback speed** changes how quickly the demonstration runs.
+## Save or leave
 
-Firing Pattern offers the generated preset, custom alternating fire, custom simultaneous fire, or a custom burst. **Custom shots per event** uses the preset when set to 0.
+**Save asset** commits the draft to the library. **Download editable project** keeps an editable backup. **Export Turret** produces an output file; it does not replace saving the draft.
 
-Profile Statistics chooses source midpoints or seeded source ranges. A **Profile seed** lets you repeat a generated variation.
+Closing a changed draft offers **Save and close**, **Discard changes**, or **Keep editing**. Keep editing leaves the modal open. Shared camera preferences are saved separately and survive discarding an asset draft.
 
-Family-specific controls appear only when relevant. Examples include rocket guidance variants, repair mode, lightning detail, demo material color, and approximate beam lifetime.
+## Preview limits
 
-Weapon Effects controls can show or hide effects, muzzle flashes, trails, impacts, target markers, and supported beam layers. **Effects quality** offers a lower-cost presentation. **Enable firing** lets you stop firing while retaining the rest of the demonstration.
-
-## Read the playback status
-
-Status information can include time, events, projectiles, beams, hits, resource state, and whether muzzles are authored or estimated.
-
-Representative resource or burst behavior can interrupt continuous firing. Read the status before assuming that a stopped effect is an error.
-
-Changing a simulation setting can rebuild playback from the start. Presentation settings can update without changing the weapon profile.
-
-## Know the limits
-
-The Studio uses representative source-based values and reconstructed effects. It does not prove an exact match to game visuals or timing.
-
-Audio, recoil, ship physics, and native damage simulation are not implemented. Tracking targets are demonstration objects. Guidance, glow, particles, fallback muzzles, and some unit conversions remain approximate.
-
-Save your asset when the demonstration settings are ready. Export a short preview before attempting a long, high-resolution animation.
+Effects, guidance, fallback muzzles, and some unit conversions are approximate. Audio, recoil, ship physics, and native damage simulation are not implemented. A convincing preview does not establish an exact match to the game.
 
 ## Effects comparison & calibration
 

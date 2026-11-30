@@ -14,6 +14,10 @@ The new editor is another native area type. It uses those same block IDs and app
 
 The original file has no category metadata. Viewer browsing categories use explicit neutral/beige/brown name rules and saturation/lightness thresholds, then hue ranges for chromatic categories. These derived categories are labeled as viewer groupings. OKLCH chroma below 0.08 moves bases off the wheel; OKLab lightness at least 0.88 puts them in Pale / Near-white, otherwise Muted / Neutrals. These are viewer design thresholds, not universal color boundaries. There are 74 chromatic bases available to the wheel sampler. Off-wheel colors remain in List categories, without duplicate groups on Wheel. Every List category sorts by ascending OKLab lightness, then source row for ties; filtering and variant inclusion preserve this order. Every original base remains selectable with its variants. The Family Fan wheel has 12 hue families separated by 3-degree gutters. Each fan has three angular columns and four tonal bands constrained to increase in lightness outward. Its central comparison disk occupies about 40% of the outer wheel diameter, with the harmony caption below the wheel. Each cell samples an actual base color near that hue, balancing hue distance and target lightness. Sparse ranges repeat existing colors; no RGB values or variants are synthesized. All 132 bases remain accessible through List, including bases not selected by the wheel sampler. Selection markers use the actual base hue. Wheel and List are separate tabs so the wheel, comparison panels, visual harmony controls, and suggested palette strips remain a compact workspace.
 
+## Current tab navigation
+
+Wheel, List, Palettes, and Regions use vertical icon tabs. Tab labels are exposed as tooltips and accessible names; Up/Down/Home/End navigate the tabs. Avorion colors and All colors are distinct wheel modes.
+
 ## Harmony mapping
 
 The base RGB is converted to HSL. Hue offsets are 180° for complementary, ±30° for analogous, 150°/210° for split complementary, 120°/240° for triadic, and 60°/180°/240° for tetradic (a rectangular tetrad). Targets wrap modulo 360. Candidate colors are chromatic bases only, excluding the selected base.
@@ -41,7 +45,7 @@ The low-level appearance API keeps its existing XML-writing default for compatib
 
 ## Compact wheel palette
 
-The wheel shows one horizontal palette for the chosen base and current harmony. Each swatch has its own existing-variant dropdown. The black-to-white slider previews a grayscale target and chooses the nearest grayscale Avorion base in OKLab on release; it never creates paint RGB values. Apply-to-selection, region, channel, and history controls are available from the header Apply menu instead of a permanent footer.
+The wheel shows one horizontal palette for the chosen base and current harmony. Each swatch has its own existing-variant dropdown. The black-to-white slider previews a grayscale target and chooses the nearest grayscale Avorion base in OKLab on release; this snapping applies to Avorion colors mode. All colors mode can choose arbitrary grayscale/RGB values. Apply-to-selection, region, channel, and history controls are available from the header Apply menu instead of a permanent footer.
 
 Tab toggles Object and Paint in the viewport, except while typing or interacting with dialogs. The shortcut is configurable in Keymap preferences.
 
