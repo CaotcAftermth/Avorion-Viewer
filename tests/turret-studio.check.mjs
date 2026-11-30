@@ -16,9 +16,9 @@ try{
  assert.equal(await frame.locator('.corner-grip').count(),6);
  await frame.getByLabel('Show rotation axes',{exact:true}).check();await frame.getByLabel('Show muzzle positions',{exact:true}).check();
 
- await frame.getByLabel('Weapon family',{exact:true}).selectOption('TeslaGun');
- assert.equal(await frame.getByLabel('Weapon family',{exact:true}).locator('option').count(),19);
- await frame.getByLabel('Demonstration',{exact:true}).selectOption('both');
+ await frame.getByLabel('Preview weapon',{exact:true}).selectOption('TeslaGun');
+ assert.equal(await frame.getByLabel('Preview weapon',{exact:true}).locator('option').count(),19);
+ await frame.getByLabel('Behavior',{exact:true}).selectOption('both');
  await frame.getByRole('button',{name:'Play / Resume',exact:true}).click();
  await page.waitForFunction(()=>{const doc=document.querySelector('.turret-app-frame').contentDocument;return parseFloat(doc.querySelector('[data-studio-status]').textContent)>.5;});
  await frame.getByRole('button',{name:'Pause',exact:true}).click();

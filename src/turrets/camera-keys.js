@@ -18,10 +18,10 @@ const clampPitch=p=>Math.max(-Math.PI/2+.01,Math.min(Math.PI/2-.01,p));
 export const fovFromFocal=focal=>2*Math.atan(SENSOR/Math.max(1e-6,focal))*180/Math.PI;
 export const focalFromFov=fov=>SENSOR/Math.tan(fov*Math.PI/360);
 
-/** Anchor frame at the runtime's current simulation state: origin in view space and a heading about view Z. */
+/** Follow an anchor's position in view space without inheriting its rotation. */
 export function anchorFrame(anchor,runtime){
  if(anchor==='target'&&runtime?.target)return {origin:nativeToView(runtime.target),heading:0};
- if(anchor==='turret'&&runtime?.muzzles?.length){const m=runtime.muzzles[0],d=nativeToView(m.direction);return {origin:nativeToView(m.position),heading:Math.hypot(d[0],d[1])>1e-9?Math.atan2(d[1],d[0]):0};}
+ if(anchor==='turret'&&runtime?.muzzles?.length){const m=runtime.muzzles[0];return {origin:nativeToView(m.position),heading:0};}
  return {origin:[0,0,0],heading:0};
 }
 const rotate=([x,y,z],a)=>{const c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c,z];};
@@ -91,7 +91,7 @@ export function evaluateKeyedCamera(time,keys,runtime){
   const p0=world[Math.max(0,i-1)].target,p3=world[Math.min(world.length-1,i+2)].target;
   pose={target:u===0?a.target:catmullRom(p0,a.target,b.target,p3,u),yaw:mix(a.yaw,b.yaw,u),pitch:mix(a.pitch,b.pitch,u),roll:mix(a.roll,b.roll,u),distance:Math.exp(mix(Math.log(a.distance),Math.log(b.distance),u)),fov:mix(a.fov,b.fov,u),panX:mix(a.panX,b.panX,u),panY:mix(a.panY,b.panY,u)};
  }
- return {target:[...pose.target],yaw:wrap(pose.yaw),pitch:clampPitch(pose.pitch),roll:wrap(pose.roll),zoom:BASE_DISTANCE/pose.distance,panX:pose.panX,panY:pose.panY,projection:'perspective',focalLength:focalFromFov(pose.fov)};
+ return {target:[...pose.target],yaw:wrap(pose.yaw),pitch:clampPitch(pose.pitch),roll:0,zoom:BASE_DISTANCE/pose.distance,panX:pose.panX,panY:pose.panY,projection:'perspective',focalLength:focalFromFov(pose.fov)};
 }
 
 export const EVENT_FLAGS=['fire','track','target'];

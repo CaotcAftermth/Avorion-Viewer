@@ -62,3 +62,10 @@ export function faceFit(vertices,socket){
   for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],nx=b[1]-a[1],nz=a[0]-b[0];half=Math.min(half,Math.abs(nx*a[0]+nz*a[1])/(Math.abs(nx)+Math.abs(nz)));}
   const size=Math.min(10,Math.floor((half*2+1e-5)*2)/2);return size>=.5?size:null;
 }
+
+
+export function turretPlacementCapacity(scene){
+ const positions=new Set(sceneSockets(scene).filter(s=>s.fitSize!=null&&s.fitSize>=.5).map(s=>s.id));
+ for(const mount of mounts(scene))positions.add(mount.socketId||mount.id);
+ return positions.size;
+}

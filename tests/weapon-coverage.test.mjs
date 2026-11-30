@@ -61,10 +61,10 @@ test('inside-hull targets are invalid; sphere radius always encloses the model',
  const f=fixture();f.blocks=[makeBlock({position:{x:0,y:0,z:5}})];const e=createCoverageEngine(f);assert.equal(e.evaluate([0,0,5]).valid,false);
  const sphere=sampleTargets({...COVERAGE_DEFAULTS,mode:'sphere',radius:.001,quality:'low'},e.center,e.minimumRadius);assert.ok(sphere.radius>=e.minimumRadius);assert.ok(sphere.cells.every(c=>e.evaluate(c.point).valid));
 });
-test('enabled filter, coaxial current pose and partial muzzle paths',()=>{
+test('enabled filter, coaxial current pose and designated muzzle obstruction',()=>{
  const f=fixture();f.mounts[0].coverage={enabled:false};assert.equal(createCoverageEngine(f).evaluate([0,0,10]).potential,0);
  f.mounts[0].coverage={fixed:true};f.mounts[0].yaw=90;assert.equal(createCoverageEngine(f).evaluate([10,0,0]).clear,1);assert.equal(createCoverageEngine(f).evaluate([0,0,10]).potential,0);
- f.mounts[0].coverage={};f.mounts[0].asset.muzzlePositions.push([4,0,0]);f.blocks=[makeBlock({position:{x:0,y:0,z:5},size:{x:.5,y:.5,z:.5}})];const r=createCoverageEngine(f).evaluate([0,0,10]);assert.equal(r.clear,1);assert.equal(r.contributors[0].partial,true);
+ f.mounts[0].coverage={};f.mounts[0].asset.muzzlePositions.push([4,0,0]);f.blocks=[makeBlock({position:{x:0,y:0,z:5},size:{x:.5,y:.5,z:.5}})];const r=createCoverageEngine(f).evaluate([0,0,10]);assert.equal(r.clear,0);assert.equal(r.contributors[0].partial,false);assert.equal(r.contributors[0].paths.length,1);
 });
 test('custom axes solve known reachable poses; unavailable hull geometry is explicit',()=>{
  const f=fixture(),a=f.mounts[0].asset;a.yaw.axis=[0,.8,.6];a.pitch.axis=[.8,.6,0];const matrix=partMatrices(a,f.sockets[0],{...f.mounts[0],yaw:20,pitch:25}).barrel;

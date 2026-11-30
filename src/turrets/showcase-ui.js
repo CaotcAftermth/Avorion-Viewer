@@ -1,55 +1,96 @@
+import {previewCameraOptions} from './preview.js';
 import {regroupProperties,propertyPanel,propertyAction,propertyNote} from '../property-ui.js';
-import {CAMERA_PRESETS} from './showcase.js';
+import {CAMERA_PRESETS,CAMERA_LABELS,normalizeShowcaseCameras} from './showcase.js';
 import {KEYED_CAMERA,sequenceDuration} from './camera-keys.js';
+import {mountSequencePhases} from './sequence-phases-ui.js';
+import {rebuildAtPlayhead,withAuthoringEdit} from './authoring-ui.js';
 import {mountCameraKeys} from './camera-keys-ui.js';
 import {mountCalibration} from './comparison.js';
 const download=(blob,name)=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-export function mountShowcase(host,runtime,category=null){const s=runtime.settings;s.showcase??={};for(const [key,value] of Object.entries({camera:'manual',duration:18,sequence:false,loop:false,background:'viewer',lighting:'existing',fov:45,distance:1}))s.showcase[key]??=value;const show=s.showcase;
- let keysPanel,controller,closeCalibration;
- const button=(parent,name,action)=>{const b=document.createElement('button');b.className='setting-button';b.textContent=name;b.onclick=action;parent.append(b);return b;};
+export function mountShowcase(host,runtime,category=null){
+ if(category!=='showcase')return mountShowcaseControls(host,runtime,category);
+ let owned=[],stopDetails=()=>{},previous=null,rendering=false;
+ function render(){
+  const custom=runtime.customPreview();if(custom===previous||rendering)return;previous=custom;rendering=true;
+  stopDetails();owned.forEach(node=>node.remove());const existing=new Set(host.children);
+  const source=propertyPanel(host,custom?'Custom sequence':'Preview',true);
+  propertyNote(source,custom?'This sequence controls the camera and any scheduled behavior. Your ordinary preview and authored sequence are kept separately.':'Play and scrub below. Camera choices change the view; behavior stays controlled in Turret Studio.');
+  propertyAction(source,custom?'Use simple preview':'Customize sequence…',()=>withAuthoringEdit(runtime,()=>runtime.choosePreviewSource(custom?'preview':'sequence')));
+  stopDetails=custom?mountShowcaseControls(host,runtime,'showcase'):mountPreviewCamera(host,runtime);
+  owned=[...host.children].filter(node=>!existing.has(node));rendering=false;
+ }
+ const stop=runtime.observe(render);render();return()=>{stop();stopDetails();};
+}
+function mountPreviewCamera(host,runtime){
+ const s=runtime.settings;s.showcase??={};s.preview??={};const show=normalizeShowcaseCameras(s.showcase);s.preview.cameraOptions??=previewCameraOptions(show);const options=s.preview.cameraOptions,camera=propertyPanel(host,'Camera',true),appearance=propertyPanel(host,'Presentation',true),stops=[];
+ function field(parent,label,type,value,action,options=[],limits={}){
+  const row=document.createElement('label');row.className='field-row';const input=document.createElement(type==='select'?'select':'input');
+  if(type==='select')for(const [id,name] of options)input.add(new Option(name,id));else input.type=type;
+  Object.assign(input,limits);input.setAttribute('aria-label',label);if(type==='checkbox')input.checked=!!value;else input.value=value;
+  input.onchange=()=>{if(type==='number'&&(!input.value||!input.checkValidity()))return;withAuthoringEdit(runtime,()=>{action(type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value);runtime.present();});};
+  row.append(label,input);parent.append(row);return input;
+ }
+ const chosen=field(camera,'Camera','select',runtime.showcase().camera,v=>runtime.setPreviewCamera(v),CAMERA_PRESETS.map(id=>[id,CAMERA_LABELS[id]]));
+ const lock=field(camera,'Lock preset camera','checkbox',!!s.lockPresetCamera,v=>s.lockPresetCamera=v);
+ const lockHelp=propertyNote(camera,'');
+ const feedback=propertyNote(camera,'');
+ const fine=propertyPanel(host,'Camera adjustments',false);
+ const angle=field(fine,'Overview angle','select',options.angle||'elevated',v=>options.angle=v,[['elevated','Elevated'],['low','Low angle']]);
+ const push=field(fine,'Push-in motion','checkbox',options.pushIn,v=>{options.pushIn=v;rebuildAtPlayhead(runtime);});
+ const orbitStart=field(fine,'Orbit start angle','number',options.orbitStart??40,v=>{options.orbitStart=v;rebuildAtPlayhead(runtime);},[],{step:'any'});
+ const orbitSweep=field(fine,'Orbit rotation (degrees)','number',options.orbitSweep??360,v=>{options.orbitSweep=v;rebuildAtPlayhead(runtime);},[],{step:'any'});
+ propertyNote(camera,'Preset position, attachment, lens and distance are in Camera Settings in the viewport header.');
+ const background=field(appearance,'Background','select',show.background||'viewer',v=>show.background=v,[['viewer','Viewport background'],['dark','Dark'],['neutral','Neutral'],['solid','Solid color']]);
+ const color=field(appearance,'Background color','color',show.color||'#202020',v=>show.color=v);
+ field(appearance,'Lighting','select',show.lighting||'existing',v=>show.lighting=v,[['existing','Viewport lighting'],['neutral','Neutral'],['contrast','Contrast'],['cinematic','Cinematic']]);
+ const sync=()=>{const active=runtime.showcase().camera;chosen.value=active;lock.checked=!!s.lockPresetCamera;lock.disabled=active==='manual';lockHelp.textContent=active==='manual'?'FreeCam stays under your control. Preset camera locking applies when a preset is selected.':'Lock prevents mouse navigation from replacing the preset camera. Object selection stays available.';feedback.textContent=active==='manual'?'Use the viewport’s orbit, pan and zoom controls. Playback continues while you move; exports use this view.':runtime.cameraStatus||'';fine.hidden=active==='manual';fine.dataset.contextHidden=String(fine.hidden);angle.closest('label').hidden=active!=='overview';push.closest('label').hidden=!['overview','orbit','barrel-detail'].includes(active);for(const input of [orbitStart,orbitSweep])input.closest('label').hidden=active!=='orbit';color.closest('label').hidden=show.background!=='solid';background.value=show.background||'viewer';};
+ stops.push(runtime.observe(sync));sync();return()=>stops.forEach(stop=>stop());
+}
+function mountShowcaseControls(host,runtime,category=null){const s=runtime.settings;s.showcase??={};for(const [key,value] of Object.entries({camera:'manual',duration:18,sequence:false,loop:false,background:'viewer',lighting:'existing',fov:45,distance:1}))s.showcase[key]??=value;const show=normalizeShowcaseCameras(s.showcase);
+ let keysPanel,phaseController,closeExport,closeCalibration,stopCameraFeedback;
+ const button=(parent,name,action)=>{const b=document.createElement('button');b.className='setting-button';b.textContent=name;b.onclick=()=>withAuthoringEdit(runtime,action);parent.append(b);return b;};
  const status=document.createElement('p');status.className='panel-note';status.setAttribute('role','status');
  const d=document.createElement('details');d.className='panel';d.open=true;d.innerHTML='<summary>Showcase and timeline</summary>';host.append(d);
- const field=(parent,label,type,value,change,options)=>{const row=document.createElement('label');row.className='field-row';row.append(label);const input=document.createElement(type==='select'?'select':'input');if(type==='select')for(const v of options)input.add(new Option(v===KEYED_CAMERA?'camera keys':v.replaceAll('-',' '),v));else input.type=type;input.setAttribute('aria-label',label);if(type==='number'){const limits={'Sequence duration (seconds)':[1,60,'any'],'Camera field of view':[15,90,'any'],'Camera distance scale':[1,5,'any'],'Export width':[16,4096,1],'Export height':[16,4096,1],'Export duration':[Number.MIN_VALUE,60,'any'],'Export start time':[0,300,'any']};const range=limits[label]||(label.endsWith('start fraction')?[0,1-Number.EPSILON,'any']:null);if(range)[input.min,input.max,input.step]=range;else input.step='any';input.dataset.sensitivity=/width|height/.test(label)?'1':label==='Camera field of view'?'0.1':'0.01';const defaults={'Sequence duration (seconds)':18,'Camera field of view':45,'Camera distance scale':1,'Export width':640,'Export height':360,'Export duration':2,'Export start time':0};if(label in defaults)input.dataset.default=defaults[label];}if(type==='checkbox')input.checked=value;else input.value=value;input.onchange=()=>change(type==='checkbox'?input.checked:type==='number'?+input.value:input.value);row.append(input);parent.append(row);return input;};
+ const field=(parent,label,type,value,change,options)=>{const row=document.createElement('label');row.className='field-row';row.append(label);const input=document.createElement(type==='select'?'select':'input');if(type==='select')for(const v of options)input.add(new Option(v===KEYED_CAMERA?'camera keys':CAMERA_LABELS[v]||v.replaceAll('-',' '),v));else input.type=type;input.setAttribute('aria-label',label);if(type==='number'){const limits={'Sequence duration (seconds)':[1,60,'any'],'Camera field of view':[15,90,'any'],'Camera distance scale':[1,5,'any'],'Export width':[16,4096,1],'Export height':[16,4096,1],'Export duration':[Number.MIN_VALUE,60,'any'],'Export start time':[0,300,'any']};const range=limits[label]||(label.endsWith('start fraction')?[0,1-Number.EPSILON,'any']:null);if(range)[input.min,input.max,input.step]=range;else if(label.endsWith('starts at (seconds)')){input.min=0;input.max=show.duration-1/120;input.step='any';}else input.step='any';input.dataset.sensitivity=/width|height/.test(label)?'1':label==='Camera field of view'?'0.1':'0.01';const defaults={'Sequence duration (seconds)':18,'Camera field of view':45,'Camera distance scale':1,'Export width':640,'Export height':360,'Export duration':2,'Export start time':0};if(label in defaults)input.dataset.default=defaults[label];}if(type==='checkbox')input.checked=value;else input.value=value;input.onchange=()=>withAuthoringEdit(runtime,()=>change(type==='checkbox'?input.checked:type==='number'?+input.value:input.value));row.append(input);parent.append(row);return input;};
  if(!category||category==='showcase'){
- const cameraSelect=field(d,'Camera preset','select',show.camera,v=>{if(v===KEYED_CAMERA&&!show.keys?.length){cameraSelect.value=show.camera;status.textContent='Add a camera key first (Camera keys section).';return;}if(v!==KEYED_CAMERA)show.presetCamera=v;runtime.setCamera(v);},[...CAMERA_PRESETS,KEYED_CAMERA]);field(d,'Automated sequence','checkbox',show.sequence,v=>{show.sequence=v;runtime.restart();});field(d,'Sequence duration (seconds)','number',show.duration,v=>{if(v>=1&&v<=60){show.duration=v;runtime.restart();}});field(d,'Loop showcase','checkbox',show.loop,v=>show.loop=v);field(d,'Camera field of view','number',show.fov,v=>{if(v>=15&&v<=90){show.fov=v;runtime.present();}});field(d,'Camera distance scale','number',show.distance,v=>{if(v>=1&&v<=5){show.distance=v;runtime.present();}});
- field(d,'Showcase background','select',show.background,v=>{show.background=v;runtime.present();},['viewer','dark','neutral','solid']);field(d,'Background color','color',show.color||'#202020',v=>{show.color=v;runtime.present();});field(d,'Showcase lighting','select',show.lighting,v=>{show.lighting=v;runtime.present();},['existing','neutral','contrast','cinematic']);
- const phases=document.createElement('details');phases.innerHTML='<summary>Sequence phase settings</summary><p>Start positions are fractions of total duration. Phase controls apply when Automated sequence is enabled.</p>';d.append(phases);
- for(const [name,at,camera,fire,track,target] of [['Inspection',0,'orbit',false,false,false],['Acquisition',.15,'tracking-view',false,true,true],['Tracking',.3,'tracking-view',false,true,true],['Firing',.42,'firing-profile',true,true,true],['Detail',.65,runtime.effects.profile.kind==='beam'?'beam-showcase':'projectile-follow',true,true,true],['Closing',.86,'hero-shot',false,false,false]]){const section=document.createElement('details');section.innerHTML=`<summary>${name}</summary>`;phases.append(section);const change=(key,value)=>{show.phases??={};show.phases[name]??={};show.phases[name][key]=value;runtime.restart();},preset=show.phases?.[name]||{};if(name!=='Inspection')field(section,name+' start fraction','number',preset.at??at,v=>{if(v>=0&&v<1)change('at',v);});field(section,name+' camera','select',preset.camera??camera,v=>change('camera',v),CAMERA_PRESETS.filter(v=>v!=='manual'));for(const [key,value] of [['fire',fire],['track',track],['target',target]])field(section,name+' '+key,'checkbox',preset[key]??value,v=>change(key,v));}
- keysPanel=mountCameraKeys(d,runtime,{onModeChange:v=>cameraSelect.value=v});
- const timeline=field(d,'Seek time (seconds)','number',0,v=>{try{runtime.seek(v);}catch(e){status.textContent=e.message;}});timeline.dataset.studioTime='';timeline.value=runtime.clock.time;timeline.step=1/30;timeline.min=0;timeline.max=300;button(d,'Step backward',()=>{runtime.seek(Math.max(0,runtime.clock.time-1/30));timeline.value=runtime.clock.time;});button(d,'Step forward',()=>{runtime.seek(runtime.clock.time+1/30);timeline.value=runtime.clock.time;});
+ const movement=()=>show.camera===KEYED_CAMERA?'keys':show.camera==='manual'?(runtime.customPreview()?'keys':'manual'):show.sequence?'sequence':'preset';
+ const mode=field(d,'Showcase mode','select',movement(),v=>{if(v==='keys'&&!show.keys?.length){mode.value=movement();status.textContent='Add a key below to begin a camera path.';return;}show.sequence=v==='sequence';const camera=v==='manual'?'manual':v==='keys'?KEYED_CAMERA:(show.presetCamera&&show.presetCamera!=='manual'?show.presetCamera:'orbit');runtime.setCamera(camera);runtime.restart();refreshCamera();},runtime.customPreview()?['sequence','keys']:['manual','preset','sequence','keys']);
+ const names={manual:CAMERA_LABELS.manual,preset:'Single camera preset',sequence:'Automatic showcase',keys:'Camera keyframes'};for(const option of mode.options)option.textContent=names[option.value];
+ const lock=field(d,'Lock preset camera','checkbox',!!s.lockPresetCamera,v=>{s.lockPresetCamera=v;runtime.present();});
+ const cameraSelect=field(d,'Camera preset','select',show.camera,v=>{show.presetCamera=v;runtime.setCamera(v);refreshCamera();},CAMERA_PRESETS.filter(v=>v!=='manual'));
+ const angle=field(d,'Overview angle','select',show.angle||'elevated',v=>{show.angle=v;runtime.present();},['elevated','low']);
+ for(const option of angle.options)option.textContent=option.value==='low'?'Low angle':'Elevated';
+ const push=field(d,'Push-in motion','checkbox',!!show.pushIn,v=>{show.pushIn=v;rebuildAtPlayhead(runtime);});
+ const orbitStart=field(d,'Orbit start angle','number',show.orbitStart??40,v=>{show.orbitStart=v;rebuildAtPlayhead(runtime);});
+ const orbitSweep=field(d,'Orbit rotation (degrees)','number',show.orbitSweep??360,v=>{show.orbitSweep=v;rebuildAtPlayhead(runtime);});
+ const cameraFeedback=document.createElement('p');cameraFeedback.className='panel-note';cameraFeedback.dataset.cameraFeedback='';d.append(cameraFeedback);stopCameraFeedback=runtime.observe(()=>{cameraFeedback.textContent=runtime.cameraStatus||'';lock.checked=!!s.lockPresetCamera;});
+ const duration=field(d,'Sequence duration (seconds)','number',show.duration,v=>{if(v>=1&&v<=60){show.duration=v;rebuildAtPlayhead(runtime);phaseController?.render();}});
+ const fov=field(d,'Camera field of view','number',show.fov,v=>{if(v>=15&&v<=90){show.fov=v;runtime.present();}});
+ const distance=field(d,'Camera distance scale','number',show.distance,v=>{if(v>=1&&v<=5){show.distance=v;runtime.present();}});
+ function refreshCamera(){const active=movement();mode.value=active;cameraSelect.value=show.camera;cameraSelect.closest('label').hidden=active!=='preset';duration.closest('label').hidden=active!=='sequence';for(const input of [fov,distance])input.closest('label').hidden=!['preset','sequence'].includes(active);phases.hidden=active!=='sequence';if(phasePanel){phasePanel.hidden=active!=='sequence';phasePanel.dataset.contextHidden=String(active!=='sequence');}angle.closest('label').hidden=active!=='preset'||show.camera!=='overview';push.closest('label').hidden=active!=='preset'||!['overview','orbit','barrel-detail'].includes(show.camera);for(const input of [orbitStart,orbitSweep])input.closest('label').hidden=active!=='preset'||show.camera!=='orbit';runtime.present();}
+ let phasePanel;
+ field(d,'Showcase background','select',show.background,v=>{show.background=v;runtime.present();},['viewer','dark','neutral','solid']);const color=field(d,'Background color','color',show.color||'#202020',v=>{show.color=v;runtime.present();});const background=d.querySelector('[aria-label="Showcase background"]');const refreshBackground=()=>color.closest('label').hidden=show.background!=='solid';background.addEventListener('change',refreshBackground);refreshBackground();field(d,'Showcase lighting','select',show.lighting,v=>{show.lighting=v;runtime.present();},['existing','neutral','contrast','cinematic']);
+ const phases=document.createElement('div');phaseController=mountSequencePhases(phases,runtime);
+ keysPanel=mountCameraKeys(d,runtime,{onModeChange:()=>refreshCamera()});
+ if(!category){
+ const timeline=field(d,'Seek time (seconds)','number',0,v=>{try{runtime.seek(v);}catch(e){status.textContent=e.message;}});timeline.dataset.studioTime='';timeline.value=runtime.clock.time;timeline.step=1/30;timeline.min=0;timeline.max=300;button(d,'Step backward',()=>runtime.seek(Math.max(0,runtime.clock.time-1/30)));button(d,'Step forward',()=>runtime.seek(Math.min(300,runtime.clock.time+1/30)));
  status.dataset.studioStatus='';d.append(status);
  for(const label of ['Play / Resume','Pause','Restart'])propertyAction(d,label,label==='Play / Resume'?runtime.play:label==='Pause'?runtime.pause:runtime.restart);
+ }else{status.textContent='Preview your camera setup, then play and scrub in the Simulation Editor. Loop and speed are in its Settings menu.';d.append(status);button(d,'Preview showcase',()=>{if(runtime.settings.timeline)runtime.settings.timeline.followSequence=show.camera!=='manual';runtime.restart();runtime.play();});}
  regroupProperties(d,host,[
- ['Showcase Setup',true,label=>['Automated sequence','Sequence duration (seconds)','Loop showcase','Showcase background','Background color','Showcase lighting'].includes(label)],
- ['Camera',true,label=>['Camera preset','Camera field of view','Camera distance scale'].includes(label)],
- ['Sequence Phases',false,(label,node)=>node===phases],
- ['Timeline Playback',true,()=>true]
+ ['Camera & Sequence',true,(label,node)=>node===cameraFeedback||['Lock preset camera','Showcase mode','Sequence duration (seconds)','Camera preset','Camera field of view','Camera distance scale','Overview angle','Push-in motion','Orbit start angle','Orbit rotation (degrees)'].includes(label)],
+ ['Presentation',true,label=>['Showcase background','Background color','Showcase lighting'].includes(label)],
+ [category?'Timeline & Camera Keys':'Timeline Playback',true,()=>true]
  ]);
- const phasePanel=[...host.children].find(p=>p.querySelector(':scope>summary')?.textContent==='Sequence Phases');if(phasePanel){phases.querySelector(':scope>summary').remove();for(const p of phases.querySelectorAll('details'))p.className='panel';phasePanel.append(...phases.children);phases.remove();}
+ phasePanel=phaseController.panel;host.append(phasePanel);
  // Keyframes and events retain their own controllers and subscriptions.
- const keys=host.querySelector('.camera-keys');if(keys){host.append(keys);const events=keys.querySelector('[data-timed-events]');if(events)host.append(events);}
+ const keys=host.querySelector('.camera-keys');if(keys){host.append(keys);const events=host.querySelector('[data-timed-events]');if(events)host.append(events);}
+ const playbackNote=[...host.children].find(p=>p.querySelector(':scope>summary')?.textContent==='Timeline & Camera Keys');if(playbackNote){playbackNote.querySelector(':scope>summary').remove();const cameraPanel=[...host.children].find(p=>p.querySelector(':scope>summary')?.textContent==='Camera & Sequence');cameraPanel.append(...playbackNote.children);playbackNote.remove();}refreshCamera();
  }else d.remove();
  if(!category||category==='export'){
- const out=document.createElement('details');out.className='panel';out.innerHTML='<summary>Export showcase</summary><p>Silent, frame-stepped export. WebM needs VP8 WebCodecs and has no alpha. PNG sequences preserve alpha; GIF has limited transparency and centisecond timing.</p>';host.append(out);
- const config=runtime.exportConfig??={format:'gif',width:640,height:360,fps:24,duration:2,start:0,transparent:false,quality:'standard',loop:true};
- const inputs={};inputs.preset=field(out,'Export preset','select','preview',async name=>{const {EXPORT_PRESETS}=await import('./showcase-export.js');Object.assign(config,EXPORT_PRESETS[name]);for(const [k,i] of Object.entries(inputs))if(k in config){if(i.type==='checkbox')i.checked=config[k];else i.value=config[k];}updateFormat();},['preview','showcase','transparent','still']);
- inputs.format=field(out,'Export format','select',config.format,v=>config.format=v,['gif','webm','sequence','png']);const resolution=field(out,'Resolution preset','select','custom',v=>{const dims={720:[1280,720],1080:[1920,1080],1440:[2560,1440],2160:[3840,2160]}[v];if(dims){[config.width,config.height]=dims;inputs.width.value=config.width;inputs.height.value=config.height;}},['custom','720','1080','1440','2160']);
- for(const [k,label] of [['width','Export width'],['height','Export height'],['duration','Export duration'],['start','Export start time']])inputs[k]=field(out,label,'number',config[k],v=>config[k]=v);
- inputs.fps=field(out,'Export FPS','select',config.fps,v=>config.fps=+v,['24','30','60']);inputs.transparent=field(out,'Transparent export','checkbox',config.transparent,v=>config.transparent=v);field(out,'Loop GIF','checkbox',config.loop,v=>config.loop=v);field(out,'Export effects quality','select',config.quality,v=>config.quality=v,['standard','low']);field(out,'Export target marker','checkbox',config.targetVisible!==false,v=>config.targetVisible=v);
- out.append(status);
- button(out,'Use full sequence length',()=>{const length=sequenceDuration(show);config.start=0;config.duration=Math.min(60,+length.toFixed(4));inputs.start.value=config.start;inputs.duration.value=config.duration;status.textContent=length>60?`Sequence is ${length.toFixed(2)} s; export limited to the first 60 s.`:`Export set to the full ${length.toFixed(2)} s sequence.`;});
- const start=button(out,'Export animation / still',async()=>{if(controller)return;controller=new AbortController();start.disabled=true;try{const {exportShowcase}=await import('./showcase-export.js');const result=await exportShowcase(runtime,config,{signal:controller.signal,onProgress:(v,message)=>status.textContent=`${Math.round(v*100)}% · ${message}`});download(result.blob,result.name);download(new Blob([JSON.stringify(result.metadata,null,2)],{type:'application/json'}),'showcase-metadata.json');status.textContent='Export complete.';}catch(e){status.textContent=e.message;}finally{controller=null;start.disabled=false;}});button(out,'Cancel export',()=>controller?.abort());
- const panels=regroupProperties(out,host,[
- ['Output',true,label=>['Export preset','Export format','Resolution preset','Export width','Export height'].includes(label)],
- ['Timing',true,label=>['Export duration','Export start time','Export FPS','Use full sequence length'].includes(label)],
- ['Rendering Options',false,label=>['Transparent export','Export effects quality','Export target marker'].includes(label)],
- ['Format-Specific Options',false,label=>label==='Loop GIF'],
- ['Export',true,()=>true]
- ]);
- const footer=panels.get('Export');footer.querySelector(':scope>summary').remove();host.append(...footer.children);footer.remove();
- const gif=panels.get('Format-Specific Options');const updateFormat=()=>{gif.hidden=config.format!=='gif';};inputs.format.addEventListener('change',updateFormat);updateFormat();
+ const panel=propertyPanel(host,'Export Turret',true);const summary=propertyNote(panel,'');const sync=()=>summary.textContent=runtime.previewLabel()+' · '+runtime.clock.time.toFixed(2)+' s';const stop=runtime.observe(sync);sync();propertyNote(panel,'Export models, images, blueprints, animations or resized Avorion XML using the shared exporter.');propertyAction(panel,'Export Turret…',()=>runtime.openExport());closeExport=stop;
  }
  if(!category||category==='calibration')closeCalibration=mountCalibration(host,runtime,download);
  if(!runtime.propertyCleanups){runtime.propertyCleanups=new Set();const previous=runtime.cleanup;runtime.cleanup=()=>{for(const cleanup of [...runtime.propertyCleanups])cleanup();previous?.();};}
- let disposed=false;const cleanup=()=>{if(disposed)return;disposed=true;controller?.abort();keysPanel?.dispose();closeCalibration?.();runtime.propertyCleanups.delete(cleanup);};runtime.propertyCleanups.add(cleanup);return cleanup;
+ let disposed=false;const cleanup=()=>{if(disposed)return;disposed=true;stopCameraFeedback?.();closeExport?.();phaseController?.dispose();keysPanel?.dispose();closeCalibration?.();runtime.propertyCleanups.delete(cleanup);};runtime.propertyCleanups.add(cleanup);return cleanup;
 }

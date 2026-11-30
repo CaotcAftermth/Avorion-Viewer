@@ -9,15 +9,17 @@ import {ringForProgress} from '../loading-indicator.js';
 
 export function openExportDialog(scene,view,onHighlight,context={}){
 
- const d=document.createElement('dialog');d.className='export-dialog';d.setAttribute('aria-label','Advanced Export');
+ const d=document.createElement('dialog');d.className='export-dialog'+(context.entityName?' turret-export-dialog':'');d.setAttribute('aria-label',context.title||'Advanced Export');
 
  d.innerHTML=`<form method="dialog" class="export-heading"><h2>3D Model Export</h2><button aria-label="Close export">×</button></form><div class="export-body"><div class="export-controls"></div><div class="export-results"><h3>Export configuration</h3><p class="export-description"></p><div class="export-preview" hidden></div><div class="export-summary" aria-live="polite">Prepare an export to inspect the processed mesh.</div><details><summary>Validation criteria</summary><p>Closed edges, consistent winding, nondegenerate triangles, and connected components are checked on output geometry. Watertight topology checks edge closure and vertex connectivity; Mesh validation also rejects degenerate and duplicate triangles. Self-intersections, wall thickness, supports, and printer suitability are reported separately.</p></details></div></div><progress hidden max="100"></progress><div class="dialog-actions"><p class="export-status" role="status"></p><button type="button" class="export-cancel" hidden>Cancel Processing</button><button type="button" class="export-prepare">Prepare &amp; Validate</button><button type="button" class="export-download" disabled>Download</button></div>`;
 
+ const extraPanels=(context.sections||[]).map(section=>{const host=document.createElement('section');host.className='turret-export-section property-content';host.hidden=true;d.append(host);return {section,host,controller:null};});
  const imageHost=document.createElement('section');imageHost.hidden=true;d.append(imageHost);
  const imageExport=mountImageExport(imageHost,scene,view,context);
  const tabs=document.createElement('nav');tabs.className='export-tabs';tabs.setAttribute('aria-label','Export category');
- const meshSections=[...d.children].filter(n=>n!==imageHost&&!n.classList.contains('export-heading'));
- for(const [label,isImage] of [['3D Model Export',false],['Image Export',true]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(!isImage));button.onclick=()=>{if(imageExport.busy||d.querySelector('.export-cancel')?.hidden===false)return;meshSections.forEach(n=>n.hidden=isImage);imageHost.hidden=!isImage;imageExport.setActive(isImage);tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));d.querySelector('h2').textContent=isImage?'Image Export':'3D Model Export';if(!isImage){d.querySelector('.export-cancel').hidden=true;d.querySelector('progress').hidden=true;if(!result)schedule();}};tabs.append(button);}
+ const meshSections=[...d.children].filter(n=>n!==imageHost&&!extraPanels.some(p=>p.host===n)&&!n.classList.contains('export-heading'));
+ for(const [label,isImage] of [['3D Model Export',false],[context.entityName?'Image & Blueprint':'Image Export',true]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(!isImage));button.onclick=()=>{if(imageExport.busy||extraPanels.some(p=>p.controller?.busy)||d.querySelector('.export-cancel')?.hidden===false)return;extraPanels.forEach(p=>p.host.hidden=true);meshSections.forEach(n=>n.hidden=isImage);imageHost.hidden=!isImage;imageExport.setActive(isImage);tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));d.querySelector('h2').textContent=(context.title?context.title+' · ':'')+(isImage?'Image & Blueprint':'3D Model Export');context.onCategoryChange?.(isImage?'image':'model');if(!isImage){d.querySelector('.export-cancel').hidden=true;d.querySelector('progress').hidden=true;if(!result)schedule();}};tabs.append(button);}
+ for(const panel of extraPanels){const button=document.createElement('button');button.type='button';button.textContent=panel.section.label;button.setAttribute('aria-pressed','false');button.onclick=()=>{if(imageExport.busy||busy||extraPanels.some(p=>p.controller?.busy))return;clearTimeout(autoTimer);meshSections.forEach(n=>n.hidden=true);imageHost.hidden=true;imageExport.setActive(false);extraPanels.forEach(p=>p.host.hidden=p!==panel);panel.controller??=panel.section.mount(panel.host);context.onCategoryChange?.(panel.section.label);tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));d.querySelector('h2').textContent=(context.title?context.title+' · ':'')+panel.section.label;};tabs.append(button);}
  d.querySelector('.export-heading').after(tabs);
 
  const controls=d.querySelector('.export-controls'),status=d.querySelector('.export-status'),summary=d.querySelector('.export-summary'),download=d.querySelector('.export-download'),prepare=d.querySelector('.export-prepare'),cancel=d.querySelector('.export-cancel'),progress=d.querySelector('progress');ringForProgress(progress,{anchor:status});
@@ -55,7 +57,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  const formats=el('fieldset');formats.append(el('legend','File format'));for(const format of Object.keys(EXPORT_FORMATS)){const label=el('label'),input=el('input');input.type='radio';input.name='export-format';input.value=format;input.onchange=()=>{options.format=format;Object.assign(options,stored.byFormat[format]?pick(stored.byFormat[format]):FORMAT_DEFAULTS[format]);options.format=format;sync();changed();};label.append(input,el('span',format.toUpperCase()));formats.append(label);}controls.append(formats);
 
  field('mode','Geometry output',[['shell','Printable exterior shell'],['grouped','Editable grouped mesh'],['detailed','Individual blocks']]);
- field('scope','Export scope',[['all','Entire ship'],['visible','Visible blocks'],['selected','Selected blocks'],['region','Named region']]);field('regionId','Region',(scene.regions||[]).map(r=>[r.id,r.name]));
+ field('scope','Export scope',[['all',context.entityName?'Entire '+context.entityName:'Entire ship'],['visible','Visible blocks'],['selected','Selected blocks'],['region','Named region']]);field('regionId','Region',(scene.regions||[]).map(r=>[r.id,r.name]));
  field('sizing','Size',[['native','Real scale (1 unit = 1 m)'],['size','Fit longest dimension']]);field('longest','Longest dimension (mm)',null,'number');
 
  const advanced=el('details');advanced.className='export-advanced';advanced.append(el('summary','Advanced'));advanced.open=!!stored.advanced;advanced.ontoggle=()=>{stored.advanced=advanced.open;try{localStorage.setItem(STORE,JSON.stringify(stored));}catch{}};controls.append(advanced);
@@ -74,7 +76,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  function applies(){const shell=options.mode==='shell';rows.regionId.hidden=options.scope!=='region';rows.longest.hidden=options.sizing!=='size';rows.fillCavities.hidden=!shell;rows.tolerance.hidden=!shell;note.hidden=!shell;rows.colors.hidden=options.format==='stl';
   const goal=goalFor();goals.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.goal===goal)));goalHint.textContent=goal==='custom'?'Custom settings. Pick a goal above to reset them.':GOALS[goal].hint;}
  const autoPrepare=()=>!['stl','3mf'].includes(options.format)&&options.mode!=='shell';
- function schedule(){clearTimeout(autoTimer);if(autoPrepare()&&imageHost.hidden&&d.open)autoTimer=setTimeout(()=>{if(!busy&&!result&&imageHost.hidden)prepare.click();},400);}
+ function schedule(){clearTimeout(autoTimer);if(autoPrepare()&&imageHost.hidden&&extraPanels.every(p=>p.host.hidden)&&d.open)autoTimer=setTimeout(()=>{if(!busy&&!result&&imageHost.hidden)prepare.click();},400);}
  function changed(){invalidate();save();schedule();}
 
  function disabledReasons(){fields.tolerance.max=options.longest*.01;fields.mode.title=options.format==='stl'?'Visual STL preserves block surfaces and overlaps; printable shell unions and validates solids.':'';fields.fillCavities.disabled=busy||options.mode!=='shell';fields.regionId.title=scene.regions?.length?'':'Create a region before exporting a named region.';download.title=download.disabled?(autoPrepare()?'Preparing the mesh. Download unlocks when it is ready.':'Prepare an export and pass required validation to download.'):'';}
@@ -140,7 +142,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
 
   if(options.mode==='shell'&&(!Number.isFinite(options.tolerance)||options.tolerance<0||options.tolerance>options.longest*.01))throw Error('Solid tolerance must be 0 to 1% of the longest dimension.');
 
-  clearTimeout(autoTimer);save();const started=diagnosticClock();snapshot=captureExport(scene,view,options);
+  clearTimeout(autoTimer);save();const started=diagnosticClock();snapshot=(context.captureExport||captureExport)(scene,view,options);
   releaseSnapshot?.();releaseSnapshot=null;let snapshotBytes;
   if(prepareOperation){
    snapshotBytes=diagnosticSnapshotBytes(snapshot.blocks);
@@ -172,7 +174,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
 
  cancel.onclick=()=>{releaseJob(true);worker?.terminate();worker=null;result=null;setBusy(false);download.disabled=true;status.textContent='Cancelled. The working model was not changed.';};
 
- d.addEventListener('close',()=>{clearTimeout(autoTimer);imageExport.dispose();releaseJob(true);releaseSnapshot?.();worker?.terminate();worker=null;preview?.dispose();d.remove();},{once:true});document.body.append(d);sync();invalidate();d.showModal();if(context.imageType)tabs.querySelectorAll('button')[1].click();else schedule();
+ d.addEventListener('close',()=>{clearTimeout(autoTimer);imageExport.dispose();extraPanels.forEach(p=>p.controller?.dispose?.());context.onClose?.();releaseJob(true);releaseSnapshot?.();worker?.terminate();worker=null;preview?.dispose();d.remove();},{once:true});document.body.append(d);sync();invalidate();d.showModal();context.onSettingsChange=()=>{invalidate();schedule();imageExport.invalidate();};context.mountControls?.(tabs);context.onCategoryChange?.('model');if(context.title)d.querySelector('h2').textContent=context.title;if(context.imageType)tabs.querySelectorAll('button')[1].click();else schedule();
 
 }
 

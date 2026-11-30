@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import {partMatrices,pitchLimits,effectiveScale} from './core.js';
-import {obstacleTree,muzzleOrigins,rayHit,rayBoxEntry,pointInside,containingBlockIds} from './fire-coverage.js';
+import {obstacleTree,muzzleOrigins,rayHit,pointInside,containingBlockIds} from './fire-coverage.js';
 import {getBlockDefinition} from '../block-model.js';
 import {classifySample} from './coverage-sampling.js';
 
@@ -61,7 +61,7 @@ function analyticCandidates(t,muzzle,target){
   for(const beta of new Set([delta+turn,delta-turn])){
    const along=-Math.sin(beta)*wy+Math.cos(beta)*wz-m.z;
    if(along*t.forwardSign<=0)continue;
-   out.push([wrap(degrees(alpha)/t.yawAxisSign),degrees(beta)/(t.pitchAxisSign*t.elevationSign)]);
+   out.push([wrap(degrees(alpha)/t.yawAxisSign),wrap(degrees(beta)/(t.pitchAxisSign*t.elevationSign))]);
   }
  }
  return out;
@@ -88,7 +88,8 @@ export function aimAtTarget(t,muzzle,target,footprint=0,muzzleIndex=0){
   for(const [yaw,pitch] of candidates){const pose=verified(t,muzzle,target,yaw,pitch);if(!pose)continue;any=true;if(withinLimits(yaw,pitch,c)){t.warm[muzzleIndex]=[yaw,pitch];return pose;}}
   // Reachable poses were all outside the user's arc, or the target lies inside
   // the muzzle's offset circle / beyond the authored elevation range.
-  if(any||candidates.length===0)return null;
+  const range=pitchLimits(t.asset);
+  if(any||candidates.length===0||candidates.every(([,pitch])=>pitch<range.min-1e-6||pitch>range.max+1e-6))return null;
  }
  return numericAim(t,muzzle,target,muzzleIndex);
 }
@@ -128,7 +129,8 @@ function prepareTurret(mount,socket,rules,hidden,cache){
  if(!local){
   const geometry=asset.blocks.filter(b=>obstructionIncluded(b,rules));let muzzles=null,error=null,own=null,sourceBlocks=null;
   try{
-   muzzles=muzzleOrigins(asset);own=Object.fromEntries(['base','body','barrel'].map(part=>[part,obstacleTree(geometry.filter(b=>asset.parts[b.id]===part))]));
+   // Sector coverage has one stable representative muzzle; collision geometry stays complete.
+   muzzles=muzzleOrigins(asset);muzzles={...muzzles,points:muzzles.points.slice(0,1)};own=Object.fromEntries(['base','body','barrel'].map(part=>[part,obstacleTree(geometry.filter(b=>asset.parts[b.id]===part))]));
    // Native muzzle markers can be inside their authored barrel block. Exclude
    // only those containing barrel solids from that muzzle's own ray, without
    // skipping the hull, body/base, other barrels or any geometry farther ahead.
@@ -162,14 +164,15 @@ export function createCoverageEngine(input,previous=null){
    const asset=mount.asset,constraints=aimingConstraints(mount),scale=effectiveScale(asset,mount);
    if(!(scale>0)||!Number.isFinite(scale))throw Error('invalid scale');
    const yawAxis=v(asset.yaw.axis).normalize(),pitchAxis=v(asset.pitch.axis).normalize();
-   const standard=Math.abs(yawAxis.y)>.999999&&Math.abs(pitchAxis.x)>.999999;
+   // Only exact Y/X axes admit the closed-form exclusion proof. Even slightly
+   // tilted authored axes retain full numerical solving.
+   const standard=Math.abs(yawAxis.x)<1e-12&&Math.abs(yawAxis.z)<1e-12&&Math.abs(pitchAxis.y)<1e-12&&Math.abs(pitchAxis.z)<1e-12;
    const t={id:mount.id,name:mount.name==='Mounted turret'?asset.name:mount.name,asset,mount,socket,own,sourceBlocks,scale,constraints,muzzles,
     base:prepared.posed.base,baseInverse:prepared.posed.base.clone().invert(),epsilon:Math.max(1e-7,scale*1e-6),standard,
     yawAxisSign:Math.sign(yawAxis.y)||1,pitchAxisSign:Math.sign(pitchAxis.x)||1,elevationSign:asset.pitch.elevationSign??(asset.native?-1:1),forwardSign:asset.native?1:-1,warm:[]};
    turrets.push(t);
   }catch(error){warnings.push(`${mount.name}: ${error.message}`);}
  }
- const solidTurrets=all.filter(t=>rules.includeHidden||!t.hidden);
  const bounds=new THREE.Box3();if(ship)bounds.union(ship.box);for(const t of all)if(t.tree)bounds.union(t.tree.box);
  bounds.union(displayBounds);
  // Display radius encloses excluded/hidden geometry too, independently of the
@@ -182,11 +185,13 @@ export function createCoverageEngine(input,previous=null){
  const eligible=turrets.filter(t=>t.constraints.enabled);
  // Phase one aims every muzzle; phase two resolves obstruction. Hull hits may
  // be supplied in bulk (for example by the GPU caster) or computed here.
- function plan(point,footprint=0){
+ function plan(point,footprint=0,ids=null){
+  const keep=ids?new Set(ids):null;
   const target=v(point),base={point,potential:0,clear:0,obstructed:0,classification:'uncovered',contributors:[],unresolved:[],valid:true};
-  if(pointInside(ship,target)||solidTurrets.some(t=>pointInside(t.tree,target)))return {sample:{...base,valid:false,classification:'inside-geometry'},rays:[],turrets:[]};
+  if(pointInside(ship,target))return {sample:{...base,valid:false,classification:'inside-geometry'},rays:[],turrets:[]};
   const rays=[],entries=[];
   for(const t of eligible){
+   if(keep&&!keep.has(t.id))continue;
    const entry={t,paths:[],unresolved:0};entries.push(entry);
    for(const [muzzleIndex,muzzle] of t.muzzles.points.entries()){
     const pose=aimAtTarget(t,muzzle,target,footprint,muzzleIndex);if(!pose)continue;if(pose.unresolved){entry.unresolved++;continue;}
@@ -200,17 +205,16 @@ export function createCoverageEngine(input,previous=null){
   const result=planned.sample;if(!result.valid)return result;
   planned.rays.forEach((ray,i)=>{
    const {t,origin,direction,limit,pose,muzzleIndex}=ray;
-   let blocker=shipHits?shipHits[i]:rayHit(ship,origin,direction,limit,t.epsilon);
-   for(const other of solidTurrets)if(other.id!==t.id&&other.tree&&rayBoxEntry(other.tree.box,origin,direction)<(blocker?.distance??limit)){const hit=rayHit(other.tree,origin,direction,blocker?.distance??limit,t.epsilon);if(hit)blocker={...hit,turretId:other.id};}
-   // Muzzles fire through their own turret design. Only hull geometry and
-   // other mounted turrets can obstruct this turret's firing paths.
-   ray.result={origin:pose.origin.toArray(),yaw:pose.yaw,pitch:pose.pitch,blocker:blocker||null,sourceBarrelBlocks:[...t.sourceBlocks[muzzleIndex]],...(pose.offAxis!==undefined?{offAxis:pose.offAxis}:{})};
+   const blocker=shipHits?shipHits[i]:rayHit(ship,origin,direction,limit,t.epsilon);
+   // All mounted turret designs are transparent to coverage rays. Only
+   // included ship hull geometry obstructs their firing paths.
+   ray.result={muzzleIndex,origin:pose.origin.toArray(),yaw:pose.yaw,pitch:pose.pitch,blocker:blocker||null,sourceBarrelBlocks:[...t.sourceBlocks[muzzleIndex]],...(pose.offAxis!==undefined?{offAxis:pose.offAxis}:{})};
   });
   for(const {t,paths,unresolved} of planned.turrets){
    // A turret is unresolved only when no muzzle produced a usable pose.
    if(!paths.length){if(unresolved)result.unresolved.push(t.id);continue;}
    const list=paths.map(p=>p.result),clear=list.some(p=>!p.blocker);result.potential++;result[clear?'clear':'obstructed']++;
-   result.contributors.push({id:t.id,name:t.name,clear,partial:clear&&list.some(p=>p.blocker),estimated:t.muzzles.estimated,fixed:t.constraints.fixed,...(unresolved?{unresolvedMuzzles:unresolved}:{}),paths:list});
+   result.contributors.push({id:t.id,name:t.name,clear,partial:false,estimated:t.muzzles.estimated,fixed:t.constraints.fixed,...(unresolved?{unresolvedMuzzles:unresolved}:{}),paths:list});
   }
   result.classification=classifySample(result);
   return result;
@@ -218,8 +222,12 @@ export function createCoverageEngine(input,previous=null){
  // Boresight of each fixed weapon at its displayed pose. Directional slices
  // seed these bearings, since a narrow cone can fall between coarse samples.
  const fixedDirections=eligible.filter(t=>t.constraints.fixed).flatMap(t=>t.muzzles.points.map(m=>poseAt(t,m,t.mount.yaw,t.mount.pitch,new THREE.Vector3()).forward.toArray()));
- return {ship,shipKey:input.shipKey,prepared:cache,rebuilt,bounds,center:center.toArray(),minimumRadius,warnings,turrets,fixedDirections,
+ // Near the yaw axis, separated pivots can leave a very narrow elevation-limit
+ // gap. Seed its closest approach in each radial profile so coarse distances
+ // cannot turn a continuous gap into isolated specks.
+ const aimingAxes=eligible.filter(t=>t.standard&&!t.constraints.fixed).map(t=>({point:v(t.asset.yaw.position).applyMatrix4(t.base).toArray(),direction:v(t.asset.yaw.axis).transformDirection(t.base).toArray()}));
+ return {ship,shipKey:input.shipKey,prepared:cache,rebuilt,bounds,center:center.toArray(),minimumRadius,warnings,turrets,fixedDirections,aimingAxes,
   footprintSensitive:eligible.some(t=>t.constraints.fixed),plan,resolve,
-  evaluate(point,footprint=0){return resolve(plan(point,footprint));}
+  evaluate(point,footprint=0,ids=null){return resolve(plan(point,footprint,ids));}
  };
 }

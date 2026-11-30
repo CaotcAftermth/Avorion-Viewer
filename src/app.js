@@ -1,3 +1,8 @@
+import {openTurretExport} from './turrets/export-workspace.js';
+import {applyCameraPreferences,persistCameraPreferences} from './turrets/camera-preferences.js';
+import {withAuthoringEdit} from './turrets/authoring-ui.js';
+import {mountCameraSettings} from './turrets/camera-settings-ui.js';
+import {syncCoverageNavigation} from './turrets/coverage-navigation.js';
 import {mountInfoPerformance} from './info-performance.js';
 import {openStressXmlDialog} from './stress-xml-dialog.js';
 import {diagnosticStart,diagnosticEnd,diagnosticFailure,diagnosticClock,diagnosticPhase,diagnosticModel,diagnosticAllocation,diagnosticAwaitFirstFrame} from './performance-diagnostics.js';
@@ -17,6 +22,8 @@ import {registerProjectAssets} from './attachments/project-library.js';
 import {loadTurretLibrary,addTurretAsset,openTurretProject} from './turrets/library.js';
 import {createWelcome} from './welcome.js';
 import {createStudio} from './turrets/studio.js';
+import {mountSimulationEditor} from './turrets/simulation-editor.js';
+import {assetWorkspaceLayout} from './turrets/asset-layout.js';
 import {attachSubmenu} from './submenu.js';
 import {mountAssetProperties,assetPoseTransforms} from './turrets/asset-properties.js';
 import {renderWorkspaceNode} from './workspace-tree.js';
@@ -147,7 +154,7 @@ const assetPersistence=embedded?{changed(){},start(){},flush(){},stop(){}}:creat
 const workspace = () => state.workspaces.find(w => w.id === state.active);
 const currentArea = () => find(workspace().root, hovered) || leaves(workspace().root)[0];
 const areaElement = id => document.querySelector(`[data-area-id="${id}"]`);
-const editorIcon = editor => editor === 'viewport' ? 'cube' : editor;
+const editorIcon = editor => editor === 'viewport' ? 'cube' : editor === 'simulation' ? 'world' : editor;
 function notify(message) { $('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3200); }
 function saveNow() {
   if(embedded)return;
@@ -639,7 +646,7 @@ function renderTopbar(){
         {label:'Import Workspace Profile…',action:()=>openSavePicker(PROFILE_EXTENSION)}]:[]),
       null,{section:'Export'},
       {label:'Export Avorion XML…',disabled:!scene.model?.doc,disabledReason:'Import an Avorion XML model first. Generated block previews have no original XML to export.',action:saveXml},
-      {label:'Advanced Export…',disabled:!scene.loaded||!scene.model,disabledReason:'Load a model first.',action:()=>{renderers.forEach(r=>r.cancel?.());cancelPaintTask();const view=currentArea().editor==='viewport'?currentArea().view:leaves(workspace().root).find(n=>n.editor==='viewport')?.view;openExportDialog(scene,view,ids=>selectStructure(ids),{preferences:preferences.value,canvas:[...document.querySelectorAll('.area[data-editor="viewport"]')].find(el=>find(workspace().root,el.dataset.areaId)?.view===view)?.querySelector('canvas')});}},
+      {label:'Advanced Export…',disabled:!scene.loaded||!scene.model,disabledReason:'Load a model first.',action:()=>{renderers.forEach(r=>r.cancel?.());cancelPaintTask();const view=currentArea().editor==='viewport'?currentArea().view:leaves(workspace().root).find(n=>n.editor==='viewport')?.view;(scene.turretStudio?()=>scene.turretStudio.openExport():()=>openExportDialog(scene,view,ids=>selectStructure(ids),{preferences:preferences.value,canvas:[...document.querySelectorAll('.area[data-editor="viewport"]')].find(el=>find(workspace().root,el.dataset.areaId)?.view===view)?.querySelector('canvas')}))();}},
       null,{section:'Textures'},
       {label:'Load local texture folder…',action:loadTextures},
       {label:'Unload textures',action:()=>{textureLibrary.clear();textureStatus='Neutral texture fallback';scene.revision++;render();notify('Textures unloaded.');}},
@@ -896,7 +903,7 @@ function render(){
   renderTopbar();const screen=$('#screen');screen.replaceChildren();document.body.classList.toggle('focus-mode',focusMode);$('#restore-bar').hidden=!maximized;
   const root=maximized?find(workspace().root,maximized):workspace().root;
   if(!root){maximized=null;focusMode=false;return render();}
-  const touchLayout=preferences.value.trackpadNavigation&&!maximized?trackpadLayout(root):null;
+  const touchLayout=preferences.value.trackpadNavigation&&!maximized&&!embeddedAsset?trackpadLayout(root):null;
   screen.classList.toggle('trackpad-screen',!!touchLayout);
   if(trackpadDrawers.workspace!==workspace().id){trackpadDrawers.workspace=workspace().id;trackpadDrawers.side=null;}
   if(touchLayout)mountTrackpadLayout(screen,touchLayout,renderArea,renderNode,trackpadDrawers);
@@ -908,7 +915,7 @@ function render(){
 function renderNode(node){return renderWorkspaceNode(node,{renderArea,renderers,gesture,save,resizeDirection,modifierActive,preferences,areaMenu});}
 function headerFor(node){
   const header=document.createElement('header');header.className='area-header';
-  const picker=button('Editor type',`${icon(editorIcon(node.editor))}<span class="chevron">⌄</span>`,()=>anchorMenu(picker,'Editor type',Object.entries(EDITORS).map(([id,label])=>({label:`${id===node.editor?'✓  ':''}${label}`,action:()=>{node.editor=id;commit(`Editor changed to ${label}.`);}}))),'editor-switch');header.append(picker);
+  const picker=button('Editor type',`${icon(editorIcon(node.editor))}<span class="chevron">⌄</span>`,()=>anchorMenu(picker,'Editor type',Object.entries(EDITORS).filter(([id])=>id!=='simulation'||embeddedAsset).map(([id,label])=>({label:`${id===node.editor?'✓  ':''}${label}`,action:()=>{node.editor=id;commit(`Editor changed to ${label}.`);}}))),'editor-switch');header.append(picker);
   if(node.editor==='viewport'){
     const mode=document.createElement('select');mode.className='header-name';mode.setAttribute('aria-label','Interaction mode');for(const [id,label] of INTERACTION_MODES)mode.add(new Option(label,id));mode.value=interactionMode(node.view.interactionMode);mode.title='Tab switches Object and Paint modes. In Object Mode, use Select Sockets to pick sockets and mounted attachments. Paint applies the active brush color.';mode.onchange=()=>{renderers.find(r=>r.id===node.id)?.cancel();cancelPaintTask();node.view.interactionMode=mode.value;commit();};const modeControl=document.createElement('span');modeControl.className='viewport-mode-control';modeControl.dataset.mode=mode.value;
     const glyph=document.createElement('span');glyph.className='viewport-mode-icon';glyph.setAttribute('aria-hidden','true');
@@ -935,13 +942,14 @@ function headerFor(node){
       {label:'Select model',key:shortcut('selectAll'),disabled:!scene.loaded,disabledReason:'Load a model or the Block Gallery before selecting it.',action:()=>selectStructure(liveBlocks(scene).map(b=>b.id))},
       {label:'Deselect all',key:shortcut('deselectAll'),action:()=>selectStructure([])}
     ]));select.className='header-optional';header.append(select);
+    if(assetDraft&&scene.turretStudio)renderers.push(mountCameraSettings(header,scene.turretStudio,{view:node.view,size:()=>{const canvas=areaElement(node.id)?.querySelector('canvas');return {width:canvas?.clientWidth||1280,height:canvas?.clientHeight||720};}}));
     const spacer=document.createElement('span');spacer.className='spacer';header.append(spacer);
     const grid=button('Toggle grid',icon('grid'),()=>{node.view.grid=!node.view.grid;commit();},node.view.grid?'active':'');grid.setAttribute('aria-pressed',String(node.view.grid));header.append(grid);
     const thin=button('Show/Hide 0 thickness blocks',icon('thinBlocks'),()=>{node.view.showThinBlocks=node.view.showThinBlocks===false;commit();},node.view.showThinBlocks!==false?'active':'');thin.setAttribute('aria-pressed',String(node.view.showThinBlocks!==false));header.append(thin);
     viewportHeader(header,node.view,()=>{save();renderers.find(r=>r.id===node.id)?.draw();});
     const sidebar=button('Toggle sidebar',icon('sidebar'),()=>{node.sidebar=!node.sidebar;commit();},node.sidebar?'active':'');sidebar.setAttribute('aria-pressed',String(node.sidebar));header.append(sidebar);
   }else if(node.editor==='outliner'){
-    header.insertAdjacentHTML('beforeend','<span class="header-name">Ship structure</span><span class="spacer"></span><input class="outliner-search" type="search" placeholder="Search" aria-label="Search blocks">');
+    header.insertAdjacentHTML('beforeend',`<span class="header-name">${assetDraft?'Turret structure':'Ship structure'}</span><span class="spacer"></span><input class="outliner-search" type="search" placeholder="Search" aria-label="Search blocks">`);
     header.querySelector('input').maxLength=1000;
     header.querySelector('input').addEventListener('input',e=>{node.search=e.target.value;renderers.find(r=>r.outlinerId===node.id)?.search();save();});header.querySelector('input').value=node.search||'';
   }else if(node.editor==='properties'&&textureInspector){
@@ -1006,6 +1014,7 @@ function renderArea(node){
   el.append(headerFor(node));
   const body=document.createElement('div');body.className='area-body';
   if(node.editor==='viewport')renderViewport(body,node);
+  if(node.editor==='simulation'&&assetDraft)renderers.push(mountSimulationEditor(body,scene.turretStudio,el.querySelector('.area-header')));
   if(node.editor==='outliner')renderOutliner(body,node);
   if(node.editor==='properties')renderProperties(body,node);
   if(node.editor==='preferences'){
@@ -1049,10 +1058,18 @@ function textureBadge(){
   return badge;
 }
 function renderViewport(body,node){
+  if(assetDraft)node.view.zoomMax=1000;
   ensureViewportOptions(node.view);
   body.classList.add('viewport');if(!node.toolbar)body.classList.add('collapse-toolbar');if(node.sidebar)body.classList.add('sidebar-visible');body.style.setProperty('--sidebar-width',`${node.sidebarWidth}px`);
   ensureCamera(node.view);
   body.innerHTML=`<canvas aria-label="3D Avorion viewport" tabindex="0"></canvas><div class="viewport-meta"><div class="view-label">${viewLabel(node.view)}</div><div>${scene.loaded?`(1) Collection | <strong>${escape(scene.model?.fileName||BLOCK_GALLERY_NAME)}</strong>`:'Collection | Empty scene'}</div></div><div class="viewport-statistics"></div><div class="viewport-footer"><span class="demo-badge">AVORION</span><span data-render-status hidden></span></div><div class="region-zoom-hint">Zoom region · LMB in / MMB out · Esc cancel</div>`;
+  if(assetDraft){const state=document.createElement('div');state.className='turret-preview-state';state.dataset.turretPreviewState='';state.textContent=scene.turretStudio?.previewLabel()||'';body.append(state);}
+  if(assetDraft&&scene.turretStudio){
+    const runtime=scene.turretStudio,notice=document.createElement('div');notice.className='preset-camera-lock-notice';notice.setAttribute('role','status');notice.setAttribute('aria-label','Preset camera lock notice');
+    const text=document.createElement('span');text.textContent='Preset camera locked · Mouse navigation disabled';notice.append(text);
+    const unlock=button('Unlock preset camera','Unlock',()=>withAuthoringEdit(runtime,()=>{runtime.settings.lockPresetCamera=false;runtime.present();}));notice.append(unlock);body.append(notice);
+    const sync=()=>notice.hidden=!runtime.cameraInputLocked();sync();const stop=runtime.observe(sync);renderers.push({dispose:stop});
+  }
   if(!scene.loaded)body.append(emptyState());
   else{const badge=textureBadge();body.append(badge);}
   if(node.view.interactionMode==='paint'){body.classList.add('painting-tools');renderers.push(mountPaintToolbar(body,node,scene,{palette:()=>brushPalette,color:chooseBrushColor,visibility:(ids,action)=>visibilityStructure(ids,action,node.view),undo:changePaintHistory,cancel:()=>{renderers.find(r=>r.id===node.id)?.cancel();if(scene.paintBusy)cancelPaintTask();},change:()=>{save();refreshStructure();}}));}
@@ -1099,7 +1116,7 @@ function frameArea(node){navigate(node,{action:'frame'});}
 function setView(node,name){navigate(node,{action:'align',value:name});}
 function navigate(node,command){
   if(renderers.find(r=>r.id===node.id)?.socketEditing)return;
-  if(command.interrupt!==false)scene.turretStudio?.manualCamera();
+  if(command.interrupt!==false&&scene.turretStudio?.manualCamera()===false)return;
   const renderer=renderers.find(r=>r.id===node.id),canvas=areaElement(node.id)?.querySelector('canvas');
   if(!renderer||!canvas)return;
   const view=ensureCamera(node.view),{width,height}=canvas.getBoundingClientRect();
@@ -1124,6 +1141,7 @@ function navigate(node,command){
     if(!targets.length){notify('No visible selection to frame.');return;}
     frameBounds(view,blockFramePoints(targets),width,height);
   }
+  if(['align','cube','opposite','orbit','home'].includes(action)&&syncCoverageNavigation(scene,view)){refreshStructure();save();return;}
   renderer.draw();save();
 }
 function navigationItems(node){
@@ -1158,6 +1176,7 @@ function captureViewport(){return leaves(workspace().root).find(n=>n.id===lastVi
 function openCapture(imageType){
  const node=captureViewport();if(!node||!scene.loaded)return;
  renderers.forEach(r=>r.cancel?.());cancelPaintTask();
+ if(scene.turretStudio){scene.turretStudio.openExport({imageType});return;}
  openExportDialog(scene,node.view,ids=>selectStructure(ids),{imageType,preferences:preferences.value,canvas:areaElement(node.id)?.querySelector('canvas')});
 }
 function syncSceneProperties(){document.querySelectorAll('.scene-properties').forEach(el=>el.refresh?.());}
@@ -1220,10 +1239,10 @@ function stepPropertySearch(node,direction){
   updatePropertySearchCount(node);
 }
 let propertySearchTimer=0;
-function wireNumericProperties(content){const apply=()=>enhanceNumericFields(content,{begin:input=>{pendingNumericRefresh=false;const label=input.getAttribute('aria-label');beginPropertyEdit(scene,assetDraft,{view:captureViewport()?.view,runtime:scene.turretStudio,viewEdit:['Camera yaw','Camera pitch','Camera scale'].includes(label),timelineEdit:label==='Seek time (seconds)'});},end:(cancel,changed)=>endPropertyEdit(scene,cancel,changed),refresh:()=>{if(pendingNumericRefresh){pendingNumericRefresh=false;refreshStructure();}else{assetPersistence.changed();renderers.forEach(r=>r.draw?.());}}});apply();new MutationObserver(apply).observe(content,{childList:true,subtree:true});}
+function wireNumericProperties(content){const apply=()=>enhanceNumericFields(content,{typingOnClick:!!assetDraft,begin:input=>{pendingNumericRefresh=false;const label=input.getAttribute('aria-label');beginPropertyEdit(scene,assetDraft,{view:captureViewport()?.view,runtime:scene.turretStudio,viewEdit:['Camera yaw','Camera pitch','Camera scale'].includes(label),timelineEdit:label==='Seek time (seconds)'});},end:(cancel,changed)=>endPropertyEdit(scene,cancel,changed),refresh:()=>{if(pendingNumericRefresh){pendingNumericRefresh=false;refreshStructure();}else{assetPersistence.changed();renderers.forEach(r=>r.draw?.());}}});apply();new MutationObserver(apply).observe(content,{childList:true,subtree:true});}
 function renderProperties(body,node){
   if(textureInspector){mountTextureAssignments(body,textureInspector);return;}
-  if(assetDraft){if(!body.propertyDisposer){body.propertyDisposer=true;renderers.push({dispose:()=>body.propertyCleanup?.()});}mountAssetProperties(body,node,assetDraft,scene,()=>{scene.blockTransforms=assetPoseTransforms(assetDraft);scene.appearanceRevision=(scene.appearanceRevision||0)+1;scene.appearanceDirty=new Set(scene.model.blocks.map(b=>b.id));refreshStructure();});layoutPropertyRows(body.querySelector('.property-content'));wireNumericProperties(body.querySelector('.property-content'));filterProperties(body,node);return;}
+  if(assetDraft){if(!body.propertyDisposer){body.propertyDisposer=true;renderers.push({dispose:()=>body.propertyCleanup?.()});}mountAssetProperties(body,node,assetDraft,scene,()=>{if(scene.turretStudio)scene.turretStudio.present();else scene.blockTransforms=assetPoseTransforms(assetDraft);scene.appearanceRevision=(scene.appearanceRevision||0)+1;scene.appearanceDirty=new Set(scene.model.blocks.map(b=>b.id));refreshStructure();});layoutPropertyRows(body.querySelector('.property-content'));wireNumericProperties(body.querySelector('.property-content'));filterProperties(body,node);return;}
   const focused=body.contains(document.activeElement)?{label:document.activeElement.getAttribute('aria-label'),start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd}:null;
   const previous=body.querySelector('.property-content'),scroll=previous?{top:previous.scrollTop,left:previous.scrollLeft}:null;
   body.innerHTML='<div class="property-layout"><nav class="property-tabs" aria-label="Properties categories"></nav><div class="property-content"></div></div>';
@@ -1379,7 +1398,7 @@ document.addEventListener('keydown',e=>{
   if(match('undoPaint')||match('redoPaint')){e.preventDefault();const active=currentArea();
     // Component edits have their own history while component work is in focus.
     if(!embedded&&(active.editor==='properties'&&active.propertyTab==='components'||active.editor==='assets'&&active.assetKind==='components'||scene.selectedComponentMountId&&['viewport','outliner'].includes(active.editor)||active.editor==='viewport'&&socketToolActive(active.view||{})&&scene.selectedComponentSocketId)){componentHistory(scene,match('redoPaint')).catch(error=>{scene.componentMessage=error.message;}).finally(refreshStructure);return;}
-    if(socketToolActive(active.view||{})&&active.editor==='viewport'||active.editor==='properties'&&(['turrets','coverage'].includes(active.propertyTab)||!!assetDraft)||active.editor==='outliner'&&scene.selectedTurretId){mountHistory(scene,match('redoPaint'));refreshStructure();}else changePaintHistory(match('redoPaint'));return;}
+    if(assetDraft&&!(active.editor==='viewport'&&active.view?.interactionMode==='paint')||socketToolActive(active.view||{})&&active.editor==='viewport'||active.editor==='properties'&&(['turrets','coverage'].includes(active.propertyTab)||!!assetDraft)||active.editor==='outliner'&&scene.selectedTurretId){mountHistory(scene,match('redoPaint'));refreshStructure();}else changePaintHistory(match('redoPaint'));return;}
   if(match('preferences')){e.preventDefault();openPreferences();return;}
   if(operation)return;
   const node=currentArea();
@@ -1452,12 +1471,15 @@ export async function configureAssetWorkspace(asset, textureFiles=[], sharedText
  scene.selectedIds=new Set();scene.hiddenIds=new Set();scene.selectedId=null;scene.selected=false;
  scene.blockTransforms=assetPoseTransforms(assetDraft);
  const studio=createStudio(assetDraft,scene,()=>renderers.forEach(r=>r.draw?.()));
- studio.context=()=>({scene,view:leaves(workspace().root).find(n=>n.editor==='viewport')?.view,preferences:preferences.value,size:{width:1280,height:720}});
- state={version:1,active:'turret',workspaces:[{id:'turret',name:'Turret',root:assetDraft.editorLayout||split('x',.77,area(),split('y',.36,area('outliner'),area('properties')))}]};
+ applyCameraPreferences(assetDraft,localStorage);
+ const stopCameraPreferences=persistCameraPreferences(studio,localStorage);studio.cleanup=stopCameraPreferences;
+ studio.context=()=>{const node=leaves(workspace().root).find(n=>n.editor==='viewport'),canvas=node&&areaElement(node.id)?.querySelector('canvas');return {scene,view:node?.view,preferences:preferences.value,size:{width:canvas?.clientWidth||1280,height:canvas?.clientHeight||720}};};
+ studio.openExport=options=>openTurretExport(studio,options);
+ state={version:1,active:'turret',workspaces:[{id:'turret',name:'Turret',root:assetWorkspaceLayout(assetDraft.editorLayout)}]};
  maximized=null;hovered=null;document.body.classList.add('embedded-asset-workspace');render();
  if(!assetDraft.editorLayout)for(const node of leaves(workspace().root))if(node.editor==='viewport')navigate(node,{action:'frame',interrupt:false});
  renderers.forEach(r=>r.draw?.());
- return {advance:studio.advance,seek:studio.seek,studio,snapshot(){assetDraft.blocks=scene.model.blocks;assetDraft.editorLayout=workspace().root;assetDraft.projectRegions=scene.regions;return structuredClone(assetDraft);},dispose(){studio.dispose();renderers.forEach(r=>r.dispose());renderers=[];releaseGameModel();}};
+ return {advance:studio.advance,seek:studio.seek,studio,exportTurret:()=>studio.openExport(),openCategory(category){const node=leaves(workspace().root).find(n=>n.editor==='properties');if(node){node.assetPropertyTab=category;refreshStructure();}},snapshot(){assetDraft.blocks=scene.model.blocks;assetDraft.editorLayout=workspace().root;assetDraft.projectRegions=scene.regions;return structuredClone(assetDraft);},dispose(){studio.dispose();renderers.forEach(r=>r.dispose());renderers=[];releaseGameModel();}};
 }
 
 if(embeddedAsset)window.assetWorkspace={configure:configureAssetWorkspace};

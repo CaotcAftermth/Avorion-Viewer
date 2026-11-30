@@ -165,3 +165,16 @@ test('flattened GPU hull layout reproduces the CPU bounded ray hits',()=>{
  }
  assert.ok(agree>40,'test rays exercise real hits');assert.equal(flattenTree(null).nodeCount,0);
 });
+
+
+test('side-mounted offset pivots retain their real 90-degree elevation-limit gap',()=>{
+ const f=fixture(),a=f.mounts[0].asset;a.pitch.position=[0,0,.15];a.muzzlePositions=[[0,0,1]];f.sockets[0].rotation=[0,0,-90];
+ const e=createCoverageEngine(f);
+ assert.equal(e.evaluate([10,0,.1]).potential,0,'reaching inside the pivot offset would require more than 90 degrees');
+ for(const z of [-.3,.3])assert.equal(e.evaluate([10,0,z]).clear,1,'targets beside the narrow gap remain reachable');
+ assert.equal(e.aimingAxes.length,1);assert.ok(new THREE.Vector3(...e.aimingAxes[0].point).length()<1e-10);assert.ok(new THREE.Vector3(...e.aimingAxes[0].direction).distanceTo(new THREE.Vector3(1,0,0))<1e-10);
+});
+
+test('slightly tilted authored axes keep numerical solving for genuinely nonstandard articulation',()=>{
+ const f=fixture(),a=f.mounts[0].asset;a.yaw.axis=[0,1,.0001];a.pitch.axis=[1,.0001,0];const m=f.mounts[0],matrix=partMatrices(a,f.sockets[0],{...m,yaw:20,pitch:25}).barrel,target=new THREE.Vector3(0,0,10).applyMatrix4(matrix),e=createCoverageEngine(f);assert.equal(e.turrets[0].standard,false);assert.equal(e.evaluate(target.toArray()).clear,1);
+});

@@ -12,9 +12,9 @@ try{
   await page.screenshot({path:`test-results/phase3-${family}.png`});
  }
  // Switching through the UI updates relevant controls without reimporting.
- await page.getByLabel('Weapon family',{exact:true}).selectOption('RocketLauncher');assert.ok(await page.getByLabel('Rocket variant',{exact:true}).isVisible());assert.ok(!(await page.getByLabel('Repair mode',{exact:true}).isVisible()));
- await page.getByLabel('Weapon family',{exact:true}).selectOption('RepairBeam');assert.ok(await page.getByLabel('Repair mode',{exact:true}).isVisible());assert.ok(!(await page.getByLabel('Rocket variant',{exact:true}).isVisible()));
- await page.getByLabel('Weapon family',{exact:true}).selectOption('ForceGun');assert.ok(await page.getByLabel('Show secondary swirling layer',{exact:true}).isVisible());
+ await page.getByLabel('Preview weapon',{exact:true}).selectOption('RocketLauncher');assert.ok(await page.getByLabel('Rocket variant',{exact:true}).isVisible());assert.ok(!(await page.getByLabel('Repair mode',{exact:true}).isVisible()));
+ await page.getByLabel('Preview weapon',{exact:true}).selectOption('RepairBeam');assert.ok(await page.getByLabel('Repair mode',{exact:true}).isVisible());assert.ok(!(await page.getByLabel('Rocket variant',{exact:true}).isVisible()));
+ await page.getByLabel('Preview weapon',{exact:true}).selectOption('ForceGun');assert.ok(await page.getByLabel('Show secondary swirling layer',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Play / Resume',exact:true}).click();await page.waitForFunction(()=>parseFloat(document.querySelector('[data-studio-status]').textContent)>.2);await page.getByRole('button',{name:'Pause',exact:true}).click();
  const paused=await page.locator('[data-studio-status]').textContent();await page.getByLabel('Show secondary swirling layer',{exact:true}).uncheck();await page.waitForTimeout(100);assert.equal(await page.locator('[data-studio-status]').textContent(),paused);
  await page.getByRole('button',{name:'Restart',exact:true}).click();assert.ok((await page.locator('[data-studio-status]').textContent()).startsWith('0.00'));

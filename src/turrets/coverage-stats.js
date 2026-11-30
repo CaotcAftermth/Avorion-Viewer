@@ -1,6 +1,6 @@
 // Direction-weighted coverage statistics, layout baselines and data export.
 // Sphere cells are weighted by exact solid angle; polar slice arcs by bearing
-// angle at infinity (field cells carry no weight); legacy slice cells by area.
+// angle at the sector perimeter (field cells carry no weight); legacy slice cells by area.
 // Each cell takes its analyzed center's classification: statistics share the
 // sampling resolution of the display and are not exact area integrals.
 import {polarSummary} from './coverage-polar.js';
@@ -58,7 +58,7 @@ export function exportCoverage(result,format='json'){
   const d=s.point.map((n,k)=>n-result.center[k]),l=Math.hypot(...d)||1;
   return {point:s.point,direction:d.map(n=>n/l),weight:result.cells[i]?.weight??null,valid:s.valid,classification:s.classification,potential:s.potential,clear:s.clear,obstructed:s.obstructed,
    clearTurrets:s.contributors.filter(t=>t.clear).map(t=>t.id),blockedTurrets:s.contributors.filter(t=>!t.clear).map(t=>t.id),unresolved:[...s.unresolved],
-   // Polar slices: arc rows are bearing intervals at infinity, field rows radial runs.
+   // Polar slices: arc rows are bearing intervals at the sector perimeter, field rows radial runs.
    ...(result.polar?{kind:result.cells[i].kind,bearingFrom:degrees(result.cells[i].from),bearingTo:degrees(result.cells[i].to),r0:result.cells[i].r0??null,r1:result.cells[i].r1??null}:{})};
  });
  if(format==='csv'){

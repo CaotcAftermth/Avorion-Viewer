@@ -18,10 +18,14 @@ export function createWorldGuides(){
     uniform mat4 inverseProjection,cameraWorld,worldView,projection;
     uniform vec3 axis,color,majorColor,planeNormal;
     uniform float spacing,axisMode,halfLength,lineWidth,brightness,pixelRatio,logDepth,farClip;
-    vec3 unproject(float z){vec4 p=inverseProjection*vec4(ndc,z,1.);return (cameraWorld*vec4(p.xyz/p.w,1.)).xyz;}
+    vec3 unprojectView(float z){vec4 p=inverseProjection*vec4(ndc,z,1.);return p.xyz/p.w;}
     float gridLine(vec2 uv){vec2 width=max(fwidth(uv),vec2(.000001));vec2 d=abs(fract(uv-.5)-.5)/width;return 1.-smoothstep(.4,1.2,min(d.x,d.y));}
     void main(){
-      vec3 nearPoint=unproject(-1.),ray=normalize(unproject(0.)-nearPoint);
+      // Subtract in camera space before adding the camera's world translation.
+      // Tiny near planes otherwise lose ray precision and make grid derivatives shimmer.
+      vec3 nearView=unprojectView(-1.);
+      vec3 nearPoint=(cameraWorld*vec4(nearView,1.)).xyz;
+      vec3 ray=normalize(mat3(cameraWorld)*(unprojectView(0.)-nearView));
       // Model-focused near clipping must not remove foreground guides.
       // Perspective rays start at the eye; orthographic rays at the eye plane.
       vec3 origin=cameraWorld[3].xyz;

@@ -17,8 +17,8 @@ try{
  await frame.getByLabel('Show rotation axes',{exact:true}).check();await frame.getByLabel('Show muzzle positions',{exact:true}).check();
 
  for(const family of ['ChainGun','Cannon','Laser']){
-  await frame.getByLabel('Weapon family',{exact:true}).selectOption(family);
-  await frame.getByLabel('Demonstration',{exact:true}).selectOption('both');
+  await frame.getByLabel('Preview weapon',{exact:true}).selectOption(family);
+  await frame.getByLabel('Behavior',{exact:true}).selectOption('both');
   await frame.getByRole('button',{name:'Play / Resume',exact:true}).click();
   await page.waitForFunction(()=>parseFloat(document.querySelector('.turret-app-frame').contentDocument.querySelector('[data-studio-status]').textContent)>.3);
   await frame.getByRole('button',{name:'Pause',exact:true}).click();
@@ -28,9 +28,9 @@ try{
   await frame.getByLabel('Show weapon effects',{exact:true}).check();
   await page.screenshot({path:`test-results/turret-effects-${family}.png`});
  }
- await frame.getByLabel('Weapon family',{exact:true}).selectOption('TeslaGun');
- assert.equal(await frame.getByLabel('Weapon family',{exact:true}).locator('option').count(),19);
- await frame.getByLabel('Demonstration',{exact:true}).selectOption('both');
+ await frame.getByLabel('Preview weapon',{exact:true}).selectOption('TeslaGun');
+ assert.equal(await frame.getByLabel('Preview weapon',{exact:true}).locator('option').count(),19);
+ await frame.getByLabel('Behavior',{exact:true}).selectOption('both');
  await frame.getByRole('button',{name:'Play / Resume',exact:true}).click();
  await page.waitForFunction(()=>{const doc=document.querySelector('.turret-app-frame').contentDocument;return parseFloat(doc.querySelector('[data-studio-status]').textContent)>.5;});
  await frame.getByRole('button',{name:'Pause',exact:true}).click();

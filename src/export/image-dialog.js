@@ -85,7 +85,7 @@ export function mountImageExport(host,scene,sourceView,context={}){
     goals.append(button);
   }
   controls.append(goals,goalHint);
-  field('type','Export type','select',[['viewport','Current viewport'],['transparent','Transparent ship'],['blueprint','Blueprint'],['turntable','Turntable GIF']]);
+  field('type','Export type','select',[['viewport','Current viewport'],['transparent',context.entityName?'Transparent '+context.entityName:'Transparent ship'],['blueprint','Blueprint'],['turntable','Turntable GIF']]);
   const customize=el('button','Customize blueprint...');customize.type='button';customize.onclick=customizeBlueprint;controls.append(customize);
   function customizeBlueprint(){
     if(disposed||blueprintDialog||options.type!=='blueprint'||busy&&!previewing)return;
@@ -95,8 +95,8 @@ export function mountImageExport(host,scene,sourceView,context={}){
       sourceView:view,preferences:context.preferences||FACTORY_PREFERENCES,
       renderPreview:async(draft,signal,previewSize)=>{
         const factor=Math.min(previewSize?Infinity:1,(previewSize?.width||900)/draft.width,(previewSize?.height||650)/draft.height);
-        blueprintSnapshot??=captureImage(scene,view,context.preferences||FACTORY_PREFERENCES,size);
-        return exportImage(blueprintSnapshot,{...draft,width:Math.max(1,Math.round(draft.width*factor)),height:Math.max(1,Math.round(draft.height*factor)),supersampling:1,format:'png'},{signal,encode:false});
+        blueprintSnapshot??=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size);
+        return exportImage(blueprintSnapshot,{...draft,...context.imageOptions,width:Math.max(1,Math.round(draft.width*factor)),height:Math.max(1,Math.round(draft.height*factor)),supersampling:1,format:'png'},{signal,encode:false});
       },
       onApply:draft=>{options=draft;invalidate();sync();},
       onClose:()=>{blueprintDialog=null;if(!disposed)schedulePreview();}
@@ -170,9 +170,9 @@ export function mountImageExport(host,scene,sourceView,context={}){
     if(busy)return;result=null;download.disabled=true;controller=new AbortController();busy=true;previewing=previewOnly;const version=revision;sync();
     try{
       validate(options,undefined,scene.model?.blocks.length||0);
-      const started=diagnosticClock(),snapshot=captureImage(scene,view,context.preferences||FACTORY_PREFERENCES,size),overlays=await captureViewportOverlays(canvas);
+      const started=diagnosticClock(),snapshot=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size),overlays=await captureViewportOverlays(canvas);
       if(started!==undefined)diagnosticPhase('image snapshot and overlays captured',null,started,{blocks:snapshot.scene.model.blocks.length});
-      const renderOptions={...options};if(previewOnly){const factor=Math.min(1,1000/options.width,700/options.height);renderOptions.width=Math.max(1,Math.round(options.width*factor));renderOptions.height=Math.max(1,Math.round(options.height*factor));renderOptions.supersampling=1;}
+      const renderOptions={...options,...context.imageOptions};if(previewOnly){const factor=Math.min(1,1000/options.width,700/options.height);renderOptions.width=Math.max(1,Math.round(options.width*factor));renderOptions.height=Math.max(1,Math.round(options.height*factor));renderOptions.supersampling=1;}
       if(options.type==='turntable'&&previewOnly){const factor=Math.min(1,360/renderOptions.width,360/renderOptions.height);renderOptions.width=Math.max(1,Math.round(renderOptions.width*factor));renderOptions.height=Math.max(1,Math.round(renderOptions.height*factor));renderOptions.fps=Math.min(10,options.fps);}
       const prepared=await (options.type==='turntable'?exportTurntable:exportImage)(snapshot,renderOptions,{signal:controller.signal,overlays,preview:previewOnly,onProgress:(value,message)=>{progress.value=value;status.textContent=message;}});
       if(disposed||version!==revision||controller.signal.aborted){prepared.canvas.width=prepared.canvas.height=1;return;}if(url)URL.revokeObjectURL(url);releaseImage?.();releaseImage=diagnosticAllocation('encodedExportOutput',prepared.blob.size,'image result');url=URL.createObjectURL(prepared.blob);image.src=url;image.hidden=false;placeholder.hidden=true;
@@ -185,5 +185,5 @@ export function mountImageExport(host,scene,sourceView,context={}){
   previewButton.onclick=()=>request(true);renderButton.onclick=()=>request(false);cancel.onclick=()=>{clearTimeout(timer);pending=null;controller?.abort();};
   download.onclick=()=>{if(!result||!url)return;const link=el('a');link.href=url;link.download=result.name;link.click();};
   sync();{const initial=context.imageType||(['viewport','transparent','blueprint','turntable'].includes(stored.lastType)?stored.lastType:'viewport');fields.type.value=initial;initializing=!context.imageType;try{fields.type.onchange();}finally{initializing=false;}}
-  return {setActive(value){active=value;if(value)schedulePreview();else{clearTimeout(timer);pending=null;if(previewing)controller?.abort();}},dispose(){disposed=true;blueprintDialog?.close();clearTimeout(timer);pending=null;controller?.abort();if(url)URL.revokeObjectURL(url);releaseImage?.();releaseImage=null;},get busy(){return busy&&!previewing;}};
+  return {invalidate, setActive(value){active=value;if(value)schedulePreview();else{clearTimeout(timer);pending=null;if(previewing)controller?.abort();}},dispose(){disposed=true;blueprintDialog?.close();clearTimeout(timer);pending=null;controller?.abort();if(url)URL.revokeObjectURL(url);releaseImage?.();releaseImage=null;},get busy(){return busy&&!previewing;}};
 }

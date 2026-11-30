@@ -44,6 +44,8 @@ export function createComponentTools(scene,view,getPreferences){
   ctx.fillStyle='#fff';ctx.fillText((view.attachmentSpace||'local')+' axes · rotate '+(view.attachmentAxis||'y').toUpperCase(),origin[0]+12,origin[1]+90);ctx.restore();handles={origin,axes,target};
  }
  function drawAttachment(ctx,w,h){
+  // Turret viewport guides own their posed attachment marker and visibility.
+  if(scene.turretEditorAsset&&!scene.componentAttachmentDraft)return;
   const asset=scene.componentAttachmentDraft||scene.turretEditorAsset;if(!asset||scene.showAttachmentMarker===false||!scene.model)return;
   const attachment=scene.componentAttachmentDraft?assetAttachment(scene):asset.attachment;if(!attachment)return;
   const {min,max}=scene.model.bounds,length=Math.max(.5,.35*Math.max(max.x-min.x,max.y-min.y,max.z-min.z));

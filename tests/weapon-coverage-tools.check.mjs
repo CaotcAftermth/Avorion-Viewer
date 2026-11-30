@@ -21,9 +21,9 @@ try{
  await page.getByRole('button',{name:'Save as comparison baseline',exact:true}).click();
  assert.ok(await page.getByText(/^Baseline “Baseline/).count(),'baseline saved');
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export coverage CSV',exact:true}).click();const csv=await download;
- const csvText=await (await csv.createReadStream()).toArray().then(parts=>Buffer.concat(parts).toString());assert.match(csvText,/^x,y,z,dir_x/);assert.equal(csvText.trim().split('\n').length,81,'low globe exports 80 targets plus a header');
+ const csvText=await (await csv.createReadStream()).toArray().then(parts=>Buffer.concat(parts).toString());assert.match(csvText,/^x,y,z,dir_x/);assert.ok(csvText.trim().split('\n').length>=81,'coarse sphere remains complete after conforming tessellation');
  const jsonDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export coverage JSON',exact:true}).click();const json=JSON.parse(await (await (await jsonDownload).createReadStream()).toArray().then(parts=>Buffer.concat(parts).toString()));
- assert.equal(json.format,'avorion-weapon-coverage');assert.equal(json.samples.length,80);
+ assert.equal(json.format,'avorion-weapon-coverage');assert.equal(json.samples.length,csvText.trim().split('\n').length-1);
  // Per-direction change against the saved spherical baseline.
  await page.getByLabel('Coverage Display',{exact:true}).selectOption('difference');await page.waitForTimeout(300);
  await page.screenshot({path:'test-results/weapon-coverage-difference.png'});

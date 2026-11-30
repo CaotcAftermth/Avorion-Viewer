@@ -30,8 +30,8 @@ async function run(quality='medium',extra={}){
  return {result:{...result,turrets},partial,calls:w.calls()};
 }
 
-test('arcs at infinity find each turret edge to within the angular tolerance',async()=>{
- const {result,partial}=await run();const s=polarSummary(result),tol=ARC_TOLERANCE/deg;
+test('perimeter rings find each turret edge to within the angular tolerance',async()=>{
+ const {result,partial}=await run();const s=polarSummary(result),tol=result.polar.arcTolerance/deg;
  const a=s.turrets.find(t=>t.id==='a'),b=s.turrets.find(t=>t.id==='b');
  assert.ok(Math.abs(a.clear-90)<=tol,`a clear ${a.clear}`);assert.ok(Math.abs(a.obstructed-30)<=tol,`a blocked ${a.obstructed}`);
  assert.ok(Math.abs(b.clear-100)<=tol,`b clear ${b.clear}`);
@@ -82,4 +82,78 @@ test('polar display and export keep every cell mapped to its analyzed sample',as
  assert.ok(surface.edges.length>0&&surface.edgeColors.length===surface.edges.length,'dead-zone contours are drawn');
  const csv=exportCoverage(result,'csv').trim().split('\n');assert.match(csv[0],/,kind,bearing_from_deg,bearing_to_deg,r0,r1$/);assert.equal(csv.length,result.samples.length+1);
  const json=JSON.parse(exportCoverage(result,'json'));assert.ok(json.polar.summary.turrets.length===2&&json.samples.some(r=>r.kind==='field'));
+});
+
+
+test('yaw-axis seeds preserve a narrow finite aiming gap between coarse distances',async()=>{
+ const sampling=polarSampling({...COVERAGE_DEFAULTS,plane:'top',extent:10},[0,0,0],1);
+ const evaluate=point=>{const clear=Math.abs(point[2]-.37)>.05,contributors=clear?[{id:'a',clear:true,paths:[]}]:[];return {point,valid:true,contributors,unresolved:[],potential:contributors.length,clear:contributors.length,obstructed:0,classification:clear?'covered':'uncovered'};};
+ const result=await polarSlice(sampling,{quality:'low',evaluate,aimingAxes:[{point:[0,0,.37],direction:[1,0,0]}]});
+ for(const angle of [30,60,90,120,150]){
+  const cells=result.cells.map((c,i)=>[c,result.samples[i]]).filter(([c])=>c.kind==='field'&&c.from<=angle*deg&&c.to>=angle*deg);
+  assert.ok(cells.some(([c,s])=>!s.potential&&c.r0<.37/Math.sin(angle*deg)&&c.r1>.37/Math.sin(angle*deg)),`gap found at ${angle} degrees`);
+ }
+ assert.ok(result.samples.filter((s,i)=>result.cells[i].kind==='arc').every(s=>s.clear===evaluate(s.point).clear),'rings include finite gaps wherever they reach the perimeter');
+ assert.equal(result.polar.limited,false);
+});
+
+
+test('rings reuse the finite field perimeter for offset limits and obstruction transitions',async()=>{
+ const sampling=polarSampling({...COVERAGE_DEFAULTS,plane:'top',extent:10,offset:2},[0,0,0],1),partial=[];
+ const evaluate=point=>{const eligible=point[0]>2.5,clear=point[2]>-3,contributors=eligible?[{id:'a',clear,paths:[{origin:[2.5,3,1],target:point}]}]:[];const s={point,valid:true,contributors,unresolved:[],potential:contributors.length,clear:contributors.filter(t=>t.clear).length,obstructed:contributors.filter(t=>!t.clear).length};s.classification=classifySample(s);return s;};
+ const result=await polarSlice(sampling,{quality:'medium',evaluate,onArcs:async r=>partial.push(r)});
+ for(const r of [partial[0],result])for(let i=0;i<r.cells.length;i++){
+  const cell=r.cells[i],sample=r.samples[i];if(cell.kind!=='arc')continue;
+  assert.ok(Math.abs(Math.hypot(sample.point[0],sample.point[2])-10)<1e-8);assert.equal(sample.point[1],2);assert.equal(sample.polar.perimeter,true);assert.equal(sample.polar.distance,10);
+  assert.equal(signature(sample),signature(evaluate(sample.point)));
+  if(r===result){
+   const outer=result.cells.findIndex((c,j)=>c.kind==='field'&&c.r1===10&&Math.abs(result.samples[j].polar.bearing-sample.polar.bearing)<1e-10);
+   assert.ok(outer>=0);assert.equal(signature(sample),signature(result.samples[outer]),'ring and adjacent outer field agree for every turret');
+   assert.deepEqual(sample.contributors[0]?.paths[0]?.target,sample.contributors.length?sample.point:undefined,'inspection paths retain their actual finite target');
+  }
+ }
+ assert.ok(result.samples.some((s,i)=>result.cells[i].kind==='arc'&&s.obstructed));
+});
+
+
+test('top, front and port slices preserve the same perimeter and field behavior in their cardinal planes',async()=>{
+ const summaries=[];
+ for(const [plane,axes] of [['top',[0,2,1]],['front',[0,1,2]],['side',[2,1,0]]]){
+  const center=[3,-2,5],sampling=polarSampling({...COVERAGE_DEFAULTS,plane,offset:1.5,extent:10},center,1),w=world();
+  const result=await polarSlice(sampling,{quality:'low',evaluate:point=>({...w.evaluate([point[axes[0]]-sampling.origin[axes[0]],0,point[axes[1]]-sampling.origin[axes[1]]]),point})});result.turrets=turrets;
+  for(const sample of result.samples)assert.ok(Math.abs(sample.point[axes[2]]-center[axes[2]]-1.5)<1e-9,'all targets lie in the selected plane');
+  const surface=polarSurface(result,{},2,()=>'#88bbdd');assert.ok(surface.positions.length&&surface.edges.length);for(let i=axes[2];i<surface.positions.length;i+=3)assert.ok(Math.abs(surface.positions[i]-sampling.origin[axes[2]])<1e-9,'rings and field stay coplanar');
+  summaries.push(polarSummary(result));
+ }
+ for(const summary of summaries.slice(1)){assert.ok(Math.abs(summary.covered-summaries[0].covered)<.003);assert.ok(Math.abs(summary.overlap-summaries[0].overlap)<.003);assert.ok(Math.abs(summary.deadZone.mean-summaries[0].deadZone.mean)<.1);assert.ok(Math.abs(summary.longestBlind.degrees-summaries[0].longestBlind.degrees)<1);}
+});
+
+test('adaptive progress advances monotonically through real work stages to completion',async()=>{
+ const updates=[],w=world(),sampling=polarSampling({...COVERAGE_DEFAULTS,plane:'top',extent:10},[0,0,0],1);await polarSlice(sampling,{quality:'high',evaluate:w.evaluate,checkpoint:async(done,p)=>updates.push([done,p.fraction])});
+ assert.ok(updates.length>8);assert.equal(updates.at(-1)[1],1);assert.ok(updates.some(([,f])=>f>0&&f<.2));assert.ok(updates.some(([,f])=>f>.2&&f<1));for(let i=1;i<updates.length;i++){assert.ok(updates[i][0]>=updates[i-1][0]);assert.ok(updates[i][1]>=updates[i-1][1]);assert.ok(updates[i][1]<=1);}
+});
+
+
+test('an exhausted budget keeps a complete coarse field and matching rings',async()=>{
+ const {result}=await run('low',{budget:1000});assert.equal(result.polar.limited,true);assert.ok(result.polar.evaluations<=1000);
+ const field=new Map();for(let i=0;i<result.cells.length;i++){const c=result.cells[i];if(c.kind==='field'){assert.ok(c.r1>c.r0);field.set(c.bearingIndex,c.to-c.from);}else{const s=result.samples[i],j=result.cells.findIndex((f,k)=>f.kind==='field'&&f.r1===result.extent&&Math.abs(result.samples[k].polar.bearing-s.polar.bearing)<1e-10);assert.ok(j>=0);assert.equal(signature(s),signature(result.samples[j]));}}
+ assert.ok(Math.abs([...field.values()].reduce((n,w)=>n+w,0)-Math.PI*2)<1e-8);assert.ok(Math.abs(result.cells.filter(c=>c.kind==='arc').reduce((n,c)=>n+c.weight,0)-Math.PI*2)<1e-8);
+});
+
+test('overview refinement ignores internal contributor swaps; individual focus requests their boundaries',async()=>{
+ const sampling=polarSampling({...COVERAGE_DEFAULTS,plane:'top',extent:10},[0,0,0],1),evaluate=point=>{const r=Math.hypot(point[0],point[2]),edge=4+2*Math.sin(Math.atan2(point[2],point[0])*3),id=r<edge?'a':'b';return {point,valid:true,potential:1,clear:1,obstructed:0,classification:'covered',unresolved:[],contributors:[{id,clear:true,paths:[]}]};};
+ const overview=await polarSlice(sampling,{quality:'low',evaluate}),focus=await polarSlice(sampling,{quality:'low',fieldIds:['a'],evaluate});assert.ok(focus.polar.evaluations>overview.polar.evaluations);assert.ok(focus.cells.some(c=>c.kind==='field'&&c.r0>1&&c.r0<9));
+});
+
+test('quality controls tolerances and zoom detail tightens them without changing the target circle',async()=>{
+ const low=(await run('low')).result,medium=(await run('medium')).result,high=(await run('high')).result,zoom=(await run('low',{zoomDetail:4})).result;
+ assert.ok(low.polar.arcTolerance>medium.polar.arcTolerance&&medium.polar.arcTolerance>high.polar.arcTolerance);assert.ok(low.polar.radialTolerance>medium.polar.radialTolerance&&medium.polar.radialTolerance>high.polar.radialTolerance);assert.equal(zoom.polar.arcTolerance,low.polar.arcTolerance/4);assert.equal(zoom.extent,low.extent);
+});
+
+
+test('focused interiors resolve thin boundaries more precisely without increasing overview precision',async()=>{
+ const overview=(await run('low')).result,focused=(await run('low',{fieldIds:['a']})).result;
+ assert.equal(focused.polar.radialTolerance,overview.polar.radialTolerance/4);
+ assert.equal(focused.polar.arcTolerance,overview.polar.arcTolerance,'ring precision stays shared');
+ assert.equal(focused.polar.limited,false);assert.equal(focused.extent,overview.extent);
 });

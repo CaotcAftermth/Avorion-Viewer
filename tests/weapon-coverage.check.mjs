@@ -27,7 +27,7 @@ try{
 
  await page.getByRole('button',{name:'Open slice through inspected point',exact:true}).click();assert.equal(await page.getByLabel('Visualization',{exact:true}).inputValue(),'slice');
  await page.getByRole('button',{name:'Top firing view',exact:true}).click();await page.getByLabel('Slice position (Y)',{exact:true}).fill('3');await page.getByLabel('Slice position (Y)',{exact:true}).dispatchEvent('change');await page.waitForTimeout(800);
- await page.getByLabel('Coverage Display',{exact:true}).selectOption('blind');await page.screenshot({path:'test-results/weapon-coverage-slice.png'});
+ await page.getByLabel('Slice style',{exact:true}).selectOption('legacy');await page.getByLabel('Coverage Display',{exact:true}).selectOption('blind');await page.screenshot({path:'test-results/weapon-coverage-slice.png'});
  assert.deepEqual(errors,[],'main app has no browser exceptions');
  // Isolated scene uses the same persistent worker service as the main viewport.
  const stats=await page.evaluate(async()=>{

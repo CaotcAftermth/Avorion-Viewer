@@ -55,7 +55,7 @@ Counts represent turrets, not barrels, shots, or damage. One eligible clear muzz
 <!-- end-inline-capture -->
 
 
-Use the Top, Bottom, Left / Side, Right, Front, or Back buttons to choose a useful analysis view.
+Choose **Top**, **Front**, or **Port (Left)** for the three perpendicular analysis planes. Each button opens the matching orthographic view and frames the coverage. Changing planes clears the inspected turret and starts the slice at the ship center; pan and zoom remain available. Opposite directions repeat these planes, and no oblique analysis plane is offered.
 
 The default **Arcs and dead zone** display has two parts:
 
@@ -66,7 +66,7 @@ One ring per turret uses numbering that corresponds to mount markers. Clear port
 
 **Slice position** moves the nearby analysis plane along its named native axis. **Dead-zone analysis radius** changes the inner field's extent.
 
-The outer arcs describe directions at infinity. Changing slice position does not move those arcs. It changes the nearby field.
+The outer rings describe targets on the sector perimeter. Each ring uses the same finite target samples and angular divisions as the surrounding field boundary. Moving the slice or changing its extent updates both the field and its rings. The ring lanes are display offsets; all lanes describe the same target circle.
 
 **Legacy field view** provides the earlier continuous field presentation. Use the spherical display when you need a clearer numerical overlap view.
 
@@ -143,10 +143,58 @@ Use **Export coverage CSV** or **Export coverage JSON** to keep sample targets, 
 <!-- end-inline-capture -->
 
 
-Coverage uses imported pivot and muzzle information where available. Missing muzzle information can require estimates. Traversal, fixed-aim behavior, and spread include assumptions. Other turrets obstruct paths at their displayed poses.
+Coverage uses imported pivot and muzzle information where available. Missing muzzle information can require estimates. Traversal, fixed-aim behavior, and spread include assumptions. Mounted turret geometry does not obstruct firing paths.
 
-Muzzle rays pass through their own turret design, including its base, body, and barrels. The ship hull and other mounted turrets can still block them. A partial-muzzle obstruction means those external obstacles block some eligible muzzles while another has a clear path.
+Muzzle rays pass through their own turret design, including its base, body, and barrels. Included ship hull blocks can still block them. Other mounted turrets are transparent to coverage rays, and targets inside turret geometry remain valid.
 
 Coverage does not calculate damage, simulate a battle, prove simultaneous barrel hits, or reproduce native game behavior exactly. Keep the assumptions consistent when comparing layouts.
 
 Coverage overlays are viewport-only in this release. They are not included in the image or blueprint exports.
+
+### Turret type legend
+
+The default slice shows combined dead space for all analyzed turrets. Select a turret design in the legend to display that type’s rings and combined dead space. Each entry includes its mounted count; edited designs remain separate variants. Click a ring to inspect one turret, then click the viewport to return to its type. Click the selected type again to return to the overview. Grouping does not remove hull geometry from obstruction checks.
+
+Type entries include cached geometry thumbnails matching the turret-library previews. CPU analysis uses two background workers when the browser reports more than one logical processor; each retains complete obstruction geometry. If the helper cannot initialize or fails, its pending targets are evaluated locally. Changing the analysis cancels the old helper. Experimental GPU analysis retains its existing execution path.
+
+While coverage is evaluating, turret-type entries show a loading background and cannot be selected. Loading backgrounds fill smoothly from 0 to 100%. Adaptive slices use completed analysis stages (perimeter sampling and successive refinement levels), weighted across preview and final passes, rather than an unknown final probe count. Progress never moves backward and resets for a new request. The completion pulses start after the fill reaches 100%. Completion highlights each entry with three border pulses. The current evaluator processes all types together, so they share the same loading state. Selecting a cardinal direction with the navigation gizmo or cube automatically chooses the corresponding Top, Front, or Port slice plane; opposite faces use the same plane. A plane change resets the slice offset and inspection. Oblique views do not create additional analysis planes.
+
+### Analysis detail and representative muzzle
+
+Each turret uses its first authored muzzle for coverage, preserving its native offset and articulation pivots. Other mounted turrets are excluded from obstruction checks. Selecting a type requests its combined interior coverage; clicking a ring requests that turret’s complete interior sector. The perimeter continues to evaluate every turret individually so rings describe the same target circle.
+
+Low, Medium, and High use distinct base angular/radial tolerances: 0.5°/1%, 0.2°/0.4%, and 0.05°/0.1%. Zooming in requests finer precision up to a bounded multiplier; zooming out retains already computed detail. A complete coarse map is established before adaptive refinement. If the sampling budget is exhausted, the last complete map remains visible with a reduced-precision warning.
+
+Completed evaluations are cached for each cardinal plane and analysis scope. Returning to the same plane, offset, quality, and precision restores its result immediately. The three overview slots are retained; type and individual results use a bounded LRU cache (12 total entries) to limit retained memory. Geometry, mount, visibility, obstacle-rule changes, or manual recalculation invalidate the cache. Zoom precision is tracked independently per plane. A ring remains focused while coarse preview samples are replaced; clearing the focus restores the cached type view.
+
+
+Focused sectors keep dead-space hatching inside their surrounding ring footprint, including finite targets outside the turret's elevation limits. Space outside the sector remains open. Obstructed areas retain black backing with visible shaded hatching. Compatible sampled boundaries are joined for display without changing the inspected target results.
+
+A single focused turret receives four times finer radial precision and one extra angular refinement level for its interior. Overview and type-level sampling retain their existing workload and precision; ring-perimeter samples remain shared with the field.
+
+
+Ctrl-click (Cmd-click on macOS) turret types in the slice legend to add or remove them from the displayed set. A normal click isolates a type; clicking that sole selected type again returns to the overview. Active entries remain highlighted. Selected types share a combined dead-space map, and their rings retain their colors and positions. Inspecting a ring isolates its turret; clicking the viewport restores the selected type set. Each combination uses the existing workers and bounded result cache; adaptive maps from different types are not overlaid as if their sample coordinates matched.
+
+
+In **Arcs and dead zone**, display options show opacity, ship visibility, and grid visibility. Coverage Display, structural-obstruction filtering, overlap-only filtering, count scaling, and heatmap palette controls appear only in spherical or legacy views, which support them. Switching views retains these settings.
+
+
+Zoom-driven coverage refinement waits for a 400 ms pause in zoom changes, then requests the final precision level once. Intermediate zoom levels do not restart analysis. Zooming out retains completed finer results.
+
+
+Turret-number markers check surface points on the base, body, and barrel rather than requiring the mounting face to be visible. A visible body or barrel keeps the number visible; fully hull-obscured turrets remain hidden. Hover a sector ring to see its assigned turret number in a tooltip, even with point inspection disabled. The aimed-muzzle M1 marker is not displayed.
+
+
+**Spherical Heatmap defaults:** High sampling quality; sphere radius `max(model length, model width) × 1.618`, increased if necessary to enclose the model and mounted geometry. Automatic count color scale starts enabled and sets the upper count to two-thirds of the total mounted turret count, rounded up. Manual Count scale upper bound accepts 0 through the model’s placement capacity: occupied turret positions plus valid unoccupied mounting faces, including those on turret-base blocks. Sphere and slice quality/count-scale preferences are retained separately when switching visualization.
+
+
+Spherical heatmaps refine actual coverage transitions instead of only subdividing the display mesh. Shared surface probes and conforming edges prevent coarse triangle patterns and seams; the display interpolates these sampled vertex counts. Inspection retains actual evaluated target values. Fixed-weapon boresights guide refinement of narrow cones. The sphere refinement budget is 60,000 evaluations per quality pass; if reached, the last complete sphere remains available with an approximation warning.
+
+
+Spherical Heatmap uses **Smooth heatmap shading** and the **Vivid spectrum** palette by default. Shading feathers color changes within a small angular neighborhood; zero-coverage samples stay zero, and unresolved geometry is not blended into known coverage. **Show precise boundaries** optionally overlays sampled count-change contours. Turn smoothing off for direct sampled vertex shading; **Soft spectrum** is available for muted colors. The reference grid is subdued. These presentation controls reuse existing evaluations and do not change inspected counts, statistics, or exports.
+
+
+Under spherical **Display Options**, **Color zone falloff (°)** controls the width of blended color transitions from 0 to 5 degrees (default 3.5). It appears when Smooth heatmap shading is enabled. Zero disables the feather; increasing it broadens transitions without changing evaluated counts, contours, statistics, or exports. Zero-coverage samples remain pinned. **Vivid spectrum** is the default intensity; explicit saved palette choices are retained.
+
+
+**Smooth heatmap shading** starts enabled with **Color zone falloff** set to **3.5°**. Point inspection uses a plain-language firing summary and numbered turret statuses. Large lists show a short preview and direct the user to Results for the full list. **Advanced → Show technical inspection details** restores raw coordinates, directions, classifications, and blocker IDs for troubleshooting. This option is off by default and does not recalculate coverage.

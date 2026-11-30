@@ -170,7 +170,7 @@ try{
   assert.equal(turretProject.asset.blocks,undefined);
   await upload(clean,'Open Project…','Refit Turret.avproject',JSON.stringify(turretProject));
   const studio=clean.getByRole('dialog',{name:'Turret workspace'});
-  const exportButton=studio.getByRole('button',{name:'Export Model Project',exact:true});
+  const exportButton=studio.getByRole('button',{name:'Download editable project',exact:true});
   await studio.getByText('Refit Turret',{exact:true}).waitFor();
   const exportedTurret=JSON.parse(await downloadWith(clean,()=>exportButton.click()));
   assert.equal(exportedTurret.id,'portable-turret');

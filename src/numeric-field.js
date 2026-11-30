@@ -1,3 +1,4 @@
+import {continuousDrag} from './continuous-drag.js';
 // Enhance native inputs rather than replacing their validation or domain handlers.
 let active=null;
 let trackingPointer=false,pointerTarget=null;
@@ -22,7 +23,7 @@ export function numericFill(value,min,max){
  const position=v=>100*Math.max(0,Math.min(1,(v-min)/(max-min)));
  const zero=position(Math.max(min,Math.min(max,0))),end=position(value);return [Math.min(zero,end),Math.max(zero,end)];
 }
-export function enhanceNumericFields(root,{begin=()=>{},end=()=>{},refresh=()=>{}}={}){
+export function enhanceNumericFields(root,{begin=()=>{},end=()=>{},refresh=()=>{},typingOnClick=false}={}){
  trackPointerFocus();
  for(const input of root.querySelectorAll('input[type=number]:not([data-numeric]):not([data-stepper])')){
   if(input.readOnly)continue;
@@ -43,7 +44,7 @@ export function enhanceNumericFields(root,{begin=()=>{},end=()=>{},refresh=()=>{
    const wasEditing=editing,shouldRefresh=changed||cancel||editing,leavingByPointer=wasEditing&&pointerTarget&&pointerTarget!==input;
    input.onchange=null;
    if(cancel){apply(before);input.onchange=null;input.value=before;input.dataset.mixed=beforeMixed||'false';}
-   drag=null;editing=false;input.readOnly=true;input.classList.remove('numeric-editing');
+   const ended=drag;drag=null;ended?.continuous?.dispose();editing=false;input.readOnly=true;input.classList.remove('numeric-editing');
    // Flush the browser's pending native change while our handler is suppressed.
    if(wasEditing&&!leavingByPointer&&document.activeElement===input){input.blur();input.focus({preventScroll:true});}
    active=null;if(transaction)transaction.end(cancel,changed);else end(cancel,changed);paint();
@@ -52,14 +53,23 @@ export function enhanceNumericFields(root,{begin=()=>{},end=()=>{},refresh=()=>{
    if(shouldRefresh){if(leavingByPointer)pendingUI.push(update);else update();}
    if(input.isConnected)input.onchange=onChange;
   };
-  input.title=[input.title,'Drag to adjust · Shift: fine · Ctrl: stepped · Double-click or Enter: type · Esc: cancel · Alt+Backspace: reset'].filter(Boolean).join('\n');
+  input.title=[input.title,(typingOnClick?'Drag to adjust · Click to type · Shift: fine · Enter: apply · Esc: cancel':'Drag to adjust · Shift: fine · Ctrl: stepped · Double-click or Enter: type · Esc: cancel · Alt+Backspace: reset')].filter(Boolean).join('\n');
   const onChange=()=>{if(!input.isConnected)return;if(!active)start();if(!apply(Number(input.value)))input.value=before;finish(false);};input.onchange=onChange;
-  input.addEventListener('pointerdown',event=>{if(event.button!==0||input.disabled||editing)return;event.preventDefault();event.stopPropagation();input.focus();start();drag={x:event.clientX,value:before,moved:false};input.setPointerCapture(event.pointerId);});
-  input.addEventListener('pointermove',event=>{if(!drag)return;event.stopPropagation();const dx=event.clientX-drag.x;if(!drag.moved&&Math.abs(dx)<3)return;drag.moved=true;
+  const adjust=(dx,event)=>{
+   if(!drag)return;
    const {step,min,max}=limits(),sensitivity=Number(input.dataset.sensitivity)||(step|| (Number.isFinite(min)&&Number.isFinite(max)?(max-min)/200:.1));
-   let value=drag.value+dx*sensitivity*(event.shiftKey?.1:1);if(event.ctrlKey)value=Math.round(value/(step||1))*(step||1);apply(value);
+   drag.value=Math.max(min,Math.min(max,drag.value+dx*sensitivity*(event.shiftKey?.1:1)));let value=drag.value;if(event.ctrlKey)value=Math.round(value/(step||1))*(step||1);apply(value);
+  };
+  const release=event=>{if(!drag)return;event.preventDefault();event.stopPropagation();const ended=drag;if(typingOnClick&&!ended.moved){drag=null;ended.continuous?.dispose();if(input.hasPointerCapture(ended.pointerId))input.releasePointerCapture(ended.pointerId);editing=true;input.readOnly=false;input.classList.add('numeric-editing');input.select();return;}finish(false);if(input.hasPointerCapture(ended.pointerId))input.releasePointerCapture(ended.pointerId);};
+  input.addEventListener('pointerdown',event=>{if(event.button!==0||input.disabled||editing)return;event.preventDefault();event.stopPropagation();input.focus();start();drag={x:event.clientX,distance:0,value:before,moved:false,pointerId:event.pointerId};input.setPointerCapture(event.pointerId);});
+  input.addEventListener('pointermove',event=>{
+   if(!drag||document.pointerLockElement===input)return;event.preventDefault();event.stopPropagation();let dx=event.clientX-drag.x;drag.x=event.clientX;
+   if(!drag.moved){drag.distance+=dx;if(Math.abs(drag.distance)<3)return;dx=drag.distance;drag.moved=true;}
+   adjust(dx,event);
+   if(drag&&!drag.continuous&&event.pointerType==='mouse'&&input.requestPointerLock)drag.continuous=continuousDrag(input,event,{move:adjust,release,cancel:()=>finish(true)});
   });
-  input.addEventListener('pointerup',event=>{if(!drag)return;event.stopPropagation();input.releasePointerCapture(event.pointerId);finish(false);});
+  input.addEventListener('pointerup',release);
+  input.addEventListener('lostpointercapture',()=>{if(drag&&document.pointerLockElement!==input&&!drag.continuous?.pending)finish(true);});
   input.addEventListener('pointercancel',()=>finish(true));
   input.addEventListener('dblclick',event=>{event.preventDefault();event.stopPropagation();start();editing=true;input.dataset.mixed='false';input.readOnly=false;input.classList.add('numeric-editing');input.focus();input.select();});
   input.addEventListener('keydown',event=>{

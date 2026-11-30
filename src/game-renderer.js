@@ -1,3 +1,4 @@
+import {syncMountReference,releaseMountReference} from './turrets/mount-reference.js';
 import {diagnosticClock,diagnosticEvent,diagnosticPhase,diagnosticGeometry,diagnosticHull,diagnosticHullMissing,diagnosticDrawStart,diagnosticDrawEnd,diagnosticRender,diagnosticFirstFrame} from './performance-diagnostics.js';
 import {componentBranchIds} from './components/socket-ids.js';
 import {componentRayHit} from './components/world-blocks.js';
@@ -8,7 +9,7 @@ import {presentation} from './turrets/showcase.js';
 import {WeaponEffectsRenderer} from './turrets/effect-renderer.js';
 import {syncAssetGuides,releaseAssetGuides} from './turrets/asset-guides.js';
 import {attachmentTextureModels} from './turrets/textured-attachments.js';
-import {syncTurrets,pickMountedTurret,pickMountedComponent} from './turrets/render.js';
+import {syncTurrets,pickMountedTurret,pickMountedComponent,turretVisibilityPoints} from './turrets/render.js';
 import {syncCoverage,pickCoverage,releaseCoverage} from './turrets/coverage-render.js';
 import {coverageOptions} from './turrets/coverage-sampling.js';
 import * as THREE from './vendor/three.module.js';
@@ -473,8 +474,16 @@ function themeGradientBackground(top,bottom){
   themeGradient={top,bottom,texture};return texture;
 }
 export function drawGame(ctx,scene,view,width,height,p,dpr,crop=null,output=null) {
+  const show=scene.turretStudio?.settings.showcase;
+  if(!show)return drawPresentedGame(ctx,scene,view,width,height,p,dpr,crop,output);
+  const display=view.display,shown=presentation(view,p,show);
+  // Keep the viewport/cache identity and restore the user's shading preference.
+  view.display=shown.view.display;
+  try{return drawPresentedGame(ctx,scene,view,width,height,shown.preferences,dpr,crop,output);}
+  finally{view.display=display;}
+}
+function drawPresentedGame(ctx,scene,view,width,height,p,dpr,crop=null,output=null) {
   if(exportOwner&&output?.owner!==exportOwner)return false;
-  if(scene.turretStudio?.settings.showcase?.camera&&scene.turretStudio.settings.showcase.camera!=='manual')p=presentation(view,p,scene.turretStudio.settings.showcase).preferences;
   const sample=diagnosticDrawStart(output?.owner||view,output?'image export':crop?'magnifier':'viewport');
   p=viewportPreferences(p,view);
   prepare(scene,p,view);
@@ -489,7 +498,8 @@ export function drawGame(ctx,scene,view,width,height,p,dpr,crop=null,output=null
   if(studioTarget){studioTarget.visible=!!scene.turretStudio&&scene.turretStudio.settings.targetVisible!==false&&scene.turretStudio.sequenceTargetVisible!==false&&(!output||output.studioEffects)&&!crop&&scene.visible; if(scene.turretStudio)studioTarget.position.fromArray(scene.turretStudio.target);}
   if(scene.turretStudio&&!studioEffects){studioEffects=new WeaponEffectsRenderer(configureDepth);world.add(studioEffects.group);}
   studioEffects?.update(scene.turretStudio,(!output||output.studioEffects)&&!crop&&scene.visible&&!view.display?.blueprint);
-  syncAssetGuides(world,scene,!output&&!crop&&view.display?.showOverlays!==false);
+  const mountReference=syncMountReference(world,scene,crop?{studioEffects:false}:output,configureDepth);
+  syncAssetGuides(world,scene,!crop&&(output?!!output.studioEffects&&!!scene.turretExportGuides:view.display?.showOverlays!==false));
   const turretGroup=syncTurrets(world,scene,view,configureDepth,{params:{...gameParams(p),loadingPreview:canonicalOptions.get('editor')!=='texture-assignments'},uniforms:rendered?.materials[0]?.uniforms,time:view.imageTime??performance.now()/1000});turretBounds=turretGroup.userData.bounds;
   const coverageGroup=syncCoverage(world,scene,view,configureDepth,!!output||!!crop);
   if(coverageGroup.visible&&coverageGroup.userData.bounds)turretBounds=turretBounds.clone().union(coverageGroup.userData.bounds);
@@ -540,7 +550,7 @@ export function drawGame(ctx,scene,view,width,height,p,dpr,crop=null,output=null
     shadowMatrix.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(sunCamera.projectionMatrix).multiply(sunCamera.matrixWorldInverse);
     const shadowKey='shadow|'+direction.toArray().join(',')+'|'+d.backfaceCulling+'|'+rendered.group.visible;
     if(rendered.shadowKey!==shadowKey){
-    const objects=[...(studioEffects?[studioEffects.group]:[]),...(studioTarget?[studioTarget]:[]),coverageGroup,turretGroup,grid,...axes,dimensionCage.object,...(activeBounds?[activeBounds]:[]),...rendered.group.children.filter(c=>c.userData.blockEffects)],visibility=objects.map(o=>o.visible);objects.forEach(o=>o.visible=false);
+    const objects=[...(mountReference?[mountReference]:[]),...(studioEffects?[studioEffects.group]:[]),...(studioTarget?[studioTarget]:[]),coverageGroup,turretGroup,grid,...axes,dimensionCage.object,...(activeBounds?[activeBounds]:[]),...rendered.group.children.filter(c=>c.userData.blockEffects)],visibility=objects.map(o=>o.visible);objects.forEach(o=>o.visible=false);
     const saved=useLogDepth.value;useLogDepth.value=0;
     for(const m of rendered.materials){m.uniforms.uShadowMap.value=null;m.uniforms.uDepthPass.value=1;m.depthWrite=true;}
     renderer.setRenderTarget(shadowTarget);diagnosticRender(renderer,world,sunCamera,'shadow',sample);renderer.setRenderTarget(null);
@@ -564,7 +574,7 @@ export function drawGame(ctx,scene,view,width,height,p,dpr,crop=null,output=null
     let post=viewportPosts.get(view);if(!post){post=createViewportPost(Math.min(4,renderer.capabilities.maxSamples||0),renderer.extensions.has('EXT_color_buffer_float'));viewportPosts.set(view,post);}
     post.resize(w,h);renderer.setRenderTarget(post.target);renderCoverageScene(camera,coverageGroup,sample);
     if(selected||d.objectOutline||ambientCavity||aoActive(d,p)){
-      const objects=[...(studioEffects?[studioEffects.group]:[]),...(studioTarget?[studioTarget]:[]),coverageGroup,grid,...axes,dimensionCage.object,...(activeBounds?[activeBounds]:[]),...(rendered?.group.children||[]).filter(c=>c.userData.blockEffects)],visibility=objects.map(o=>o.visible);objects.forEach(o=>o.visible=false);
+      const objects=[...(mountReference?[mountReference]:[]),...(studioEffects?[studioEffects.group]:[]),...(studioTarget?[studioTarget]:[]),coverageGroup,grid,...axes,dimensionCage.object,...(activeBounds?[activeBounds]:[]),...(rendered?.group.children||[]).filter(c=>c.userData.blockEffects)],visibility=objects.map(o=>o.visible);objects.forEach(o=>o.visible=false);
       const background=world.background;world.background=new THREE.Color(0);
       for(const m of rendered?.materials||[]){m.uniforms.uMaskPass.value=1;m.transparent=false;m.depthWrite=true;}
       const attachmentMaterials=new Map();
@@ -680,7 +690,7 @@ export function pickGame(scene,view,width,height,x,y,p=FACTORY_PREFERENCES) {
   }
   return null;
 }
-export function releaseGameModel(){selectionOutline?.dispose();selectionOutline=null;studioEffects?.dispose();studioEffects=null;if(studioTarget){studioTarget.removeFromParent();studioTarget.geometry.dispose();studioTarget.material.dispose();studioTarget=null;}releaseAssetGuides();releaseCoverage();invalidateHull();for(const bounds of boundsOverlays.values()){world?.remove(bounds.object);bounds.dispose();}boundsOverlays.clear();activeBounds=null;if(dimensionCage){world?.remove(dimensionCage.object);dimensionCage.dispose();dimensionCage=null;}source=null;depthModel=null;revision=-1;}
+export function releaseGameModel(){selectionOutline?.dispose();selectionOutline=null;studioEffects?.dispose();studioEffects=null;if(studioTarget){studioTarget.removeFromParent();studioTarget.geometry.dispose();studioTarget.material.dispose();studioTarget=null;}releaseAssetGuides();releaseMountReference();releaseCoverage();invalidateHull();for(const bounds of boundsOverlays.values()){world?.remove(bounds.object);bounds.dispose();}boundsOverlays.clear();activeBounds=null;if(dimensionCage){world?.remove(dimensionCage.object);dimensionCage.dispose();dimensionCage=null;}source=null;depthModel=null;revision=-1;}
 
 const socketOcclusionCache=new WeakMap();
 export function socketExposed(scene,view,width,height,socket,p=FACTORY_PREFERENCES){
@@ -727,6 +737,20 @@ export function pickTurret(scene,view,width,height,x,y,p){
  const hidden=viewportHiddenIds(scene,view),ship=rendered&&raycaster.intersectObjects(rendered.group.children.filter(c=>c.userData.textured),false).find(h=>!hidden.has(h.blockId));
  if(ship&&ship.distance<hit.distance-1e-4)return null;
  return hit.object.parent.userData;
+}
+
+// Number markers follow visibility of the whole turret, not its mounting face.
+export function turretExposed(scene,view,width,height,id,p=FACTORY_PREFERENCES){
+ if(!rendered||!scene.loaded||!scene.visible)return false;
+ const camera=cameraFor(view,width,height,p),hidden=viewportHiddenIds(scene,view),hull=rendered.group.children.filter(c=>c.userData.textured);
+ for(const point of turretVisibilityPoints(id)){
+  const screen=point.clone().project(camera);if(Math.abs(screen.x)>1||Math.abs(screen.y)>1||Math.abs(screen.z)>1)continue;
+  raycaster.setFromCamera(new THREE.Vector2(screen.x,screen.y),camera);const distance=raycaster.ray.origin.distanceTo(point),tolerance=Math.max(1e-4,point.length()*1e-6);
+  const hit=raycaster.intersectObjects(hull,false).find(h=>!hidden.has(h.blockId));if(hit&&hit.distance<distance-tolerance)continue;
+  const component=componentRayHit(scene,raycaster.ray);if(component&&component.distance<distance-tolerance)continue;
+  return true;
+ }
+ return false;
 }
 
 export function pickWeaponCoverage(scene,view,width,height,x,y,p){

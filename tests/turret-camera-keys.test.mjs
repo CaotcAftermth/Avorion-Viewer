@@ -36,14 +36,14 @@ test('normalize sorts keys, nudges duplicate times and upsert replaces by id',()
 });
 test('capturing from a view and evaluating at that time returns the same view pose',()=>{
  const view={target:[1,2,3],yaw:2.5,pitch:.4,roll:.1,zoom:.8,panX:12,panY:-4,display:{focalLength:focalFromFov(50)}};
- for(const anchor of ['world','turret','target']){const runtime={target:[3,1,2],muzzles:[{position:[1,1,1],direction:[.6,.2,.77]}]};const k=captureKey(view,4,runtime,{anchor});const c=evaluateKeyedCamera(4,[k],runtime);nearArray(c.target,view.target,1e-9);near(c.yaw,view.yaw,1e-9);near(c.pitch,view.pitch);near(c.roll,view.roll);near(c.zoom,view.zoom);near(c.focalLength,view.display.focalLength,1e-9);near(c.panX,12);near(c.panY,-4);}
+ for(const anchor of ['world','turret','target']){const runtime={target:[3,1,2],muzzles:[{position:[1,1,1],direction:[.6,.2,.77]}]};const k=captureKey(view,4,runtime,{anchor});const c=evaluateKeyedCamera(4,[k],runtime);nearArray(c.target,view.target,1e-9);near(c.yaw,view.yaw,1e-9);near(c.pitch,view.pitch);near(c.roll,0);near(c.zoom,view.zoom);near(c.focalLength,view.display.focalLength,1e-9);near(c.panX,12);near(c.panY,-4);}
  assert.deepEqual(poseFromView({}).target,[0,0,1]);
 });
-test('turret-anchored keys follow the barrel heading; target-anchored keys follow the target',()=>{
+test('anchored camera keys follow position without inheriting heading or roll',()=>{
  const view={target:[2,0,1],yaw:.3,pitch:.2,zoom:1,display:{focalLength:35}};
  const before={target:[0,0,0],muzzles:[{position:[0,0,0],direction:[1,0,0]}]},k=captureKey(view,0,before,{anchor:'turret'});
- // Native +Z maps to view -Y: turning the barrel from native +X to native -Z is +90° about view Z.
- const after={...before,muzzles:[{position:[0,0,0],direction:[0,0,-1]}]},c=evaluateKeyedCamera(0,[k],after);near(c.yaw,.3+Math.PI/2,1e-9);nearArray(c.target,[0,2,1],1e-9);
+ // Changing the barrel heading alone must leave the camera in place.
+ const after={...before,muzzles:[{position:[0,0,0],direction:[0,0,-1]}]},c=evaluateKeyedCamera(0,[k],after);near(c.yaw,.3,1e-9);nearArray(c.target,[2,0,1],1e-9);
  const t=captureKey(view,0,{target:[0,0,0]},{anchor:'target'}),moved=evaluateKeyedCamera(0,[t],{target:[5,0,0]});nearArray(moved.target,[2,0,1].map((v,i)=>v+nativeToView([5,0,0])[i]),1e-9);
  const re=reanchorKey(k,'world',after);nearArray(evaluateKeyedCamera(0,[re],after).target,c.target,1e-9);near(evaluateKeyedCamera(0,[re],after).yaw,c.yaw,1e-9);
 });

@@ -94,7 +94,8 @@ export function pan(view, dx, dy, width, height) {
   view.target = view.target.map((v, i) => v - (b.right[i] * dx - b.up[i] * dy) / scale);
 }
 
-export function zoom(view, factor) { view.zoom = clamp(view.zoom * factor, 0.000001, 5); }
+export const zoomLimit = view => Number.isFinite(view.zoomMax) ? clamp(view.zoomMax, 5, 1000) : 5;
+export function zoom(view, factor) { view.zoom = clamp(view.zoom * factor, 0.000001, zoomLimit(view)); }
 
 export function dolly(view, dy, width, height) {
   ensureCamera(view);
@@ -139,7 +140,7 @@ export function frameBounds(view, points, width, height, fill=.72) {
   let low=view.projection==='perspective'?Math.max(.0001,maxDepth+NEAR):.0001,high=Math.max(1,low*2);
   while(!fits(high)&&high<1e12)high*=2;
   for(let i=0;i<36;i++){const mid=(low+high)/2;if(fits(mid))high=mid;else low=mid;}
-  view.zoom=clamp(BASE_DISTANCE/high,.000001,5);
+  view.zoom=clamp(BASE_DISTANCE/high,.000001,zoomLimit(view));
   // Orthographic scale and camera depth are independent: deep ships must not
   // force a tiny screen footprint just to keep the camera outside the model.
   view.orthographicDistance=Math.max(BASE_DISTANCE/view.zoom,maxDepth+Math.max(1,NEAR));

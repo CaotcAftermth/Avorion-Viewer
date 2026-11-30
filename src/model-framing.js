@@ -4,7 +4,7 @@ import { frameBounds } from './navigation.js';
 import {posedTurretBlocks,posedComponentBlocks} from './turrets/posed-blocks.js';
 export function visibleFrameBlocks(scene,view,selectedOnly=false){
  const hidden=viewportHiddenIds(scene,view);
- const blocks=liveBlocks(scene).filter(b=>!hidden.has(b.id)&&(!selectedOnly||scene.selectedIds?.has(b.id)));
+ const blocks=(scene.turretExportFrameBlocks||liveBlocks(scene)).filter(b=>!hidden.has(b.id)&&(!selectedOnly||scene.selectedIds?.has(b.id)));
  if(view.interactionMode==='paint'&&view.hidePaintAttachments)return blocks;
  const visible=(mount,socket)=>!mount.hidden&&!socket.ancestorHidden&&!scene.hiddenIds?.has(socket.blockId);
  const selected=(mount,primary,ids)=>!selectedOnly||mount.id===primary||ids?.has(mount.id);

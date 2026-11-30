@@ -1,5 +1,5 @@
 // A binary split tree owns area geometry; editor state remains on its leaves.
-export const EDITORS = { viewport: '3D Viewport', outliner: 'Outliner', properties: 'Properties', info: 'Info', preferences: 'Preferences', color: 'Color Editor', assets: 'Asset Library' };
+export const EDITORS = { viewport: '3D Viewport', outliner: 'Outliner', properties: 'Properties', info: 'Info', preferences: 'Preferences', color: 'Color Editor', assets: 'Asset Library', simulation: 'Simulation Editor' };
 export const uid = () => globalThis.crypto.randomUUID();
 export const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 export const area = (editor = 'viewport') => ({ id: uid(), type: 'area', editor, toolbar: true, sidebar: false, sidebarWidth: 220, headerBottom: false, view: { yaw: Math.PI/4, pitch: Math.atan(1/Math.sqrt(2)), zoom: 1, panX: 0, panY: 0, grid: true, showThinBlocks: true, wire: false, tool: 'select', target: [0,0,1], roll: 0, projection: 'perspective' } });
@@ -97,7 +97,7 @@ export function validateState(state) {
   const validNode = (n, depth = 0) => {
     if (!n || depth > 64 || ++count > 300 || !validId(n.id)) return false;
     if (n.type === 'split') return ['x', 'y'].includes(n.axis) && Number.isFinite(n.ratio) && n.ratio > 0 && n.ratio < 1 && validNode(n.first, depth + 1) && validNode(n.second, depth + 1);
-    return n.type === 'area' && Object.hasOwn(EDITORS, n.editor) && ['toolbar', 'sidebar', 'headerBottom'].every(k => typeof n[k] === 'boolean') && Number.isFinite(n.sidebarWidth) && n.sidebarWidth >= 140 && n.sidebarWidth <= 600 && n.view && ['yaw', 'pitch', 'zoom', 'panX', 'panY'].every(k => Number.isFinite(n.view[k])) && n.view.zoom >= 0.000001 && n.view.zoom <= 5 && Math.abs(n.view.pitch) <= Math.PI / 2 && ['grid', 'wire'].every(k => typeof n.view[k] === 'boolean') && ['select', 'orbit', 'pan', 'sockets'].includes(n.view.tool)
+    return n.type === 'area' && Object.hasOwn(EDITORS, n.editor) && ['toolbar', 'sidebar', 'headerBottom'].every(k => typeof n[k] === 'boolean') && Number.isFinite(n.sidebarWidth) && n.sidebarWidth >= 140 && n.sidebarWidth <= 600 && n.view && ['yaw', 'pitch', 'zoom', 'panX', 'panY'].every(k => Number.isFinite(n.view[k])) && n.view.zoom >= 0.000001 && n.view.zoom <= (n.view.zoomMax ?? 5) && (n.view.zoomMax === undefined || (Number.isFinite(n.view.zoomMax) && n.view.zoomMax >= 5 && n.view.zoomMax <= 1000)) && Math.abs(n.view.pitch) <= Math.PI / 2 && ['grid', 'wire'].every(k => typeof n.view[k] === 'boolean') && ['select', 'orbit', 'pan', 'sockets'].includes(n.view.tool)
       && (n.view.target === undefined || (Array.isArray(n.view.target) && n.view.target.length === 3 && n.view.target.every(Number.isFinite)))
       && (n.view.roll === undefined || Number.isFinite(n.view.roll))
       && (n.view.projection === undefined || ['orthographic', 'perspective'].includes(n.view.projection))

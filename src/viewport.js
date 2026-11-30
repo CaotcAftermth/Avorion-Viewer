@@ -1,3 +1,8 @@
+import {updateCoverageResolution} from './turrets/coverage-state.js';
+import {coverageLegendAnimating} from './turrets/coverage-types.js';
+import {syncCoverageNavigation} from './turrets/coverage-navigation.js';
+import {pickCoverageType} from './turrets/coverage-types.js';
+import {clearCoverageFocus} from './turrets/coverage-render.js';
 import {createBrushCoverage} from './brush-coverage.js';
 import {createSocketEditor} from './components/socket-editor.js';
 import {socketToolActive} from './interaction-modes.js';
@@ -24,7 +29,7 @@ import {modelExtents,dimensionRulers,exteriorRuler} from './model-overlays.js';
 import {gridSpacing} from './world-guides.js';
 import { frameVisibleModel } from './model-framing.js';
 import { shadeFace, REFERENCE_NORMALS } from './shading.js';
-import { hullRendererStatus, imageRenderBusy, drawGame, pickGame, pickGamePoint, pickComponent, pickTurret, pickWeaponCoverage, socketExposed, releaseViewportResources, setPaintPreview } from './game-renderer.js';
+import { hullRendererStatus, imageRenderBusy, drawGame, pickGame, pickGamePoint, pickComponent, pickTurret, pickWeaponCoverage, socketExposed, turretExposed, releaseViewportResources, setPaintPreview } from './game-renderer.js';
 import { liveBlocks, simplified, viewportHiddenIds, engineEffectHiddenIds } from './ship-structure.js';
 import { selectCubeView } from './view-cube.js';
 import { matchesBinding, modifierActive, bindingFor, shortcutLabel } from './keymaps.js';
@@ -71,6 +76,8 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   const tooltipEligible=()=>view.interactionMode!=='paint'&&!socketToolActive(view)&&!drag&&!placement.state;
   function clearBlockTooltip(){clearTimeout(blockHoverTimer);blockHoverTimer=0;blockHoverId=null;if(blockTooltip)blockTooltip.hidden=true;}
   function selectedHover(point){
+    if(scene.showFireCoverage){const ring=pickWeaponCoverage(scene,view,width,height,...point,getPreferences());if(ring?.kind==='arc'&&ring.turretNumber)return {id:'coverage:'+ring.turretId,name:'Turret '+ring.turretNumber};}
+
     const component=pickComponent(scene,view,width,height,...point,getPreferences());
     if(component){
       const id=component.componentMountId;
@@ -181,7 +188,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(frameOnLoad(width,height))onChange();
     updateCursor();
     const started=performance.now();
-    if(blockHoverId){const split=blockHoverId.indexOf(':'),kind=blockHoverId.slice(0,split),id=blockHoverId.slice(split+1),selected=kind==='block'?scene.selectedIds?.has(id):kind==='turret'?(scene.selectedTurretId===id||scene.selectedTurretIds?.has(id)):(scene.selectedComponentMountId===id||scene.selectedComponentMountIds?.has(id));if(!tooltipEligible()||!selected)clearBlockTooltip();}
+    if(blockHoverId){const split=blockHoverId.indexOf(':'),kind=blockHoverId.slice(0,split),id=blockHoverId.slice(split+1),selected=kind==='coverage'?scene.showFireCoverage:kind==='block'?scene.selectedIds?.has(id):kind==='turret'?(scene.selectedTurretId===id||scene.selectedTurretIds?.has(id)):(scene.selectedComponentMountId===id||scene.selectedComponentMountIds?.has(id));if(!tooltipEligible()||!selected)clearBlockTooltip();}
     frame = 0;
     if(placement.state&&placement.state.model!==scene.model)placement.cancel();
     if(imageRenderBusy())return;
@@ -191,6 +198,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
       const visible=(selector,on)=>{const el=body.querySelector(selector);if(el)el.style.setProperty('display',on?(selector==='.navigation'?'flex':'block'):'none','important');};
       visible('.navigation',display.showGizmo);
       visible('.viewport-meta',display.showOverlays&&display.showText);
+      visible('.turret-preview-state',display.showOverlays&&display.showText);
       visible('.viewport-footer',!scene.showFireCoverage&&view.interactionMode!=='paint'&&display.showOverlays&&display.showText);
       visible('.viewport-statistics',!scene.showFireCoverage&&display.showOverlays&&display.showStats);
     }
@@ -200,7 +208,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     }
     ctx.clearRect(0,0,width,height);ctx.fillStyle = editorTheme(preferences,'viewport').background;ctx.fillRect(0,0,width,height);
     projectedFaces = [];
-    updatePaintPreview();
+    updatePaintPreview();updateCoverageResolution(scene,view,width,height);
     if (view.display || scene.model || preferences.worldEnabled && view.display?.background==='WORLD') {
       try { drawGame(ctx,scene,view,width,height,preferences,dpr); }
       catch(error){reportError(error,'RENDER');ctx.fillStyle='#e9a07e';ctx.font='12px sans-serif';ctx.fillText(error.message.slice(0,120),20,height-25);}
@@ -226,7 +234,10 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     socketHits=drawSockets(ctx,scene,view,width,height,editorTheme(preferences,'viewport').accent,s=>socketExposed(scene,view,width,height,s,preferences));
     componentSocketHits=drawComponentSockets(ctx,scene,view,width,height,s=>socketExposed(scene,view,width,height,s,preferences));
     componentTools.draw(ctx,width,height);turretToolbar.draw(ctx);socketEditor.draw(ctx,width,height);
-    drawCoverageLegend(ctx,scene,view,width,height);
+    const navigation=body.querySelector('.navigation'),navRect=navigation?.getBoundingClientRect(),canvasRect=canvas.getBoundingClientRect();
+    const navigationBounds=navRect?.width&&navRect.height?{left:navRect.left-canvasRect.left,right:navRect.right-canvasRect.left,top:navRect.top-canvasRect.top,bottom:navRect.bottom-canvasRect.top}:null;
+    drawCoverageLegend(ctx,scene,view,width,height,navigationBounds,t=>turretExposed(scene,view,width,height,t.id,getPreferences()));
+    if(coverageLegendAnimating(scene,view))invalidate();
     drawMagnifier();
     drawPaintPreview();
     // No cursor or origin marker: a future Center of Mass marker owns that role.
@@ -381,6 +392,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     const plainLeft=event.button===0&&!event.altKey&&!event.shiftKey;
     const mode=regionMode?(regionIn||regionOut?'region':null):forcedMode||(plainLeft?(view.interactionMode==='paint'?(paintSelect?'select':'paint'):event.ctrlKey||event.metaKey?'select':dragMode(event,socketToolActive(view)?'select':view.tool,getPreferences())):(additiveSelect?'select':dragMode(event,socketToolActive(view)?'select':view.tool,getPreferences())));
     if(!mode)return;
+    if(['orbit','pan','zoom','region'].includes(mode)&&scene.turretStudio?.cameraInputLocked())return;
     if(mode==='paint'&&!onPaint('begin'))return;
     if(event.button===2)suppressContext=true;
     event.preventDefault();canvas.focus({preventScroll:true});if(capture)canvas.setPointerCapture(event.pointerId);
@@ -435,7 +447,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   }
   function move(event) {
     if(!drag&&socketEditor.move(...position(event)))return;
-    if(!drag&&scene.showFireCoverage&&coverageOptions(scene).inspect&&!scene.turretDragging&&view.interactionMode!=='paint'&&!socketToolActive(view)){scene.coverageHover=pickWeaponCoverage(scene,view,width,height,...position(event),getPreferences());invalidate();}
+    if(!drag&&scene.showFireCoverage&&(coverageOptions(scene).inspect||scene.coverageInspection?.turretId)&&!scene.turretDragging&&view.interactionMode!=='paint'&&!socketToolActive(view)){scene.coverageHover=pickWeaponCoverage(scene,view,width,height,...position(event),getPreferences());invalidate();}
     if(view.interactionMode==='paint'){paintPointer=position(event);invalidate();}
     if(magnifier){lensPaint(...position(event));return;}
     if (!drag || event.pointerId!==drag.pointerId) return;
@@ -444,6 +456,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     const preferences=getPreferences();
     if(drag.mode==='componentGizmo'){componentTools.drag(x,y,event,width,height);drag.x=x;drag.y=y;invalidate();return;}
     if(drag.mode==='paint'){const steps=Math.min(256,Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(4,paintOptions(view).radius/2)))),batch=new Set();for(let i=1;i<=steps;i++)paintAt(drag.x+dx*i/steps,drag.y+dy*i/steps,batch);if(batch.size)onPaint('sample',[...batch]);}
+    if(['orbit','pan','zoom','region'].includes(drag.mode)){if(!drag.moved)return;if(!drag.manualStarted){if(scene.turretStudio?.manualCamera()===false)return;drag.manualStarted=true;}}
     if (drag.mode==='orbit') orbit(view,dx,dy,preferences);
     if (drag.mode==='pan') pan(view,dx,dy,width,height);
     if (drag.mode==='zoom') zoom(view,Math.exp(-dy*.01*preferences.zoomSensitivity*(preferences.invertZoom?-1:1)));
@@ -453,7 +466,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   function up(event) {
     if(magnifier&&event.button===2){event.preventDefault();closeMagnifier();return;}
     if (!drag || event.pointerId!==drag.pointerId || event.button!==drag.button) return;
-    let selection = null;
+    let selection = null,coveragePlaneChanged=false;
     if(drag.mode==='componentGizmo'){release();invalidate();componentTools.end().then(()=>{onSelect({componentSocketId:scene.selectedComponentSocketId});onChange();}).catch(error=>{scene.componentMessage=error.message;reportError(error,'COMPONENT');onSelect({componentSocketId:scene.selectedComponentSocketId});});return;}
     if(drag.mode==='paint')onPaint('finish');
     if(drag.mode==='select'&&drag.moved){
@@ -469,13 +482,15 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
         selection={socketId:scene.turretSockets.selectedId};
       }else selection=boxSelection();
     }
-    if(!drag.moved&&drag.cubeRegion){selectCubeView(view,drag.cubeRegion);frameVisibleModel(scene,view,width,height,getPreferences());}
+    if(!drag.moved&&drag.cubeRegion&&scene.turretStudio?.manualCamera()!==false){selectCubeView(view,drag.cubeRegion);coveragePlaneChanged=syncCoverageNavigation(scene,view);frameVisibleModel(scene,view,width,height,getPreferences());}
     if (drag.mode==='region') zoomRegion(view,regionRect(),width,height,drag.regionOut);
-    if (drag.mode==='orbit' && modifierActive('snapOrbit',event,getPreferences()) && drag.moved && !drag.emulated) snapAxis(view);
+    if (drag.mode==='orbit' && modifierActive('snapOrbit',event,getPreferences()) && drag.moved && !drag.emulated) {snapAxis(view);coveragePlaneChanged=syncCoverageNavigation(scene,view);}
     if (!drag.moved && drag.mode==='select') {
+      if(pickCoverageType(scene,view,...position(event),event)){release();invalidate();onSelect({coverage:true});onChange();return;}
+      if(clearCoverageFocus(scene)){release();invalidate();onSelect({coverage:true});onChange();return;}
       const [x,y]=position(event);
       const coverage=scene.showFireCoverage&&view.interactionMode!=='paint'&&!socketToolActive(view)?pickWeaponCoverage(scene,view,width,height,x,y,getPreferences()):null;
-      if(coverage){scene.coverageInspection=coverage;scene.coverageHover=null;release();invalidate();onSelect({coverage:true});onChange();return;}
+      if(coverage){if(coverage.turretId){selectTurrets(scene,coverage.turretId);scene.selectedIds=new Set();scene.selectedId=null;scene.selected=false;}scene.coverageInspection=coverage;scene.coverageHover=null;release();invalidate();onSelect({coverage:true});onChange();return;}
       if(scene.pickAttachment&&componentTools.pickAttachment(pickGamePoint(scene,view,width,height,x,y,getPreferences()))){release();invalidate();onSelect({componentSocketId:null});onChange();return;}
       const marker=socketToolActive(view)?pickSocketMarker([...socketHits,...componentSocketHits],x,y):null;
       if(marker){const result=selectSocketMarker(scene,marker);release();invalidate();onSelect(result);onChange();return;}
@@ -493,7 +508,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(paletteClick)Object.assign(view,drag.before,view.display?{display:view.display}:{},view.paint?{paint:view.paint}:{});
     const additive=drag.additive&&!drag.moved,subtract=drag.subtract;
     release();regionMode=false;body.classList.remove('region-zoom');invalidate();onChange();
-    if (selection!==null) onSelect(selection,additive,{subtract});
+    if(coveragePlaneChanged)onSelect({coverage:true});else if (selection!==null) onSelect(selection,additive,{subtract});
     if(paletteClick)onPaint('palette',event);
   }
   const touches=new Map();
@@ -544,6 +559,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
       const other=[...touches.values()].find(t=>t.pointerId!==event.pointerId);
       const before=Math.hypot(previous.clientX-other.clientX,previous.clientY-other.clientY);
       const after=Math.hypot(event.clientX-other.clientX,event.clientY-other.clientY);
+      if(scene.turretStudio?.manualCamera()===false)return;
       pan(view,(event.clientX-previous.clientX)/2,(event.clientY-previous.clientY)/2,width,height);
       if(before>4&&after>4)zoom(view,after/before);
       invalidate();
@@ -573,7 +589,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(!touches.size)multiTouch=false;
     updateCursor();
   }
-  listen(canvas,'pointerdown',event=>{trackButtons(event);scene.turretStudio?.manualCamera();if(socketEditor.locked&&handlesTouch(event)){down(event);return;}if(handlesTouch(event))touchDown(event);else down(event);updateCursor();});
+  listen(canvas,'pointerdown',event=>{trackButtons(event);if(socketEditor.locked&&handlesTouch(event)){down(event);return;}if(handlesTouch(event))touchDown(event);else down(event);updateCursor();});
   // Mouse events report button chords; pointerdown/up only report first/last buttons.
   listen(canvas,'mousedown',event=>{
     trackButtons(event);
@@ -607,7 +623,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   listen(canvas,'gesturestart',event=>{
     if(socketEditor.locked){event.preventDefault();return;}
     if(!getPreferences().trackpadNavigation||touches.size||drag||regionMode||magnifier)return;
-    event.preventDefault();scene.turretStudio?.manualCamera();
+    event.preventDefault();if(scene.turretStudio?.manualCamera()===false)return;
     nativeGesture={scale:1,rotation:0};
   },{passive:false});
   listen(canvas,'gesturechange',event=>{
@@ -637,7 +653,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
       return;
     }
     if(drag||regionMode)return;
-    scene.turretStudio?.manualCamera();
+    if(scene.turretStudio?.manualCamera()===false)return;
     // Trackpads report pinch as Ctrl+wheel and two-finger swipes as plain wheel deltas.
     if(p.trackpadNavigation){
       if(nativeGesture)return;
@@ -651,12 +667,11 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   },{passive:false});
   for (const control of body.querySelectorAll('[data-nav-drag]')) {
     listen(control,'pointerdown',event=>{
-      scene.turretStudio?.manualCamera();
       if(!control.classList.contains('view-cube')&&event.target.closest('button,[role=button]')!==control&&event.target.closest('button,[role=button]'))return;
       down(event,control.dataset.navDrag);
     });
     listen(control,'click',event=>event.preventDefault());
-    listen(control,'keydown',event=>{if(event.target===control&&(event.key==='Enter'||event.key===' ')){event.preventDefault();if(control.dataset.navDrag==='zoom')zoom(view,1.2);else pan(view,0,40,width,height);invalidate();onChange();}});
+    listen(control,'keydown',event=>{if(event.target===control&&(event.key==='Enter'||event.key===' ')){event.preventDefault();if(scene.turretStudio?.manualCamera()===false)return;if(control.dataset.navDrag==='zoom')zoom(view,1.2);else pan(view,0,40,width,height);invalidate();onChange();}});
   }
   return {
     id: area.id, draw: invalidate, cancel,

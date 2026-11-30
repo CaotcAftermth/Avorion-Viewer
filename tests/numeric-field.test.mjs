@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {numericValue,numericFill} from '../src/numeric-field.js';
+import {wrapPointer} from '../src/continuous-drag.js';
 import {beginPropertyEdit,endPropertyEdit,editTurrets,mountHistory,canMountHistory} from '../src/turrets/mounts.js';
+test('continuous pointer wraps both directions across multiple viewport widths',()=>{
+ assert.equal(wrapPointer(1025,1000),25);assert.equal(wrapPointer(-25,1000),975);
+ assert.equal(wrapPointer(5025,1000),25);assert.equal(wrapPointer(-3025,1000),975);
+ assert.equal(wrapPointer(1000,1000),0);assert.equal(wrapPointer(10,0),0);
+});
 test('numeric bounds, half steps, invalid values and signed fill',()=>{
  assert.equal(numericValue(.76,{min:.5,max:10,step:.5}),1);
  assert.equal(numericValue(-400,{min:-360,max:360,step:1}),-360);

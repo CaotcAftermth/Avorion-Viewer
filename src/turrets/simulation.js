@@ -1,4 +1,20 @@
 // Pure deterministic scheduling. Rendering consumes events, never drives their cadence.
+export function timelineSettings(settings){
+ const t=settings.timeline??={};
+ t.fps=[24,30,60].includes(t.fps)?t.fps:30;
+ const max=300*t.fps;
+ t.start=Number.isInteger(t.start)?Math.max(0,Math.min(max-1,t.start)):0;
+ t.end=Number.isInteger(t.end)?Math.max(t.start+1,Math.min(max,t.end)):250;
+ t.end=Math.max(t.start+1,t.end);t.loop=!!t.loop;t.followSequence=!!t.followSequence;
+ return t;
+}
+
+export function neutralPoseAt(pose,fraction){
+ const f=Math.max(0,Math.min(1,fraction)),ease=f*f*(3-2*f),yaw=((pose.yaw+180)%360+360)%360-180;
+ if(f===1)return {yaw:0,pitch:0};
+ return {yaw:yaw*(1-ease),pitch:pose.pitch*(1-ease)};
+}
+
 export class SimulationClock {
  constructor(step=1/120){this.step=step;this.restart();this.speed=1;this.playing=false;}
  restart(){this.tick=0;this.remainder=0;}

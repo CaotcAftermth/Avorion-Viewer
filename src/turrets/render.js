@@ -89,3 +89,21 @@ export function pickMountedTurret(raycaster){
 }
 
 export function turretGeometryStats(){return {assets:geometryCache.size,geometries:[...geometryCache.values()].reduce((n,p)=>n+p.size,0),instances:group?.children.length||0};}
+
+
+const markerProbes=new WeakMap();
+// Use actual surface vertices from each articulated part, including its tips.
+// Bounds alone can put visibility probes in empty space beside the geometry.
+export function turretVisibilityPoints(id){
+ if(!group?.visible)return [];const holder=group.children.find(c=>c.visible&&c.userData.mountId===id);if(!holder)return [];
+ const points=[];
+ for(const mesh of holder.children){if(!mesh.isMesh||!mesh.userData.attachmentPart)continue;
+  let probes=markerProbes.get(mesh.geometry);
+  if(!probes){const positions=mesh.geometry.getAttribute('position');mesh.geometry.computeBoundingBox();const center=mesh.geometry.boundingBox.getCenter(new THREE.Vector3()),v=new THREE.Vector3(),chosen=new Map(),extrema=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];let nearest=Infinity;
+   for(let i=0;i<positions.count;i++){v.fromBufferAttribute(positions,i);const d=v.distanceToSquared(center);if(d<nearest){nearest=d;chosen.set(6,i);}for(let axis=0;axis<3;axis++){const value=v.getComponent(axis);if(value<extrema[axis*2]){extrema[axis*2]=value;chosen.set(axis*2,i);}if(value>extrema[axis*2+1]){extrema[axis*2+1]=value;chosen.set(axis*2+1,i);}}}
+   probes=[...new Set(chosen.values())].map(i=>new THREE.Vector3().fromBufferAttribute(positions,i));markerProbes.set(mesh.geometry,probes);
+  }
+  mesh.updateWorldMatrix(true,false);for(const point of probes)points.push(point.clone().applyMatrix4(mesh.matrixWorld));
+ }
+ return points;
+}
