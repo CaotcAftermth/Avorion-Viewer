@@ -1015,3 +1015,24 @@ dialog.texture-quick-preview{width:fit-content;max-width:calc(100vw - 24px);max-
 .asset-folder-help p{margin:4px 0}.asset-folder-help ul{margin:6px 0;padding-left:20px}.asset-folder-help li{margin:6px 0}.asset-folder-help strong{color:var(--text);font-weight:600}
 
 .asset-folder .asset-folder-help.asset-blocked-hint{color:var(--muted)}.asset-folder-help.asset-blocked-hint>p:first-child{color:#e0b45a}
+
+/* Viewport overlays follow their displayed background; editor chrome stays independent. */
+.viewport .viewport-meta,.viewport .viewport-statistics,.viewport .viewport-performance,.viewport .viewport-footer{
+ color:var(--overlay-text,#edf1f5);background:var(--overlay-backdrop,transparent);border-radius:3px;padding:2px 5px;
+ text-shadow:0 1px 1px var(--overlay-halo,#10151b);
+}
+.viewport .viewport-meta strong{color:var(--overlay-accent,var(--accent));}
+.viewport .demo-badge{color:inherit;border-color:currentColor;}
+.viewport .view-cube polygon{stroke:#283440;stroke-width:1;}
+.viewport .view-cube text{fill:#17212b;}
+.viewport .view-cube svg{filter:drop-shadow(0 0 1px var(--overlay-halo,#10151b));}
+.viewport .view-cube .cube-control{color:var(--overlay-text,#edf1f5);text-shadow:0 1px var(--overlay-halo,#10151b),1px 0 var(--overlay-halo,#10151b),-1px 0 var(--overlay-halo,#10151b);}
+.viewport .view-cube .cube-control:hover{color:var(--overlay-text,#edf1f5);background:var(--overlay-backdrop,#2228);}
+.viewport .axis-widget button{box-shadow:0 0 0 1px var(--overlay-halo,#10151b);}
+
+/* Header controls contrast with their own surfaces, never the canvas background. */
+.area[data-editor=viewport]>.area-header{color:var(--viewport-header-text,var(--text));}
+.area[data-editor=viewport]>.area-header .header-name,.area[data-editor=viewport]>.area-header .editor-switch .chevron{color:inherit;}
+.area[data-editor=viewport]>.area-header .joined-buttons{background:var(--viewport-header-group,#252525);color:var(--viewport-header-groupText,#ddd);}
+.area[data-editor=viewport]>.area-header button.active{background:var(--viewport-header-active,#477ba9);color:var(--viewport-header-activeText,#fff);}
+.area[data-editor=viewport]>.area-header .header-divider{border-color:currentColor;opacity:.35;}

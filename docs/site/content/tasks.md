@@ -3,7 +3,7 @@
 | Your task | Start here | File to keep |
 |---|---|---|
 | Examine a ship | Open XML, then use **Object Mode** | Original ship XML |
-| Try a paint scheme | **Painting & Regions**, or **Window > Open Color Workshop** | **Save preserved XML…** download |
+| Try a paint scheme | **Painting & Regions**, or **Window > Open Color Workshop** | **Export Avorion XML…** download |
 | Compare several ship views | **Multi-View** workspace | Saved workspace layout |
 | Arrange turrets | **Armament**, **Asset Library > Turrets**, and **Select Sockets** | Original designs and separate working backups |
 | Attach a reusable ship section | **Asset Library > Components** | Component pack and ship component setup JSON |

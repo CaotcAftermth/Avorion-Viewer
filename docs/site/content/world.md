@@ -62,14 +62,14 @@ Use **Texture Scale** to change surface pattern size. **Normal Strength** change
 
 ## Set glow and emission
 
-Emission makes a surface appear luminous. Bloom adds a glow around bright areas.
+Emission makes a surface appear luminous. Bloom adds a halo around bright emissive contributions. Ordinary paint, reflections, light spill on hull, and editor highlights do not feed bloom.
 
 - **Window Color** supplies the viewer default for windows without a secondary color.
 - **Window Emission** changes window brightness.
 - **Glow Strength** changes general emission.
 - **Hologram Glow** adjusts hologram brightness.
-- **Bloom** changes the surrounding glow in Rendered mode.
-- **Bloom Threshold** chooses how bright a surface must be before it blooms.
+- **Bloom** changes the surrounding glow in Rendered mode. The emission source reuses the existing tuning for Glow blocks, holograms, ore veins, windows, material glow maps, engine/thruster effects, and weapon effects.
+- **Bloom Threshold** chooses how bright an emissive contribution must be before it blooms.
 - **Light Spill** and **Light Spill Radius** control light cast onto nearby hull surfaces.
 
 Light spill is approximate. It can pass through blocks and does not create spill shadows. These settings change the viewer presentation, not game performance or ship statistics.

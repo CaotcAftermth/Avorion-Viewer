@@ -58,3 +58,9 @@ Native model axes are **X right, Y up, Z back**. The workspace displays the ship
 In **Preferences > 3D Viewport > Model Dimensions**, choose **Meters** or **Block Units**. The current display convention uses **10 meters per block unit**. Axis-colored dimension labels identify width, height, and length.
 
 **The 3D export option “Real scale (1 unit = 1 m)” uses a different conversion in this release.** Do not assume an on-screen meter value equals the resulting mesh size. For an exact physical export size, use **Fit longest dimension** and enter millimeters. Blueprint documentation describes its dimensions in native model units; check the labels in your prepared image.
+
+## Overlay contrast across backgrounds
+
+**Viewport Overlays > Overlay contrast** defaults to **Auto**. It matches viewport information, grid, world axes, and navigation controls to the viewport background independently of the application interface theme. Light backgrounds use dark text; dark backgrounds use light text. Text gains a subtle backing on skyboxes, strongly mixed gradients, and midtones where text alone would have weak contrast.
+
+Choose **Light background** or **Dark background** to override the automatic choice for an unusual background. This is saved separately for each viewport. Minor grid lines stay softer than major lines and fade as cells become too small near the horizon. Selected-block outlines retain the selection accent with a contrasting outer edge. Viewport header controls use a separate palette based on the header and accent colors. Active icons automatically switch to a readable foreground, including when a bright viewport preset enables custom colors.

@@ -1,3 +1,4 @@
+import {viewportContrast} from './viewport-contrast.js';
 import {updateCoverageResolution} from './turrets/coverage-state.js';
 import {coverageLegendAnimating} from './turrets/coverage-types.js';
 import {syncCoverageNavigation} from './turrets/coverage-navigation.js';
@@ -194,6 +195,9 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(imageRenderBusy())return;
     const preferences=getPreferences(),theme=THEMES[preferences.theme];
     const display=view.display;
+    const contrast=viewportContrast(preferences,view,scene.turretStudio?.settings.showcase);
+    body.dataset.overlayTone=contrast.tone;
+    for(const [key,value] of Object.entries({text:contrast.text,halo:contrast.halo,backdrop:contrast.backdrop,accent:contrast.accent}))body.style.setProperty('--overlay-'+key,value);
     if(display){
       const visible=(selector,on)=>{const el=body.querySelector(selector);if(el)el.style.setProperty('display',on?(selector==='.navigation'?'flex':'block'):'none','important');};
       visible('.navigation',display.showGizmo);
@@ -220,6 +224,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
       for (const face of ordered) {
         ctx.beginPath();face.points.forEach((p,i) => i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]));ctx.closePath();
         if (!view.wire) {ctx.fillStyle=shadeFace(REFERENCE_NORMALS[face.index],cameraDirection,preferences);ctx.fill();}
+        if(scene.selected){ctx.strokeStyle='#10151b';ctx.lineWidth=preferences.outlineWidth+2;ctx.stroke();}
         ctx.strokeStyle=scene.selected?editorTheme(preferences,'viewport').accent:'#b4b4b4';ctx.lineWidth=scene.selected?preferences.outlineWidth:1;ctx.stroke();
         projectedFaces.push(face.points);
       }

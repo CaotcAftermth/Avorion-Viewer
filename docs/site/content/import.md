@@ -37,10 +37,9 @@ Reopen the welcome screen through **Help > Welcome**. Its **Read guide** button 
 |---|---|---|
 | **Blender** | Mouse with a middle button; numeric keypad is useful | Middle-button drag rotates the view |
 | **Laptop** | Mouse without a middle button, or keyboard without a numeric keypad | **Alt+left-drag** rotates the view |
+| **Trackpad** | Laptop trackpad without a mouse | **Shift+scroll** rotates; two-finger scroll pans; pinch zooms |
 
-Change the preset through **Help > Input style…** or **Preferences > Input**.
-
-**Trackpad is unavailable in this checkout.** Choose Blender or Laptop controls.
+Change the preset through **Help > Input style…** or **Preferences > Input**. Trackpad opens a full-size 3D workspace; tap an edge to reveal editors, and tap the viewport to hide them.
 
 ## Load textures
 

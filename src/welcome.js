@@ -11,7 +11,7 @@ export function createWelcome({preferences,wireInputStyles,openModel,openProject
     <section data-welcome-home>
       <div class="welcome-emblem" aria-hidden="true"></div>
       <div class="welcome-brand" data-no-translate>AVORION <span>VIEWER</span></div>
-      <div class="welcome-release"><span data-version></span><span class="welcome-beta">Beta release</span></div>
+      <div class="welcome-release"><span data-version></span></div>
       <h1 id="welcome-title">Welcome</h1>
       <p class="welcome-intro">A fast, lightweight 3D viewer for Avorion ship designs.</p>
       <ul class="welcome-features">

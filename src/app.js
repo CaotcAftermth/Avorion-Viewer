@@ -1,3 +1,4 @@
+import {viewportHeaderContrast} from './viewport-contrast.js';
 import {openTurretExport} from './turrets/export-workspace.js';
 import {applyCameraPreferences,persistCameraPreferences} from './turrets/camera-preferences.js';
 import {withAuthoringEdit} from './turrets/authoring-ui.js';
@@ -600,6 +601,7 @@ function applyPreferences(){
     for(const el of document.querySelectorAll(id==='preferences'?'.area[data-editor="preferences"],#preferences-dialog':'.area[data-editor="'+id+'"]')){
       el.dataset.customColors=String(!!p[id+'CustomColors']);
       for(const [key,value] of Object.entries({panel:colors.background,header:colors.header,text:colors.text,accent:colors.accent}))el.style.setProperty('--'+key,value);
+      if(id==='viewport')for(const [key,value] of Object.entries(viewportHeaderContrast(p)))el.style.setProperty('--viewport-header-'+key,value);
     }
   }
   for(const [key,value] of Object.entries({bg:theme.background,panel:theme.panel,header:theme.header,text:theme.text,muted:theme.muted,accent:p.accent}))document.documentElement.style.setProperty(`--${key}`,value);

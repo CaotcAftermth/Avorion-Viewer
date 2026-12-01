@@ -60,4 +60,4 @@ The Block Gallery shows block types. Select a block to see **Variants** in Objec
 
 The orientation gallery shows seven non-cube shapes in their 24 orientations. Press **Home** to frame it.
 
-Opening a gallery replaces the current scene. Save your ship work first. Gallery previews do not have an original ship XML for **Save preserved XML…**.
+Opening a gallery replaces the current scene. Save your ship work first. Gallery previews do not have an original ship XML for **Export Avorion XML…**.

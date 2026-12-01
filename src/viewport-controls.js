@@ -74,6 +74,7 @@ export function viewportHeader(header,view,changed){
     const master=control(el,d,'showOverlays','Show Overlays','checkbox',refresh,{tip:'Master visibility for this viewport. Hides all overlays without clearing their individual settings.'});
     const notice=document.createElement('p');notice.className='panel-note';notice.textContent='Overlays hidden. Enable Show Overlays to display checked items.';el.append(notice);
     (el.updateControls??=[]).push(()=>{master.checked=d.showOverlays;notice.hidden=d.showOverlays;});notice.hidden=d.showOverlays;
+    control(el,d,'overlayContrast','Overlay contrast','select',refresh,{values:[['AUTO','Auto'],['LIGHT','Light background'],['DARK','Dark background']],tip:'Match overlay text, guides and navigation to the background automatically, or choose the background tone manually.'});
     const guides=section(el,'Guides');control(guides,view,'grid','Floor','checkbox',refresh);
     const axes=document.createElement('div');axes.className='viewport-property';axes.innerHTML='<span>Axes</span>';
     for(const axis of ['X','Y','Z'])axes.append(button(axis+' Axis',axis,()=>{d['axis'+axis]=!d['axis'+axis];refresh();},()=>d['axis'+axis]));guides.append(axes);

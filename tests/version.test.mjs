@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { APP_VERSION, FEATURE_AREAS, PATCH } from '../src/version.js';
+import { APP_VERSION, FEATURE_AREAS } from '../src/version.js';
 
-test('app version is pre-1.0 semver derived from the feature areas', () => {
-  assert.match(APP_VERSION, /^0\.\d+\.\d+$/);
-  assert.equal(APP_VERSION, `0.${FEATURE_AREAS.length}.${PATCH}`);
+test('app version is stable semver and the pre-1.0 feature history stays in order', () => {
+  assert.match(APP_VERSION, /^[1-9]\d*\.\d+\.\d+$/);
   FEATURE_AREAS.forEach(([version], i) => assert.equal(version, `0.${i + 1}`));
 });
 test('package.json matches the app version and the status bar uses it at runtime', () => {

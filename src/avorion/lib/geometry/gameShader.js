@@ -211,7 +211,7 @@ varying vec3 vBary;
 flat in vec3 vEdges;
 uniform float uAmbientOnly;
 uniform float uAmbientDetail;
-uniform float uDisplayMode,uMatcap,uCull,uXray,uWireOverlay,uWireThreshold,uWireOpacity,uMaskPass;
+uniform float uDisplayMode,uMatcap,uCull,uXray,uWireOverlay,uWireThreshold,uWireOpacity,uMaskPass,uEmissionPass;
 precision highp float;
 precision highp sampler2DArray;
 #include <logdepthbuf_pars_fragment>
@@ -702,7 +702,7 @@ void main() {
             + max( N.z, 0.0) * uAmbient[4] + max(-N.z, 0.0) * uAmbient[5];
   lighting += lightSpill(vModelPos, N);
 
-  vec3 outc = hasFlag(flags, 2.0) ? col * (surface == 9.0 ? (.5 + uHologramGlow * uGlowStrength) * (.8 + .2 * max(dot(N, -uLightDir), 0.0)) : 2.0 * uGlowStrength) : col * lighting;
+  vec3 outc = hasFlag(flags, 2.0) ? col * (surface == 9.0 ? (.5 + uHologramGlow * uGlowStrength) * (.8 + .2 * max(dot(N, -uLightDir), 0.0)) : 2.0 * uGlowStrength) : (uEmissionPass>.5 ? vec3(0.0) : col * lighting);
 
   // reflections (fresnel between min/max, times per-type scale)
   vec3 R = reflect(eyeDir, N);
@@ -711,13 +711,13 @@ void main() {
   float refl = mix(materialShading.x, materialShading.y, fres) * vParams.z;
   if (solar > 0.5) refl += 0.5;
   if (hasFlag(flags, 2.0)) refl = 0.0;
-  outc += sky(R) * refl;
+  if(uEmissionPass<.5)outc += sky(R) * refl;
 
   // specular
   float spec = pow(clamp(dot(-uLightDir, R), 0.0, 1.0), mix(materialShading.w, 2500.0, solar)) * mix(materialShading.z, 4.0, solar) * mix(base.r, 1.0, solar);
   if (surface == 8.0) spec *= 3.0;
   if (hasFlag(flags, 2.0) || ore) spec = 0.0;
-  outc += spec * uLightColor * shadow;
+  if(uEmissionPass<.5)outc += spec * uLightColor * shadow;
   float materialGlow = uMaterialGlow[materialCode] * uGlowStrength;
   if (ore) {
     bool superRich = surface == 11.0 || surface == 13.0;
@@ -734,8 +734,8 @@ void main() {
     outc += vEmission * (4.0 * uStoneEmission[family] * emissionMask * materialGlow);
     // Sunlight reflection is not emission: it follows the light, shadow and specular controls.
     float highlight = pow(clamp(dot(-uLightDir, R), 0.0, 1.0), riftOre ? 450.0 : 250.0);
-    outc += vEmission * (superRich ? 1.0 : 0.5) * highlight * base.a * uLightColor * shadow * uSpecular;
-    outc += pow(fres, 5.0) * sky(eyeDir) * mix(base.a, 1.0, 0.5);
+    if(uEmissionPass<.5)outc += vEmission * (superRich ? 1.0 : 0.5) * highlight * base.a * uLightColor * shadow * uSpecular;
+    if(uEmissionPass<.5)outc += pow(fres, 5.0) * sky(eyeDir) * mix(base.a, 1.0, 0.5);
   }
 
   vec3 effectColor = mix(vEmission, vSecondary.rgb, vSecondary.a);
@@ -778,7 +778,7 @@ void main() {
   // fog (game: exponential on view depth, toward the sky colour)
   if (uFogStrength > 0.0 && !hasFlag(flags, 2.0)) {
     float d = length(vWorldPos - cameraPosition);
-    outc = mix(outc, sky(eyeDir), 1.0 - exp(-d * uFogStrength * 0.01));
+    outc = mix(outc, uEmissionPass>.5 ? vec3(0.0) : sky(eyeDir), 1.0 - exp(-d * uFogStrength * 0.01));
   }
 
   // Native housing window pass uses world plating coordinates / 8 and raw secondary alpha.
@@ -795,9 +795,12 @@ void main() {
   // Keep a strong fill floor while revealing face angles with a fixed soft key.
   float ambientShape=1.0-uAmbientDetail*.65*(1.0-max(dot(n,normalize(vec3(-.4,.65,.6))),0.0));
   if(uAmbientOnly>.5)outc=col*uAmbientFill*ambientShape;
+  // Bloom reuses the authored emission operations above, excluding editor tint.
+  if(uEmissionPass<.5){
   // region highlight (state bit 4), then selection tint on top
   outc = mix(outc, uRegionColor, step(3.5, vParams.w) * 0.45);
   outc = mix(outc, uSelectColor, mod(vParams.w,2.0) * 0.65*uShadeSelected);
+  }
 
   if (uDebug > 0.5) {
     if (uDebug < 1.5) outc = base.rgb;
@@ -841,6 +844,7 @@ void main() {
     // Preserve surface transparency; the exterior halo comes from bloom.
   }
   if(uXray>=0.0)alpha*=uXray;
+  if(uEmissionPass>.5){gl_FragColor=vec4(outc*uExposure,alpha);return;}
   // Paint preview uses the real surface and its depth/cutout rules. The second
   // state bit is transient; it never changes selection or either paint color.
   vec3 displayed=outc * (uDebug > .5 ? 1.0 : uExposure);
@@ -896,7 +900,7 @@ export function createGameMaterial(albedo, normal, aux, params, transparent = fa
         fragmentShader: params.loadingPreview?LOADING_PREVIEW_FRAGMENT:FRAG,
         uniforms: {
             uAmbientOnly:{value:0},uAmbientDetail:{value:0},uDisplayMode:{value:0},uMatcap:{value:0},uCull:{value:1},uXray:{value:-1},
-            uWireOverlay:{value:0},uWireThreshold:{value:1},uWireOpacity:{value:1},uMaskPass:{value:0},
+            uWireOverlay:{value:0},uWireThreshold:{value:1},uWireOpacity:{value:1},uMaskPass:{value:0},uEmissionPass:{value:0},
             uTextureScales:{value:params.textureScales||null},
 
             uNativeTextureScales:{value:!!params.nativeTextureScales},

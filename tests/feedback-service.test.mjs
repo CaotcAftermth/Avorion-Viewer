@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { limitedBody, MAX_REQUEST_BYTES, parseReport, verifyTurnstile, issueBody } from '../workers/feedback/core.js';
+import { limitedBody, MAX_REQUEST_BYTES, parseReport, verifyTurnstile, issueBody, publicTitle } from '../workers/feedback/core.js';
 
 const origin = 'https://avorion-viewer.com';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
@@ -48,6 +48,10 @@ test('anonymous text cannot add external image embeds or GitHub mentions', () =>
   assert.match(body, /!\[Screenshot 1\]\(https:\/\/images.test\/1.png\)/);
 });
 
+test('issue titles stay readable plain text and cannot mention users', () => {
+  assert.equal(publicTitle('Bug: File > Export <XML> fails! @user'), 'Bug: File > Export <XML> fails! @​user');
+});
+
 test('Worker runtime: origin, verification, uploads, concurrent retries, unknown outcomes and quotas', async t => {
   let calls = [], failGithub = false;
   const usedTokens = new Set();
@@ -76,11 +80,12 @@ test('Worker runtime: origin, verification, uploads, concurrent retries, unknown
   assert.equal((await send(form(), { Origin: 'https://evil.test' })).status, 403);
   assert.equal((await send(form(undefined, { token: 'invalid' }))).status, 403);
   assert.equal(calls.length, 0);
-  const id = crypto.randomUUID();
-  const responses = await Promise.all([send(form(id, {}, [image()])), send(form(id, {}, [image()]))]);
+  const id = crypto.randomUUID(), titled = { title: 'Bug: File > Export fails!' };
+  const responses = await Promise.all([send(form(id, titled, [image()])), send(form(id, titled, [image()]))]);
   assert.ok(responses.some(response => response.status === 201));
   assert.equal(calls.length, 1, 'concurrent retries create one GitHub issue');
-  const retry = await send(form(id, {}, [image()]));
+  assert.equal(calls[0].title, 'Bug: File > Export fails!', 'titles are not HTML-escaped');
+  const retry = await send(form(id, titled, [image()]));
   assert.equal(retry.status, 200); assert.match((await retry.json()).issueUrl, /issues\/1$/);
   assert.equal((await send(form(id, { report: 'changed' }, [image()]))).status, 409);
   const screenshot = await mf.dispatchFetch(`https://feedback.test/images/${id}/0.png`);

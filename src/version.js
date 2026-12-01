@@ -1,9 +1,9 @@
-// App version. Pre-1.0 semantic versioning:
-//   0.MINOR.PATCH, where MINOR counts the major feature areas below and PATCH
-//   counts smaller features and fixes shipped since the last feature area.
-// Add a feature area -> bump MINOR and reset PATCH. Ship a smaller feature or a
-// fix -> bump PATCH. 1.0.0 is reserved for the first release you call stable.
+// App version, semantic versioning (MAJOR.MINOR.PATCH). 1.0.0 is the first
+// stable release. Bump MAJOR for changes that break saved projects or established
+// workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
+export const APP_VERSION = '1.0.0';
+// The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
   ['0.2', 'Ship import', 'Avorion XML import, native block shapes and orientations, selection and framing'],
@@ -18,6 +18,3 @@ export const FEATURE_AREAS = [
   ['0.11', 'Preferences and languages', 'Preferences, keymaps, input styles and 8 interface languages'],
   ['0.12', 'Components and socket editing', 'Component library, sockets, transforms, symmetry, attachment tools and XML baking'],
 ];
-// Smaller features and fixes shipped since the last feature area.
-export const PATCH = 0;
-export const APP_VERSION = `${FEATURE_AREAS.at(-1)[0]}.${PATCH}`;

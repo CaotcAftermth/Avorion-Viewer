@@ -194,4 +194,4 @@ Use the paint toolbar, **Edit > Undo Paint / Redo Paint**, or the paint shortcut
 
 Undo shortcuts are context-sensitive when attachment tools are active. Return to the paint viewport or Color Editor if you want to undo paint specifically.
 
-Download the result through **File > Save preserved XML…**. This writes a copy with color changes while retaining the imported XML structure and native placement. Browser restoration alone is not a backup.
+Download the result through **File > Export Avorion XML…**. This writes a copy with color changes while retaining the imported XML structure and native placement. Browser restoration alone is not a backup.

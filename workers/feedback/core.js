@@ -92,6 +92,11 @@ export function publicText(value) {
   return value.replace(/@/g, '@\u200b').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/!/g, '&#33;');
 }
+// GitHub shows issue titles as plain text, so HTML entities would appear literally.
+// Titles cannot embed images; only break up mentions.
+export function publicTitle(value) {
+  return value.replace(/@/g, '@​');
+}
 export function issueBody(report, imageUrls) {
   const images = imageUrls.map((url, index) => `![Screenshot ${index + 1}](${url})`);
   return `${publicText(report.report)}\n\n${images.join('\n\n')}\n\nSubmitted anonymously through Avorion Viewer.\n\n<!-- avorion-feedback:${report.id} -->`;

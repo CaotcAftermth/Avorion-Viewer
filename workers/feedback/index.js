@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { FeedbackError, REPORT_ID, json, limitedBody, parseReport, hash, reportHash, verifyTurnstile, issueBody, publicText } from './core.js';
+import { FeedbackError, REPORT_ID, json, limitedBody, parseReport, hash, reportHash, verifyTurnstile, issueBody, publicTitle } from './core.js';
 
 function origins(env) { return (env.ALLOWED_ORIGINS || '').split(',').filter(Boolean); }
 function ready(env) { return env.ENABLED === 'true' && Boolean(env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY && env.GITHUB_TOKEN && env.IP_HASH_SECRET); }
@@ -98,7 +98,7 @@ export class FeedbackReports extends DurableObject {
         method: 'POST', signal: AbortSignal.timeout(15000),
         headers: { 'Authorization': `Bearer ${this.env.GITHUB_TOKEN}`, 'Accept': 'application/vnd.github+json',
           'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'Avorion-Viewer-Feedback', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: publicText(report.title), body: issueBody(report, urls),
+        body: JSON.stringify({ title: publicTitle(report.title), body: issueBody(report, urls),
           labels: [report.kind === 'bug' ? 'bug' : report.kind === 'idea' ? 'enhancement' : 'feedback'] }),
       });
       if (response.status !== 201) throw new Error('GitHub did not confirm issue creation.');

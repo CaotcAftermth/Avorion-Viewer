@@ -24,8 +24,8 @@ You can inspect and repaint imported blocks; building or reshaping them is not s
 
 ## 4. Save your work
 
-Choose **File > Save preserved XML…** to download a ship copy with your paint changes. For an image or 3D model, use **File > Advanced Export…**.
+Choose **File > Export Avorion XML…** to download a ship copy with your paint changes. For an image or 3D model, use **File > Advanced Export…**.
 
-**Ctrl+S saves the workspace layout, not the ship XML.**
+**Ctrl+S saves a Model Project for later editing, not a ship XML for the game.**
 
 Ready for more? Open **Help > Documentation** for detailed controls, turret tools, and export options.

@@ -145,7 +145,7 @@ export function openAbout({ openFeedback: feedback } = {}) {
   const dialog = node('dialog'); dialog.id = 'about-dialog'; dialog.className = 'about-dialog'; dialog.setAttribute('aria-labelledby', 'about-title');
   dialog.innerHTML = `<div class="dialog-heading"><span class="eyebrow">ABOUT</span><button type="button" class="icon-button" data-close aria-label="Close">×</button></div>
     <h2 id="about-title">Avorion Viewer <span class="about-version" data-no-translate></span></h2>
-    <p>Pre-release. The middle number counts the major feature areas below; the last number counts smaller features and fixes since the latest one. 1.0 marks the first stable release.</p>
+    <p>Version 1.0 is the first stable release. Each 0.x pre-release added one of the feature areas below.</p>
     <ol class="about-areas"></ol>
     <div class="dialog-actions"><button type="button" data-feedback>Send feedback…</button><button type="button" class="primary" data-close>Close</button></div>`;
   dialog.querySelector('.about-version').textContent = `v${APP_VERSION}`;

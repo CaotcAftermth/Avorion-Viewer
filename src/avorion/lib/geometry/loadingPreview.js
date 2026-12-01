@@ -5,7 +5,7 @@ precision highp sampler2DArray;
 #include <logdepthbuf_pars_fragment>
 out vec4 outColor;
 uniform sampler2DArray uAlbedo,uAux;
-uniform float uTileScale,uExposure,uCull,uDepthPass,uMaskPass,uXray,uDisplayMode,uShadeSelected;
+uniform float uTileScale,uExposure,uCull,uDepthPass,uMaskPass,uXray,uDisplayMode,uShadeSelected,uEmissionPass;
 uniform vec3 uLightDir,uLightColor,uAmbientFill,uSelectColor;
 varying vec3 vTexturePosition,vWorldNormal;
 flat in vec4 vColor,vSecondary,vLayers,vParams,vSurface;
@@ -31,6 +31,6 @@ void main(){
  if(vParams.w>.5&&uShadeSelected>.5)color=mix(color,uSelectColor,.25);
  color*=max(vec3(.3),uAmbientFill*.5)+max(dot(n,-uLightDir),0.)*uLightColor;
  if(uDepthPass>.5)color=vec3(1.);
- outColor=vec4(color*uExposure,alpha);
+ outColor=vec4(uEmissionPass>.5?vec3(0.):color*uExposure,alpha);
 }
 `;

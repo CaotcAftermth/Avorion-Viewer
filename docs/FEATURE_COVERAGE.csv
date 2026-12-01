@@ -61,6 +61,7 @@ feature_id,topic,page_id,status,source
 "display-3","Use X-Ray","display","Migrated — release review required","WEB_APP_USER_GUIDE.md"
 "display-4","Adjust shading options","display","Migrated — release review required","WEB_APP_USER_GUIDE.md"
 "display-5","Read dimensions and units","display","Migrated — release review required","WEB_APP_USER_GUIDE.md"
+"display-6","Overlay contrast across backgrounds","display","Migrated — release review required","WEB_APP_USER_GUIDE.md"
 "painting-1","Try it: repaint the side panels","painting","Migrated — release review required","WEB_APP_USER_GUIDE.md"
 "painting-2","Choose a tool","painting","Migrated — release review required","WEB_APP_USER_GUIDE.md"
 "painting-3","Set paint scope","painting","Migrated — release review required","WEB_APP_USER_GUIDE.md"

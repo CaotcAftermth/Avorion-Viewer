@@ -2,14 +2,14 @@ import {normalizeInteraction} from './interaction-modes.js';
 // Each viewport owns its display settings; legacy camera state stays compatible.
 export const VIEWPORT_DEFAULTS=Object.freeze({
   showGizmo:true,showOverlays:true,axisX:true,axisY:true,axisZ:true,gridScale:1,axisInfinite:true,axisLength:70,axisWidth:1,axisBrightness:1,ambientOnly:false,ambientStrength:1,ambientDetail:.35,
-  showText:true,showPerformance:false,showStats:true,shadeSelected:true,outlineSelected:false,showBlockBounds:false,showModelDimensions:false,
+  overlayContrast:'AUTO',showText:true,showPerformance:false,showStats:true,shadeSelected:true,outlineSelected:false,showBlockBounds:false,showModelDimensions:false,
   wireOverlay:false,wireThreshold:1,wireOpacity:1,shading:'MATERIAL',
   lighting:'STUDIO',studioLight:'Default',matcap:'Red Wax',background:'WORLD',backgroundColor:'#0d0d0d',
   backfaceCulling:true,objectOutline:true,outlineColor:'#000000',specular:true,
   xray:false,xrayAlpha:.5,shadows:true,shadowIntensity:.5,dof:false,focusDistance:10,aperture:2.8,
   focalLength:50,clipStart:.01,clipEnd:1000000
 });
-const enums={shading:['WIREFRAME','SOLID','MATERIAL','RENDERED'],lighting:['STUDIO','MATCAP'],background:['THEME','WORLD','VIEWPORT'],studioLight:['Default'],matcap:['Red Wax']};
+const enums={overlayContrast:['AUTO','LIGHT','DARK'],shading:['WIREFRAME','SOLID','MATERIAL','RENDERED'],lighting:['STUDIO','MATCAP'],background:['THEME','WORLD','VIEWPORT'],studioLight:['Default'],matcap:['Red Wax']};
 const ranges={axisLength:[.001,1e12],axisWidth:[.5,12],axisBrightness:[0,4],ambientStrength:[0,4],ambientDetail:[0,1],gridScale:[.001,1000],wireThreshold:[0,1],wireOpacity:[0,1],xrayAlpha:[0,1],shadowIntensity:[0,1],focusDistance:[.001,1e7],aperture:[.1,64],focalLength:[1,300],clipStart:[.0001,1e6],clipEnd:[.001,1e7]};
 export function ensureViewportOptions(view){
   normalizeInteraction(view);

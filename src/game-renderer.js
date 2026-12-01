@@ -1,3 +1,6 @@
+import {createEmissionPass} from './emission-pass.js';
+const emissionPass=createEmissionPass();
+import {viewportContrast} from './viewport-contrast.js';
 import {syncMountReference,releaseMountReference} from './turrets/mount-reference.js';
 import {diagnosticClock,diagnosticEvent,diagnosticPhase,diagnosticGeometry,diagnosticHull,diagnosticHullMissing,diagnosticDrawStart,diagnosticDrawEnd,diagnosticRender,diagnosticFirstFrame} from './performance-diagnostics.js';
 import {componentBranchIds} from './components/socket-ids.js';
@@ -496,7 +499,7 @@ function drawPresentedGame(ctx,scene,view,width,height,p,dpr,crop=null,output=nu
   shaderFailure=null;
   if(scene.turretStudio&&!studioTarget){studioTarget=new THREE.Mesh(new THREE.SphereGeometry(.75,16,12),new THREE.MeshBasicMaterial({color:0xff55cc,wireframe:true}));world.add(studioTarget);}
   if(studioTarget){studioTarget.visible=!!scene.turretStudio&&scene.turretStudio.settings.targetVisible!==false&&scene.turretStudio.sequenceTargetVisible!==false&&(!output||output.studioEffects)&&!crop&&scene.visible; if(scene.turretStudio)studioTarget.position.fromArray(scene.turretStudio.target);}
-  if(scene.turretStudio&&!studioEffects){studioEffects=new WeaponEffectsRenderer(configureDepth);world.add(studioEffects.group);}
+  if(scene.turretStudio&&!studioEffects){studioEffects=new WeaponEffectsRenderer(configureDepth);studioEffects.group.userData.bloomEmitter=true;world.add(studioEffects.group);}
   studioEffects?.update(scene.turretStudio,(!output||output.studioEffects)&&!crop&&scene.visible&&!view.display?.blueprint);
   const mountReference=syncMountReference(world,scene,crop?{studioEffects:false}:output,configureDepth);
   syncAssetGuides(world,scene,!crop&&(output?!!output.studioEffects&&!!scene.turretExportGuides:view.display?.showOverlays!==false));
@@ -526,7 +529,7 @@ function drawPresentedGame(ctx,scene,view,width,height,p,dpr,crop=null,output=nu
   }
   if(output?.transparent)world.background=null;
   renderer.setClearAlpha(output?.transparent?0:1);
-  guides.update(camera,view,output?.tile?.width||width,output?.tile?.height||height,theme,dpr*(d?.imageSampleScale||1),useLogDepth.value,output?{width:width/(d.imageSampleScale||1),height:height/(d.imageSampleScale||1)}:null);
+  guides.update(camera,view,output?.tile?.width||width,output?.tile?.height||height,viewportContrast(p,view),dpr*(d?.imageSampleScale||1),useLogDepth.value,output?{width:width/(d.imageSampleScale||1),height:height/(d.imageSampleScale||1)}:null);
   if(coverageGroup.visible){
     world.background=new THREE.Color().setStyle('#080f1b',THREE.LinearSRGBColorSpace);
     grid.visible=false;for(const axis of axes)axis.visible=false;
@@ -593,16 +596,13 @@ function drawPresentedGame(ctx,scene,view,width,height,p,dpr,crop=null,output=nu
       for(const m of rendered?.materials||[]){m.uniforms.uMaskPass.value=0;m.transparent=!d.blueprint&&(m.userData.originalTransparent||!!(d.xray&&['SOLID','WIREFRAME'].includes(d.shading)));m.depthWrite=!m.transparent;}
       world.background=background;objects.forEach((o,i)=>o.visible=visibility[i]);
     }
-    const barriers=rendered?.group.children.filter(o=>o.visible&&o.userData.hangarBarrier)||[];
-    const withoutBarrier=barriers.length?()=>{
-      for(const o of barriers)o.material.uniforms.uBloomPass.value=1;
-      try{renderCoverageScene(camera,coverageGroup,sample,'bloom source');}finally{for(const o of barriers)o.material.uniforms.uBloomPass.value=0;}
-    }:null;
-    post.draw(renderer,camera,d,useLogDepth.value,p,selected&&showAttachmentSelection,output?.target||null,output,withoutBarrier,sample);
+    const emissionSource=()=>emissionPass.render(world,()=>renderCoverageScene(camera,coverageGroup,sample,'emission source'),
+      [grid,...axes,dimensionCage.object,activeBounds,mountReference,studioTarget]);
+    post.draw(renderer,camera,d,useLogDepth.value,p,selected&&showAttachmentSelection,output?.target||null,output,emissionSource,sample);
   }else{renderer.setRenderTarget(output?.target||null);renderCoverageScene(camera,coverageGroup,sample);}
   if(selected&&rendered&&scene.loaded&&scene.visible){
     selectionOutline??=createSelectionOutline();selectionOutline.update(scene,view,rendered,viewportHiddenIds(scene,view));
-    selectionOutline.draw(renderer,camera,w,h,outputWidth,p.accent,p.outlineWidth,output?.target||null,outlineMask,useLogDepth.value,sample);
+    selectionOutline.draw(renderer,camera,w,h,outputWidth,editorTheme(p,'viewport').accent,p.outlineWidth,output?.target||null,outlineMask,useLogDepth.value,sample);
   }
   if(contextLost||renderer.getContext().isContextLost()){
     if(output)throw Error('Graphics context lost during export. Retry after restoration.');
@@ -690,7 +690,7 @@ export function pickGame(scene,view,width,height,x,y,p=FACTORY_PREFERENCES) {
   }
   return null;
 }
-export function releaseGameModel(){selectionOutline?.dispose();selectionOutline=null;studioEffects?.dispose();studioEffects=null;if(studioTarget){studioTarget.removeFromParent();studioTarget.geometry.dispose();studioTarget.material.dispose();studioTarget=null;}releaseAssetGuides();releaseMountReference();releaseCoverage();invalidateHull();for(const bounds of boundsOverlays.values()){world?.remove(bounds.object);bounds.dispose();}boundsOverlays.clear();activeBounds=null;if(dimensionCage){world?.remove(dimensionCage.object);dimensionCage.dispose();dimensionCage=null;}source=null;depthModel=null;revision=-1;}
+export function releaseGameModel(){emissionPass.dispose();selectionOutline?.dispose();selectionOutline=null;studioEffects?.dispose();studioEffects=null;if(studioTarget){studioTarget.removeFromParent();studioTarget.geometry.dispose();studioTarget.material.dispose();studioTarget=null;}releaseAssetGuides();releaseMountReference();releaseCoverage();invalidateHull();for(const bounds of boundsOverlays.values()){world?.remove(bounds.object);bounds.dispose();}boundsOverlays.clear();activeBounds=null;if(dimensionCage){world?.remove(dimensionCage.object);dimensionCage.dispose();dimensionCage=null;}source=null;depthModel=null;revision=-1;}
 
 const socketOcclusionCache=new WeakMap();
 export function socketExposed(scene,view,width,height,socket,p=FACTORY_PREFERENCES){

@@ -12,7 +12,7 @@ import {makeBlock,makeModel} from '../src/block-model.js';
 test('viewport pointer lifecycle, modifiers, cancellation, and cursor removal', async t => {
   const saved = new Map(['document','Option','window','ResizeObserver','requestAnimationFrame','cancelAnimationFrame','devicePixelRatio'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
   const frames=new Map();let frameId=0;
-  const element=()=>Object.assign(new EventTarget(),{style:{},children:[],setAttribute(){},append(...items){this.children.push(...items);},remove(){},add(item){this.children.push(item);},querySelector(){return null;},classList:{add(){},remove(){},toggle(){}}});
+  const element=()=>Object.assign(new EventTarget(),{style:{setProperty(key,value){this[key]=value;}},dataset:{},children:[],setAttribute(){},append(...items){this.children.push(...items);},remove(){},add(item){this.children.push(item);},querySelector(){return null;},classList:{add(){},remove(){},toggle(){}}});
   globalThis.document=Object.assign(new EventTarget(),{createElement:element});globalThis.Option=class{constructor(text,value){this.text=text;this.value=value;}};
   globalThis.window=new EventTarget();globalThis.devicePixelRatio=1;
   globalThis.requestAnimationFrame=callback=>{frames.set(++frameId,callback);return frameId;};

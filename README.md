@@ -6,7 +6,7 @@ View, inspect and repaint Avorion ship models in a browser, using a Blender-insp
 
 ## Get started
 
-1. Use the welcome screen to choose Blender or Laptop controls, open the Quick Start Guide, or send feedback. Trackpad is temporarily unavailable. Reopen it through **Help > Welcome**.
+1. Use the welcome screen to choose Blender, Laptop or Trackpad controls, open the Quick Start Guide, or send feedback. Reopen it through **Help > Welcome**.
 2. Use **Open Avorion XML…** and **Load texture folder…** on the welcome screen, or drop files onto the viewport. **File > Asset folders…** separately manages remembered folders.
 3. Select blocks to inspect them, or switch to Paint Mode to recolor them. Use **File > Save Project** to keep editable work, or **File > Export Avorion XML** to download a painted copy for the game.
 
@@ -52,7 +52,7 @@ The build writes the static site to `dist/`. To preview it, stop the development
 | Maximize editor | Ctrl+Space |
 | Preferences | Ctrl+Comma |
 
-The Laptop preset is available in **Help > Input style…** and **Preferences > Input**. See the [user guide](docs/USER_GUIDE.md#controls-default-keymap) for the complete controls.
+The Laptop and Trackpad presets are available in **Help > Input style…** and **Preferences > Input**. See the [user guide](docs/USER_GUIDE.md#controls-default-keymap) for the complete controls.
 
 ## Limitations
 
@@ -64,12 +64,9 @@ Imported XML structure and coordinates are preserved when saving paint edits. Me
 
 The manual uses Sphinx, MyST Markdown and the Furo theme. Before running documentation builds, create `.venv-docs` with Python 3.12 and install `docs/site/requirements.txt`; see [manual authoring](docs/site/README.md). The published documentation has no Python runtime requirement.
 
-
-Use **Help > Documentation** for the new searchable wiki, including the Avorion Viewer window system. `npm run dev` builds the local preview; `npm run build` includes `dist/docs/`. The Blender manual is retained while the new documentation completes release review.
-
+Use **Help > Documentation** for the searchable manual, including the Avorion Viewer window system. `npm run dev` builds the local preview; `npm run build` includes `dist/docs/`.
 
 - [Getting started: modes, views, and exports](docs/GETTING_STARTED.md)
-
 - [User guide and design references](docs/USER_GUIDE.md)
 - [Feedback reporting and service deployment](docs/FEEDBACK.md)
 - [Turret Studio: capabilities, limitations and development history](docs/TURRET_STUDIO.md)

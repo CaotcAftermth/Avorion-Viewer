@@ -16,7 +16,7 @@ export function createWorldGuides(){
   const fragmentShader=`
     varying vec2 ndc;
     uniform mat4 inverseProjection,cameraWorld,worldView,projection;
-    uniform vec3 axis,color,majorColor,planeNormal;
+    uniform vec3 axis,color,majorColor,planeNormal,axisOutline;
     uniform float spacing,axisMode,halfLength,lineWidth,brightness,pixelRatio,logDepth,farClip;
     vec3 unprojectView(float z){vec4 p=inverseProjection*vec4(ndc,z,1.);return p.xyz/p.w;}
     float gridLine(vec2 uv){vec2 width=max(fwidth(uv),vec2(.000001));vec2 d=abs(fract(uv-.5)-.5)/width;return 1.-smoothstep(.4,1.2,min(d.x,d.y));}
@@ -52,13 +52,15 @@ export function createWorldGuides(){
         vec3 side=normalize(cross(planeNormal,axis));
         float distance=dot(point,side);
         float pixels=abs(distance)/max(fwidth(distance),.000001);
-        alpha=1.-smoothstep(max(0.,lineWidth*pixelRatio*.5-.5),lineWidth*pixelRatio*.5+.5,pixels);
+        float core=1.-smoothstep(max(0.,lineWidth*pixelRatio*.5-.5),lineWidth*pixelRatio*.5+.5,pixels);
+        alpha=1.-smoothstep(lineWidth*pixelRatio*.5+.25,lineWidth*pixelRatio*.5+1.25,pixels);
+        tint=mix(axisOutline,color,core);
       }else{
         vec2 uv=point.xz/spacing;
         float minor=gridLine(uv),major=gridLine(uv/10.);
         // Fade subpixel cells at the horizon; never terminate at a square edge.
         float fade=1.-smoothstep(.15,1.,max(length(dFdx(uv)),length(dFdy(uv))));
-        alpha=max(minor*.65,major)*fade;
+        alpha=max(minor*.3,major*.55)*fade;
         tint=mix(color,majorColor,major);
       }
       if(alpha<.005)discard;
@@ -68,7 +70,7 @@ export function createWorldGuides(){
       gl_FragColor=vec4(tint*brightness,alpha);
     }`;
   const make=(axisMode,axis,color)=>{
-    const uniforms={inverseProjection:{value:new THREE.Matrix4()},cameraWorld:{value:new THREE.Matrix4()},worldView:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},axis:{value:new THREE.Vector3(...axis)},color:{value:new THREE.Color(color)},majorColor:{value:new THREE.Color()},planeNormal:{value:new THREE.Vector3(0,1,0)},spacing:{value:1},axisMode:{value:axisMode},halfLength:{value:0},lineWidth:{value:1},brightness:{value:1},pixelRatio:{value:1},logDepth:{value:0},farClip:{value:1000}};
+    const uniforms={inverseProjection:{value:new THREE.Matrix4()},cameraWorld:{value:new THREE.Matrix4()},worldView:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},axis:{value:new THREE.Vector3(...axis)},color:{value:new THREE.Color(color)},majorColor:{value:new THREE.Color()},axisOutline:{value:new THREE.Color(0x10151b)},planeNormal:{value:new THREE.Vector3(0,1,0)},spacing:{value:1},axisMode:{value:axisMode},halfLength:{value:0},lineWidth:{value:1},brightness:{value:1},pixelRatio:{value:1},logDepth:{value:0},farClip:{value:1000}};
     const mesh=new THREE.Mesh(axisMode?geometry.clone():geometry,new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false}));
     mesh.frustumCulled=false;mesh.renderOrder=axisMode?11:10;return mesh;
   };
@@ -84,6 +86,8 @@ export function createWorldGuides(){
       u.worldView.value.copy(camera.matrixWorldInverse);u.projection.value.copy(camera.projectionMatrix);
       u.logDepth.value=log;u.farClip.value=camera.far;u.pixelRatio.value=dpr;
       if(i){
+        u.axisOutline.value.setStyle(theme.halo||'#10151b',THREE.LinearSRGBColorSpace);
+        u.color.value.setStyle(theme.axes?.[i-1]||['#a34f50','#65a34f','#527ac6'][i-1],THREE.LinearSRGBColorSpace);
         u.planeNormal.value.copy(back).addScaledVector(u.axis.value,-back.dot(u.axis.value));
         if(u.planeNormal.value.lengthSq()<1e-10){mesh.visible=false;continue;}
         u.planeNormal.value.normalize();u.halfLength.value=d.axisInfinite?0:(d.axisLength??70)/2;

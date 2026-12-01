@@ -96,7 +96,7 @@ export function mountViewCube(host,onAlign,onNavigate) {
     for(const face of cubeFaces(view)){
       const {polygon,label}=elements.get(face.name);polygon.style.display='';label.style.display='';
       polygon.setAttribute('points',face.points.map(p=>p.join(',')).join(' '));
-      const shade=Math.round(157+face.depth*38);polygon.style.fill=`rgb(${shade} ${shade+5} ${shade+13})`;
+      const shade=Math.round(145+face.depth*70);polygon.style.fill=`rgb(${shade} ${shade+5} ${shade+13})`;
       label.setAttribute('transform',`matrix(${face.labelTransform.join(' ')})`);
     }
     for(const {group} of regions.values()){group.style.display='none';group.setAttribute('aria-hidden','true');group.setAttribute('tabindex','-1');}

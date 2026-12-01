@@ -18,7 +18,7 @@ try {
  assert.equal(await splash.locator('.welcome-emblem svg').innerHTML(),await page.locator('#topbar .brand svg').innerHTML());
  const bounds=await splash.boundingBox();assert.equal(bounds.width,1280);assert.equal(bounds.height,900);
  await splash.locator('.welcome-scene.has-sky').waitFor({timeout:30000});
- assert.ok((await splash.innerText()).includes('v'+APP_VERSION));assert.match(await splash.innerText(),/Beta release/i);
+ assert.ok((await splash.innerText()).includes('v'+APP_VERSION));assert.doesNotMatch(await splash.innerText(),/beta/i);
  await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/welcome-redesign-home.png'});
  await splash.locator('[data-settings]').click();await page.locator('#preferences-dialog').waitFor({state:'visible'});
  await page.locator('#preferences-dialog').getByRole('searchbox',{name:'Search preferences'}).fill('Apply a theme to every editor and viewport.');
@@ -45,7 +45,7 @@ try {
  await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/welcome-desktop.png'});
  await splash.locator('[data-guide]').click();await splash.locator('article h2').first().waitFor();
  assert.equal(await splash.locator('article h2').count(),4);assert.equal(await splash.locator('article table').count(),0);
- const quickStart=await splash.locator('article').innerText();assert.ok(quickStart.split(/\s+/).length<300);assert.match(quickStart,/Save preserved XML/);assert.match(quickStart,/Ctrl\+S saves the workspace layout, not the ship XML/);
+ const quickStart=await splash.locator('article').innerText();assert.ok(quickStart.split(/\s+/).length<300);assert.match(quickStart,/Export Avorion XML/);assert.match(quickStart,/Ctrl\+S saves a Model Project for later editing, not a ship XML for the game/);
  assert.equal(await splash.locator('article a').getAttribute('href'),'./docs/');await page.screenshot({path:'test-results/quick-start-simplified.png'});
  await splash.locator('article h2').first().click();assert.ok(await splash.locator('[data-welcome-guide]').isVisible());
  await page.mouse.click(4,450);assert.ok(await splash.isVisible());assert.ok(await splash.locator('[data-welcome-guide]').isHidden());
