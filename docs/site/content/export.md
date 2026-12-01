@@ -2,7 +2,7 @@
 
 Export turns the working model or viewport into a game file, picture, animation or mesh. Choose the output for the next tool or audience, rather than treating every export as a project backup.
 
-![Actual solid-background, transparent PNG and blueprint outputs of the same tutorial ship.](../assets/export-comparison.png)
+![Actual solid-background, transparent PNG and blueprint outputs of Tachi.](../assets/export-comparison.png)
 
 ## Choose the output
 

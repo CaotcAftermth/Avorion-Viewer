@@ -35,7 +35,7 @@ export function imageView(snapshot,o){
   if(o.type==='blueprint'){
     const settings=o.blueprintView??blueprintSettings(o).single;
     Object.assign(view,blueprintCamera(o.camera,{...settings,rotation:o.blueprintRotation??settings.rotation},snapshot.view));
-    Object.assign(d,{blueprint:true,shading:'SOLID',xray:false,ambientOnly:false,shadows:false,dof:false,objectOutline:true,outlineColor:'#b8e0ff',wireOverlay:false,wireThreshold:.85});
+    Object.assign(d,{blueprint:o.blueprintStyle!=='shaded',blueprintAttachmentOutline:o.blueprintStyle!=='shaded',shading:'SOLID',xray:false,ambientOnly:false,shadows:false,dof:false,objectOutline:true,outlineColor:'#b8e0ff',wireOverlay:false,wireThreshold:.85});
     Object.assign(p,{shaderDebug:0,shaderBloom:0,shaderAO:0,shaderSpill:0,shaderExposure:0});
     view.grid=false;
   }

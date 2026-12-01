@@ -12,9 +12,11 @@ function addHighlight(container,annotation){
 let removeModalHighlight;
 function sizeModalImage(){
  if(!viewer.open||!image.naturalWidth||!image.naturalHeight)return;
- const scroll=viewer.querySelector('.image-viewer-scroll'),density=Math.max(1,devicePixelRatio||1),limit=(image.classList.contains('manual-bar-image')?1226:800)/density;
- const expanded=viewer.classList.contains('full-size');
- const scale=Math.min(1/density,limit/image.naturalWidth,(800/density)/image.naturalHeight,Math.max(1,Math.min(innerWidth*.96,1500)-32)/image.naturalWidth,expanded?Infinity:innerHeight*.68/image.naturalHeight);
+ // Article thumbnails have a reading-size cap. The viewer uses the available
+ // window instead, and also enlarges small control captures for inspection.
+ const expanded=viewer.classList.contains('full-size'),width=Math.max(1,Math.min(innerWidth*.96,1500)-32);
+ const fitted=Math.min(4,width/image.naturalWidth,innerHeight*.68/image.naturalHeight);
+ const scale=expanded?Math.max(1,fitted):fitted;
  stage.style.width=image.naturalWidth*scale+'px';stage.style.height=image.naturalHeight*scale+'px';viewer.style.width=Math.min(innerWidth*.96,Math.max(360,image.naturalWidth*scale+32))+'px';
 }
 viewer.querySelector('[data-close]').onclick=()=>viewer.close();viewer.addEventListener('click',event=>{if(event.target===viewer)viewer.close();});
@@ -23,7 +25,7 @@ fit.onclick=()=>{const full=viewer.classList.toggle('full-size');fit.textContent
 viewer.addEventListener('close',()=>{image.removeAttribute('src');removeModalHighlight?.();removeModalHighlight=null;trigger?.focus();});
 let annotations={};const base=new URL('./',document.currentScript.src);
 const ready=fetch(new URL('image-annotations.json',base)).then(r=>r.ok?r.json():{}).then(value=>annotations=value).catch(()=>{});
-document.querySelectorAll('article figure img, article .inline-control-image img').forEach(thumbnail=>{
+document.querySelectorAll('article img').forEach(thumbnail=>{
  let link=thumbnail.closest('a');if(!link){link=document.createElement('a');link.href=thumbnail.currentSrc||thumbnail.src;thumbnail.replaceWith(link);link.append(thumbnail);}link.classList.add('image-open');link.title='Open image';
  const figure=thumbnail.closest('figure')||thumbnail.closest('td')||thumbnail.parentElement,focusKey=[...figure.classList,...thumbnail.classList].find(c=>c.startsWith('focus-'))?.slice(6);
  ready.then(()=>{if(!focusKey||!annotations[focusKey])return;const holder=document.createElement('span');holder.className='annotated-image';link.replaceWith(holder);holder.append(link);addHighlight(holder,annotations[focusKey]);});

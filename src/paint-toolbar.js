@@ -66,7 +66,7 @@ export function mountPaintToolbar(body,area,scene,actions){
   const undo=button(host,'Undo','undo',()=>actions.undo(false)),redo=button(host,'Redo','redo',()=>actions.undo(true));
   track(undo,()=>setDisabled(undo,!paintAvailability(scene).undo||!!scene.paintStroke||scene.paintBusy,'Undo','Undo'));
   track(redo,()=>setDisabled(redo,!paintAvailability(scene).redo||!!scene.paintStroke||scene.paintBusy,'Redo','Redo'));
-  const palettesButton=popupButton('Paint palettes','color',p=>{
+  const palettesButton=popupButton('Paint palettes','paintPalette',p=>{
    const saved=select(p,'Active palette',()=>[['','Choose saved palette'],...readPalettes(localStorage,palette).map(v=>[v.name,v.name])],()=>activePalette(localStorage,palette)?.name||'',v=>activatePalette(localStorage,palette,v),'Active palette');
    track(saved.row,()=>saved.input.options[0].disabled=true);
    const recent=panel(p,'Recent Colors'),strip=el('div');strip.className='paint-recent';strip.setAttribute('aria-label','Recent paint colors');recent.append(strip);let previous='';

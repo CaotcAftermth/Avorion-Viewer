@@ -2,7 +2,7 @@
 
 The 3D Viewport displays the shared model. It provides navigation, selection, paint, attachment tools and display controls. Several viewports can show different views of the same ship.
 
-![The painting viewport with the Tutorial Courier and its tool and color controls.](../assets/paint-workspace.png)
+![The painting viewport with the Tachi and its tool and color controls.](../assets/paint-workspace.png)
 
 ## Header
 

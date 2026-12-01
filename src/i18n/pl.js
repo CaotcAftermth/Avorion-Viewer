@@ -1,6 +1,13 @@
 // Polski interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Developer Mode": "Tryb programisty",
+  "Show developer tools in the Help menu.": "Pokaż narzędzia programistyczne w menu Pomoc.",
+  "Automatic (Canonical)": "Automatycznie (Canonical)",
+  "Canonical": "Canonical",
+  "Legacy (Deprecated)": "Legacy (przestarzały)",
+  "Canonical is the default for eligible models. Legacy is retained for compatibility and recovery, including posed turrets. The viewport shows the renderer actually used.": "Canonical jest domyślny dla zgodnych modeli. Legacy pozostaje do zgodności i odzyskiwania, także dla ustawionych wieżyczek. Widok pokazuje używany renderer.",
+
   "Native (512 px preview)": "Rozdzielczość oryginalna (podgląd 512 px)",
   "Native displays a 512 px preview then upgrades visible maps to their original dimensions. Fixed resolutions resample maps.": "Najpierw wyświetla podgląd do 512 px, a następnie widoczne tekstury w oryginalnych wymiarach. Stałe rozdzielczości skalują tekstury.",
   "Hull Renderer": "Renderer kadłuba",

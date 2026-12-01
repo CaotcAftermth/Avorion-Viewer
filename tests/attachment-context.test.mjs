@@ -20,6 +20,11 @@ test('model replacement clears stale attachment context',()=>{
  const s=scene();s.selectedTurretId='t';syncAttachmentContext(s);s.model={turretMounts:[]};s.selectedTurretId=null;assert.equal(syncAttachmentContext(s),null);
 });
 
+test('an old saved inspector pin no longer prevents selection following',()=>{
+ const node={id:'old',editor:'properties',propertyTab:'turrets',attachmentPin:{type:'turret',id:'gone'}};
+ assert.equal(routeAttachmentInspector([node],{type:'component'}),node);assert.equal(node.propertyTab,'components');
+});
+
 test('Select returns the designated inspector to Object Properties while preserving pins',()=>{
  const nodes=[{id:'pinned',editor:'properties',propertyTab:'turrets',attachmentPin:{id:'t'}},{id:'active',editor:'properties',propertyTab:'components'}];
  routeAttachmentInspector(nodes,{type:'object'},'active');

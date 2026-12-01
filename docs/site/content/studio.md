@@ -1,5 +1,7 @@
 # Preview a turret in action
 
+The example turret is **Mining Laser Turret (Small)**. [Download the XML](../examples/mining-laser-turret-small.xml), or visit its [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=2849905413). Import it into Asset Library > Turrets, then double-click its tile.
+
 ## Open a turret
 
 Double-click a turret tile in **Asset Library > Turrets**. The Turret Asset modal has its own viewport, Outliner, Properties, and **Simulation Editor** below the viewport. Editing here leaves the main ship scene independent.

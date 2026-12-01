@@ -1,0 +1,82 @@
+[
+  {
+    "file": "turret-preview-current.png",
+    "section": "studio",
+    "status": "captured 2026-12-01",
+    "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "turret-camera-settings-current.png",
+    "section": "timelines",
+    "status": "captured 2026-12-01",
+    "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "turret-animation-current.png",
+    "section": "turret-export",
+    "status": "captured 2026-12-01",
+    "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "ui-welcome.png",
+    "section": "splash-screen",
+    "status": "captured 2026-12-01",
+    "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "asset-folders-current.png",
+    "section": "assets",
+    "status": "captured 2026-12-01",
+    "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
+    "density": 1.5
+  },
+  {
+    "file": "workspace.png",
+    "section": "window-system",
+    "status": "captured 2026-12-01",
+    "fixture": "../examples/tachi.xml",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "density": 1
+  },
+  {
+    "file": "editor-outliner.png",
+    "section": "editor-outliner",
+    "status": "captured 2026-12-01",
+    "fixture": "../examples/tachi.xml",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "density": 1
+  },
+  {
+    "file": "editor-properties.png",
+    "section": "editor-properties",
+    "status": "captured 2026-12-01",
+    "fixture": "../examples/tachi.xml",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "density": 1
+  },
+  {
+    "file": "paint-workspace.png",
+    "section": "painting",
+    "status": "captured 2026-12-01",
+    "fixture": "../examples/tachi.xml",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "density": 1
+  },
+  {
+    "file": "editor-color.png",
+    "section": "colors",
+    "status": "captured 2026-12-01",
+    "fixture": "../examples/tachi.xml",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "density": 1
+  }
+]

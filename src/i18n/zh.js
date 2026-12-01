@@ -1,6 +1,13 @@
 // 中文（简体） interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Developer Mode": "开发者模式",
+  "Show developer tools in the Help menu.": "在帮助菜单中显示开发者工具。",
+  "Automatic (Canonical)": "自动（Canonical）",
+  "Canonical": "Canonical",
+  "Legacy (Deprecated)": "Legacy（已弃用）",
+  "Canonical is the default for eligible models. Legacy is retained for compatibility and recovery, including posed turrets. The viewport shows the renderer actually used.": "兼容模型默认使用 Canonical。Legacy 保留用于兼容和恢复，包括已调整姿态的炮塔。视口显示实际使用的渲染器。",
+
   "Native (512 px preview)": "原始分辨率（512 px预览）",
   "Native displays a 512 px preview then upgrades visible maps to their original dimensions. Fixed resolutions resample maps.": "先显示最大512 px的预览，再将可见纹理更新为原始尺寸。固定分辨率会缩放纹理。",
   "Hull Renderer": "船体渲染器",

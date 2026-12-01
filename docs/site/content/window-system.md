@@ -2,7 +2,7 @@
 
 Avorion Viewer uses a Blender-inspired system of tiled editors. These are areas of the web application, not separate operating-system windows. A workspace holds a layout of areas; an area displays one editor.
 
-![The Tutorial Courier in a multi-editor workspace.](../assets/workspace.png)
+![The Tachi in a multi-editor workspace.](../assets/workspace.png)
 
 ## Shared model, independent views
 

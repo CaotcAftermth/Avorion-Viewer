@@ -19,6 +19,8 @@ test('mounted turrets switch to blueprint edges and restore normal colors withou
  assert.equal(mesh.geometry,geometry);assert.equal(mesh.material.vertexColors,false);
  const edges=group.children[0].children.filter(o=>o.userData.blueprintEdges);
  assert.ok(edges.length);assert.ok(edges.every(o=>o.visible&&o.geometry.attributes.position.count>0));
+ syncTurrets(world,scene,{display:{blueprint:true,blueprintAttachmentOutline:true}},()=>{},{params:{}});
+ assert.ok(edges.every(o=>!o.visible));assert.ok(group.children[0].children.some(o=>o.userData.blueprintSilhouette&&o.visible));
  syncTurrets(world,scene,normal,()=>{});assert.equal(mesh.material.vertexColors,true);
  assert.ok(edges.every(o=>!o.visible));assert.equal(mesh.material.polygonOffset,false);
 });

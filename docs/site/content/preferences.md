@@ -118,3 +118,7 @@ The Preferences footer provides:
 Factory preferences replace the saved settings only when you save them or enable auto-save. Closing a temporary factory preview does not by itself make it your permanent preference set.
 
 **Remember Workspace Layout** is a separate setting. Disabling it pauses layout saving and opens a default layout on a later load. The previous saved layout is retained. Preference saving and workspace saving are separate operations.
+
+## Developer tools and thin geometry
+
+**Interface > Display > Developer Mode** shows or hides the Developer section in Help. It is off by default. Search for **zero thickness**, **0 thickness**, or **thin blocks** to find **System > Viewport Rendering > Thin Block Threshold**. Canonical is the default hull renderer; Legacy is deprecated and retained for compatibility/recovery.

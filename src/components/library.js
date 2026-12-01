@@ -1,3 +1,5 @@
+import {foldersIn,parentFolder,readAssetFolders,saveAssetFolders} from '../asset-folders.js';
+import {assetLibraryContextMenu,duplicateAssetNotice} from '../asset-library-actions.js';
 import {assetImportTile,groupAssetCards} from '../asset-import.js';
 import {diagnosticDownload} from '../performance-diagnostics.js';
 import {revisedAsset} from '../attachments/lifecycle.js';
@@ -41,8 +43,12 @@ export function filteredComponents(){
 }
 
 // Same cards as the turret library: gray tile with a preview, editable name, hover ×, and a + tile to import.
-export function mountComponentLibrary(host,changed,{externalSearch=false}={}){
+export function mountComponentLibrary(host,changed,{externalSearch=false,reveal=()=>{}}={}){
  host.classList.add('turret-library','component-library');let error='',busy=false,disposed=false,folderPath='';
+ const fail=e=>{error=e.message;draw();},navigate=path=>{folderPath=path;draw();};
+ const save=async updates=>{const byId=new Map(updates.map(a=>[a.id,a]));await saveComponents(componentLibrary.assets.map(a=>byId.get(a.id)||a));changed();};
+ const move=async(id,folder)=>{try{const asset=componentLibrary.assets.find(a=>a.id===id);if(!asset||asset.folder===folder)return;saveAssetFolders('components',foldersIn(componentLibrary.assets,readAssetFolders('components')));await save([{...asset,folder}]);}catch(e){fail(e);}};
+ const revealAsset=asset=>{if(disposed)return;folderPath=asset.folder||'';componentLibrary.query='';componentLibrary.selectedId=asset.id;reveal();draw();emit(true);changed();const tile=[...host.querySelectorAll('[data-asset-id]')].find(t=>t.dataset.assetId===asset.id);tile?.scrollIntoView({block:'nearest'});tile?.focus();};
  const draw=(selectionOnly=false)=>{
   if(disposed)return;
   if(selectionOnly){for(const tile of host.querySelectorAll('[data-asset-id]'))tile.setAttribute('aria-pressed',String(tile.dataset.assetId===componentLibrary.selectedId));return;}
@@ -62,7 +68,7 @@ export function mountComponentLibrary(host,changed,{externalSearch=false}={}){
    try{thumbnail(preview,asset);}catch{}
    const dragCanvas=document.createElement('canvas');dragCanvas.width=120;dragCanvas.height=80;dragCanvas.getContext('2d').drawImage(preview,0,0,120,80);
    const dragImage=new Image();dragImage.src=dragCanvas.toDataURL('image/png');
-   tile.ondragstart=e=>{if(!asset.attachment){e.preventDefault();return;}componentLibrary.dragged=asset;e.dataTransfer.setData('application/x-avorion-component',asset.id);e.dataTransfer.effectAllowed='copy';if(dragImage.complete&&dragImage.naturalWidth)e.dataTransfer.setDragImage(dragImage,dragImage.naturalWidth/2,dragImage.naturalHeight/2);window.dispatchEvent(new Event('component-drag-start'));};
+   tile.ondragstart=e=>{if(!asset.attachment){e.preventDefault();return;}componentLibrary.dragged=asset;e.dataTransfer.setData('application/x-avorion-component',asset.id);e.dataTransfer.effectAllowed='copyMove';if(dragImage.complete&&dragImage.naturalWidth)e.dataTransfer.setDragImage(dragImage,dragImage.naturalWidth/2,dragImage.naturalHeight/2);window.dispatchEvent(new Event('component-drag-start'));};
    tile.ondragend=()=>{componentLibrary.dragged=null;window.dispatchEvent(new Event('component-drag-end'));};
    tile.onclick=()=>{selectComponent(asset.id);changed();};
    tile.ondblclick=()=>openComponentWorkspace(asset,async draft=>{await updateComponentAsset(draft);changed();});
@@ -84,20 +90,24 @@ export function mountComponentLibrary(host,changed,{externalSearch=false}={}){
    name.ondblclick=rename;name.onkeydown=e=>{if(e.key==='F2'||e.key==='Enter'){e.preventDefault();rename();}};
    name.onpointerup=e=>{if(e.pointerType==='touch'){const now=performance.now();if(lastTap&&now-lastTap<400)rename();lastTap=now;}};
    const remove=document.createElement('button');remove.type='button';remove.className='turret-asset-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove '+asset.name+' from library');remove.title='Remove from library; mounted copies remain on ships';
-   remove.onclick=async()=>{remove.disabled=true;try{await removeComponentAsset(asset);changed();}catch(e){error=e.message;draw();}};
+   remove.onclick=async()=>{remove.disabled=true;try{saveAssetFolders('components',foldersIn(componentLibrary.assets,readAssetFolders('components')));await removeComponentAsset(asset);changed();}catch(e){error=e.message;draw();}};
+   card.assetActions={open:tile.ondblclick,rename,remove:remove.onclick,up:()=>move(asset.id,parentFolder(asset.folder||''))};
    card.dataset.folder=asset.folder||'';card.append(tile,name,remove);grid.append(card);
   }
   if(!shown.length&&componentLibrary.assets.length){const none=document.createElement('p');none.className='panel-note';none.textContent='No components match.';grid.before(none);}
   const add=document.createElement('button');add.type='button';add.className='turret-asset-tile turret-import';add.textContent='+';add.title='Import component XML';add.setAttribute('aria-label','Import component XML');add.disabled=busy;grid.append(add);
-  groupAssetCards(grid,{path:folderPath,navigate:path=>{folderPath=path;draw();},assets:componentLibrary.assets});
-  assetImportTile(add,host,async items=>{
-   if(busy)return;busy=true;error='';draw();let imported=0,skipped=0,newAsset;const failures=[];
-   try{for(const {file,folder} of items){try{const asset=importComponent(await file.text(),file.name.replace(/\.xml$/i,''));asset.folder=folder;const saved=await addComponentAsset(asset);componentLibrary.selectedId=saved.id;if(saved.id===asset.id){imported++;newAsset=saved;}else skipped++;}catch(e){failures.push(file.name+': '+e.message);}}changed();}
-   finally{busy=false;error=`Imported ${imported}, skipped ${skipped}, failed ${failures.length}.`+(failures.length?' '+failures.join('; '):'');draw();}
+  groupAssetCards(grid,{path:folderPath,navigate,assets:componentLibrary.assets,move,folders:readAssetFolders('components'),dragType:'application/x-avorion-component'});
+  const imports=assetImportTile(add,host,async items=>{
+   if(busy)return;busy=true;error='';draw();let imported=0,skipped=0,newAsset;const failures=[],duplicates=[];
+   try{for(const {file,folder} of items){try{const asset=importComponent(await file.text(),file.name.replace(/\.xml$/i,''));asset.folder=folder;const saved=await addComponentAsset(asset);componentLibrary.selectedId=saved.id;if(saved.id===asset.id){imported++;newAsset=saved;}else{skipped++;if(!duplicates.some(a=>a.id===saved.id))duplicates.push(saved);}}catch(e){failures.push(file.name+': '+e.message);}}changed();}
+   finally{busy=false;error=`Imported ${imported}, already in library ${skipped}, failed ${failures.length}.`+(failures.length?' '+failures.join('; '):'');draw();}
+   if(duplicates.length&&!disposed)duplicateAssetNotice(duplicates,'components',revealAsset);
    if(items.length===1&&!items[0].folder&&newAsset)openComponentWorkspace(newAsset,async next=>{await updateComponentAsset(next);changed();});
-  },{path:folderPath,assets:componentLibrary.assets,move:async asset=>{await updateComponentAsset(asset);changed();}});
+  },{path:folderPath,assets:componentLibrary.assets,move:async asset=>move(asset.id,asset.folder)});
+  assetLibraryContextMenu(host,{kind:'components',path:folderPath,assets:componentLibrary.assets,imports,navigate,save,fail});
   const status=document.createElement('p');status.className='panel-note';status.setAttribute('role','status');status.textContent=error||componentLibrary.error||(busy?'Importing component…':'Component assets · Saved in this browser');host.append(status);host.scrollTop=scrollTop;host.scrollLeft=scrollLeft;
  };
+ const foldersChanged=e=>{if(e.detail==='components')draw();};document.addEventListener('asset-folders-changed',foldersChanged);
  listeners.add(draw);draw();loadComponentLibrary().catch(e=>{error=e.message;draw();});
- return {search(query){componentLibrary.query=query;draw();},dispose(){disposed=true;listeners.delete(draw);}};
+ return {search(query){componentLibrary.query=query;draw();},dispose(){disposed=true;listeners.delete(draw);host.oncontextmenu=null;document.removeEventListener('asset-folders-changed',foldersChanged);}};
 }

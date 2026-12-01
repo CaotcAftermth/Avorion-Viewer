@@ -2,6 +2,7 @@ import {diagnosticClock,diagnosticPhase,diagnosticAllocation} from '../performan
 import {fitGifSize,gifLimits,gifDimensionMax} from './gif-limits.js';
 import {exportTurntable,validateTurntable} from './turntable.js';
 import {imageDefaults,captureImage,validateImageOptions,imageFilename} from './image-options.js';
+import {beginImageRender,endImageRender} from '../game-renderer.js';
 import {exportImage} from './image-pipeline.js';
 import {captureViewportOverlays} from './image-overlays.js';
 import {FACTORY_PREFERENCES} from '../preferences.js';
@@ -17,7 +18,7 @@ export function mountImageExport(host,scene,sourceView,context={}){
   const validate=(o,limits,blocks)=>o.type==='turntable'?validateTurntable(o,blocks):validateImageOptions(o,limits,blocks);
   const fields={},el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
   // Remember the last settings for each export type, and offer one-click goals.
-  const STORE=context.entityName?'avorion-viewer.turret-image-export-settings.v1':'avorion-viewer.image-export-settings.v1',EXTRA_KEYS=['duration','fps','direction','elevation','blueprintSettings','blueprintLayout'];
+  const STORE=context.entityName?'avorion-viewer.turret-image-export-settings.v1':'avorion-viewer.image-export-settings.v1',EXTRA_KEYS=['duration','fps','direction','elevation','blueprintSettings','blueprintLayout','blueprintStyle'];
   const GOALS={
     screenshot:{label:'Screenshot',hint:'PNG of the current viewport at viewport size.',values:{type:'viewport',format:'png',supersampling:1}},
     transparent:{label:'Transparent render',hint:'PNG with alpha background, ship framed to fit, 2× supersampling.',values:{type:'transparent',format:'png',background:'transparent',framing:'fit',supersampling:2}},
@@ -92,16 +93,17 @@ export function mountImageExport(host,scene,sourceView,context={}){
   function customizeBlueprint(){
     if(disposed||blueprintDialog||options.type!=='blueprint'||busy&&!previewing)return;
     clearTimeout(timer);pending=null;if(previewing)controller?.abort();
-    let blueprintSnapshot;
+    let blueprintSnapshot,previewLease,previewJob;const previewOwner={};
     blueprintDialog=openBlueprintDialog(options,{
       sourceView:view,preferences:context.preferences||FACTORY_PREFERENCES,
-      renderPreview:async(draft,signal,previewSize)=>{
+      renderPreview:(draft,signal,previewSize)=>previewJob=(async()=>{
+        await (previewLease??=beginImageRender(previewOwner,signal));
         const factor=Math.min(previewSize?Infinity:1,(previewSize?.width||900)/draft.width,(previewSize?.height||650)/draft.height);
         blueprintSnapshot??=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size);
-        return exportImage(blueprintSnapshot,{...draft,...context.imageOptions,width:Math.max(1,Math.round(draft.width*factor)),height:Math.max(1,Math.round(draft.height*factor)),supersampling:1,format:'png'},{signal,encode:false});
-      },
+        return exportImage(blueprintSnapshot,{...draft,...context.imageOptions,width:Math.max(1,Math.round(draft.width*factor)),height:Math.max(1,Math.round(draft.height*factor)),supersampling:1,format:'png'},{signal,encode:false,renderOwner:previewOwner});
+      })(),
       onApply:draft=>{options=draft;invalidate();sync();},
-      onClose:()=>{blueprintDialog=null;if(!disposed)schedulePreview();}
+      onClose:()=>{Promise.resolve(previewJob).catch(()=>{}).finally(()=>endImageRender(previewOwner));blueprintDialog=null;if(!disposed)schedulePreview();}
     });
   }
   field('format','Image format','select',[['png','PNG'],['webp','WebP'],['jpeg','JPEG'],['gif','GIF (turntable)']]);

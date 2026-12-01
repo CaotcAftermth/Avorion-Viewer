@@ -21,11 +21,11 @@ article figure img:not(.manual-small-image){width:auto;height:auto;max-width:100
 
 .inline-control-image{display:inline-block;vertical-align:middle;margin:4px 8px 4px 0;cursor:zoom-in}.inline-control-image img{display:block;max-width:100%;border:1px solid #7d8c98;border-radius:3px}.section-control-image{display:inline-block;vertical-align:top;margin:.7rem 1rem .8rem 0;max-width:100%}.section-control-image figcaption{font-size:.8rem}.section-control-image:has(img[width]){width:fit-content}td .inline-control-image{display:block}
 
-/* Global rendered-image limit, including expanded modal images. */
-article img{max-width:min(100%,800px)!important;max-height:800px!important;object-fit:contain}.manual-image-viewer .image-viewer-stage img,.manual-image-viewer.full-size .image-viewer-stage img{max-width:min(100%,800px)!important;max-height:800px!important;object-fit:contain}.manual-image-viewer.full-size .image-viewer-stage{max-width:100%}
+/* Article thumbnails stay compact; modal images use the available window. */
+article img{max-width:min(100%,800px)!important;max-height:800px!important;object-fit:contain}
 
 /* Screen-pixel limit: compensate for browser zoom and OS display density. */
-article img,.manual-image-viewer .image-viewer-stage img,.manual-image-viewer.full-size .image-viewer-stage img{max-width:min(100%,var(--manual-image-limit,800px))!important;max-height:var(--manual-image-limit,800px)!important}
+article img{max-width:min(100%,var(--manual-image-limit,800px))!important;max-height:var(--manual-image-limit,800px)!important}
 
 /* Annotation geometry follows the rendered image, never intrinsic SVG/container width. */
 figure>.annotated-image{width:100%;max-width:100%;position:relative}.annotated-image>.image-open{display:block;width:fit-content;max-width:100%;margin:auto}.manual-image-viewer .image-viewer-stage{max-width:none;flex:none;box-sizing:content-box}.manual-image-viewer .image-viewer-stage img,.manual-image-viewer.full-size .image-viewer-stage img{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:fill}

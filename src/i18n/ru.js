@@ -1,6 +1,13 @@
 // Русский interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Developer Mode": "Режим разработчика",
+  "Show developer tools in the Help menu.": "Показывать инструменты разработчика в меню справки.",
+  "Automatic (Canonical)": "Автоматически (Canonical)",
+  "Canonical": "Canonical",
+  "Legacy (Deprecated)": "Legacy (устаревший)",
+  "Canonical is the default for eligible models. Legacy is retained for compatibility and recovery, including posed turrets. The viewport shows the renderer actually used.": "Canonical используется по умолчанию для совместимых моделей. Legacy сохранён для совместимости и восстановления, включая повёрнутые турели. Во вьюпорте указан используемый рендерер.",
+
   "Native (512 px preview)": "Исходное разрешение (предпросмотр 512 px)",
   "Native displays a 512 px preview then upgrades visible maps to their original dimensions. Fixed resolutions resample maps.": "Сначала отображается предпросмотр до 512 px, затем видимые текстуры загружаются в исходном размере. Фиксированное разрешение изменяет размер текстур.",
   "Hull Renderer": "Рендерер корпуса",

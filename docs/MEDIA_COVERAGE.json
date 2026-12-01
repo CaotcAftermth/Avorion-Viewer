@@ -333,7 +333,7 @@
     },
     {
       "id": "editor-properties-scene-properties-model-summary-42",
-      "label": "Scene properties · Model Summary",
+      "label": "Scene properties \u00b7 Model Summary",
       "section": "editor-properties",
       "kind": "panel",
       "file": "controls/editor-properties-scene-properties-model-summary-42.png",
@@ -341,7 +341,7 @@
     },
     {
       "id": "editor-properties-scene-properties-capture-43",
-      "label": "Scene properties · Capture",
+      "label": "Scene properties \u00b7 Capture",
       "section": "editor-properties",
       "kind": "panel",
       "file": "controls/editor-properties-scene-properties-capture-43.png",
@@ -373,7 +373,7 @@
     },
     {
       "id": "turrets-turrets-socket-display-47",
-      "label": "Turrets · Socket Display",
+      "label": "Turrets \u00b7 Socket Display",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-socket-display-47.png",
@@ -381,7 +381,7 @@
     },
     {
       "id": "turrets-turrets-mounting-48",
-      "label": "Turrets · Mounting",
+      "label": "Turrets \u00b7 Mounting",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-mounting-48.png",
@@ -389,7 +389,7 @@
     },
     {
       "id": "turrets-turrets-socket-details-49",
-      "label": "Turrets · Socket Details",
+      "label": "Turrets \u00b7 Socket Details",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-socket-details-49.png",
@@ -405,7 +405,7 @@
     },
     {
       "id": "turrets-components-create-sockets-51",
-      "label": "Components · Create Sockets",
+      "label": "Components \u00b7 Create Sockets",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-create-sockets-51.png",
@@ -413,7 +413,7 @@
     },
     {
       "id": "turrets-components-component-socket-52",
-      "label": "Components · Component Socket",
+      "label": "Components \u00b7 Component Socket",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-component-socket-52.png",
@@ -421,7 +421,7 @@
     },
     {
       "id": "turrets-components-ship-component-files-53",
-      "label": "Components · Ship Component Files",
+      "label": "Components \u00b7 Ship Component Files",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-ship-component-files-53.png",
@@ -437,7 +437,7 @@
     },
     {
       "id": "coverage-weapon-coverage-visualization-55",
-      "label": "Weapon Coverage · Visualization",
+      "label": "Weapon Coverage \u00b7 Visualization",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-visualization-55.png",
@@ -445,7 +445,7 @@
     },
     {
       "id": "coverage-weapon-coverage-turret-scope-56",
-      "label": "Weapon Coverage · Turret Scope",
+      "label": "Weapon Coverage \u00b7 Turret Scope",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-turret-scope-56.png",
@@ -453,7 +453,7 @@
     },
     {
       "id": "coverage-weapon-coverage-analysis-57",
-      "label": "Weapon Coverage · Analysis",
+      "label": "Weapon Coverage \u00b7 Analysis",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-analysis-57.png",
@@ -461,7 +461,7 @@
     },
     {
       "id": "coverage-weapon-coverage-slice-settings-58",
-      "label": "Weapon Coverage · Slice Settings",
+      "label": "Weapon Coverage \u00b7 Slice Settings",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-slice-settings-58.png",
@@ -469,7 +469,7 @@
     },
     {
       "id": "coverage-weapon-coverage-appearance-colors-59",
-      "label": "Weapon Coverage · Appearance & Colors",
+      "label": "Weapon Coverage \u00b7 Appearance & Colors",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-appearance-colors-59.png",
@@ -477,7 +477,7 @@
     },
     {
       "id": "coverage-weapon-coverage-inspection-statistics-60",
-      "label": "Weapon Coverage · Inspection & Statistics",
+      "label": "Weapon Coverage \u00b7 Inspection & Statistics",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-inspection-statistics-60.png",
@@ -485,7 +485,7 @@
     },
     {
       "id": "coverage-weapon-coverage-comparison-export-61",
-      "label": "Weapon Coverage · Comparison & Export",
+      "label": "Weapon Coverage \u00b7 Comparison & Export",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-comparison-export-61.png",
@@ -493,7 +493,7 @@
     },
     {
       "id": "coverage-weapon-coverage-advanced-analysis-62",
-      "label": "Weapon Coverage · Advanced Analysis",
+      "label": "Weapon Coverage \u00b7 Advanced Analysis",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-advanced-analysis-62.png",
@@ -509,7 +509,7 @@
     },
     {
       "id": "workspaces-workspace-settings-window-system-64",
-      "label": "Workspace settings · Window system",
+      "label": "Workspace settings \u00b7 Window system",
       "section": "workspaces",
       "kind": "panel",
       "file": "controls/workspaces-workspace-settings-window-system-64.png",
@@ -570,44 +570,111 @@
     {
       "file": "turret-preview-current.png",
       "section": "studio",
-      "status": "recaptured 2026-11-30",
-      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "status": "captured 2026-12-01",
+      "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
       "density": 1.5
     },
     {
       "file": "turret-camera-settings-current.png",
       "section": "timelines",
-      "status": "recaptured 2026-11-30",
-      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "status": "captured 2026-12-01",
+      "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
       "density": 1.5
     },
     {
       "file": "turret-animation-current.png",
       "section": "turret-export",
-      "status": "recaptured 2026-11-30",
-      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "status": "captured 2026-12-01",
+      "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
       "density": 1.5
     },
     {
       "file": "ui-welcome.png",
       "section": "splash-screen",
-      "status": "recaptured 2026-11-30",
-      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "status": "captured 2026-12-01",
+      "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
       "density": 1.5
     },
     {
       "file": "asset-folders-current.png",
       "section": "assets",
-      "status": "recaptured 2026-11-30",
-      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
+      "status": "captured 2026-12-01",
+      "method": "Headless Edge actual UI; Playwright; author-provided Mining Laser turret; no game textures",
       "density": 1.5
+    },
+    {
+      "file": "workspace.png",
+      "section": "window-system",
+      "status": "captured 2026-12-01",
+      "fixture": "../examples/tachi.xml",
+      "thinBlockThreshold": 0.005,
+      "showThinBlocks": false,
+      "density": 1
+    },
+    {
+      "file": "editor-outliner.png",
+      "section": "editor-outliner",
+      "status": "captured 2026-12-01",
+      "fixture": "../examples/tachi.xml",
+      "thinBlockThreshold": 0.005,
+      "showThinBlocks": false,
+      "density": 1
+    },
+    {
+      "file": "editor-properties.png",
+      "section": "editor-properties",
+      "status": "captured 2026-12-01",
+      "fixture": "../examples/tachi.xml",
+      "thinBlockThreshold": 0.005,
+      "showThinBlocks": false,
+      "density": 1
+    },
+    {
+      "file": "paint-workspace.png",
+      "section": "painting",
+      "status": "captured 2026-12-01",
+      "fixture": "../examples/tachi.xml",
+      "thinBlockThreshold": 0.005,
+      "showThinBlocks": false,
+      "density": 1
     },
     {
       "file": "editor-color.png",
       "section": "colors",
-      "status": "recaptured 2026-11-30",
-      "method": "Headless Edge actual UI; Playwright; synthetic tutorial assets; no game textures",
-      "density": 1.5
+      "status": "captured 2026-12-01",
+      "fixture": "../examples/tachi.xml",
+      "thinBlockThreshold": 0.005,
+      "showThinBlocks": false,
+      "density": 1
     }
-  ]
+  ],
+  "currentExamples": {
+    "ship": "site/examples/tachi.xml",
+    "turret": "site/examples/mining-laser-turret-small.xml",
+    "shipWorkshop": "https://steamcommunity.com/sharedfiles/filedetails/?id=2561048163",
+    "turretWorkshop": "https://steamcommunity.com/sharedfiles/filedetails/?id=2849905413",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "captureManifest": "site/assets/release-captures-1.1.0.json"
+  },
+  "currentPatchCaptures": {
+    "version": "1.1.6",
+    "date": "2026-12-01",
+    "fixture": "../examples/tachi.xml",
+    "thinBlockThreshold": 0.005,
+    "showThinBlocks": false,
+    "method": "Actual Edge UI; 3x control crops, CSS-scale editor captures",
+    "icons": [
+      "controls/painting-paint-palettes-37.png",
+      "controls/painting-model-palette-39.png",
+      "controls/property-symbols-components-50.png"
+    ],
+    "editors": [
+      "workspace.png",
+      "editor-outliner.png",
+      "editor-properties.png",
+      "viewport-header.png",
+      "paint-workspace.png"
+    ]
+  }
 }

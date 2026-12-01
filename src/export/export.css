@@ -90,3 +90,5 @@
 @media(max-width:680px){.export-goals{grid-template-columns:repeat(2,1fr);}}
 .image-goals{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));margin-bottom:14px;}
 .image-export .export-advanced .export-field{margin:9px 0;}
+
+.blueprint-dialog .restore-default{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;padding:3px;color:inherit;}.blueprint-dialog .restore-default svg{width:16px;height:16px;}.blueprint-dialog .export-field>span{flex:1;}.blueprint-dialog .export-field>.restore-default{margin-left:-5px;}

@@ -698,13 +698,10 @@
       "pixelWidth": 75,
       "pixelHeight": 72,
       "status": "captured",
-      "outlineCropPixels": [
-        37,
-        37,
-        112,
-        109
-      ],
-      "framing": "yellow outline; no outer margin"
+      "framing": "Actual control bounds, no annotation overlay",
+      "capturedVersion": "1.1.6",
+      "capturedDate": "2026-12-01",
+      "fixture": "docs/site/examples/tachi.xml"
     },
     {
       "id": "painting-palette-dodger-blue-38",
@@ -736,13 +733,10 @@
       "pixelWidth": 75,
       "pixelHeight": 72,
       "status": "captured",
-      "outlineCropPixels": [
-        37,
-        37,
-        112,
-        109
-      ],
-      "framing": "yellow outline; no outer margin"
+      "framing": "Actual control bounds, no annotation overlay",
+      "capturedVersion": "1.1.6",
+      "capturedDate": "2026-12-01",
+      "fixture": "docs/site/examples/tachi.xml"
     },
     {
       "id": "property-symbols-object-properties-40",
@@ -784,7 +778,7 @@
     },
     {
       "id": "editor-properties-scene-properties-model-summary-42",
-      "label": "Scene properties · Model Summary",
+      "label": "Scene properties \u00b7 Model Summary",
       "section": "editor-properties",
       "kind": "panel",
       "file": "controls/editor-properties-scene-properties-model-summary-42.png",
@@ -803,7 +797,7 @@
     },
     {
       "id": "editor-properties-scene-properties-capture-43",
-      "label": "Scene properties · Capture",
+      "label": "Scene properties \u00b7 Capture",
       "section": "editor-properties",
       "kind": "panel",
       "file": "controls/editor-properties-scene-properties-capture-43.png",
@@ -879,7 +873,7 @@
     },
     {
       "id": "turrets-turrets-socket-display-47",
-      "label": "Turrets · Socket Display",
+      "label": "Turrets \u00b7 Socket Display",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-socket-display-47.png",
@@ -898,7 +892,7 @@
     },
     {
       "id": "turrets-turrets-mounting-48",
-      "label": "Turrets · Mounting",
+      "label": "Turrets \u00b7 Mounting",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-mounting-48.png",
@@ -917,7 +911,7 @@
     },
     {
       "id": "turrets-turrets-socket-details-49",
-      "label": "Turrets · Socket Details",
+      "label": "Turrets \u00b7 Socket Details",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-turrets-socket-details-49.png",
@@ -945,17 +939,14 @@
       "pixelWidth": 93,
       "pixelHeight": 96,
       "status": "captured",
-      "outlineCropPixels": [
-        37,
-        37,
-        130,
-        133
-      ],
-      "framing": "yellow outline; no outer margin"
+      "framing": "Actual control bounds, no annotation overlay",
+      "capturedVersion": "1.1.6",
+      "capturedDate": "2026-12-01",
+      "fixture": "docs/site/examples/tachi.xml"
     },
     {
       "id": "turrets-components-create-sockets-51",
-      "label": "Components · Create Sockets",
+      "label": "Components \u00b7 Create Sockets",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-create-sockets-51.png",
@@ -974,7 +965,7 @@
     },
     {
       "id": "turrets-components-component-socket-52",
-      "label": "Components · Component Socket",
+      "label": "Components \u00b7 Component Socket",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-component-socket-52.png",
@@ -993,7 +984,7 @@
     },
     {
       "id": "turrets-components-ship-component-files-53",
-      "label": "Components · Ship Component Files",
+      "label": "Components \u00b7 Ship Component Files",
       "section": "turrets",
       "kind": "panel",
       "file": "controls/turrets-components-ship-component-files-53.png",
@@ -1031,7 +1022,7 @@
     },
     {
       "id": "coverage-weapon-coverage-visualization-55",
-      "label": "Weapon Coverage · Visualization",
+      "label": "Weapon Coverage \u00b7 Visualization",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-visualization-55.png",
@@ -1050,7 +1041,7 @@
     },
     {
       "id": "coverage-weapon-coverage-turret-scope-56",
-      "label": "Weapon Coverage · Turret Scope",
+      "label": "Weapon Coverage \u00b7 Turret Scope",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-turret-scope-56.png",
@@ -1069,7 +1060,7 @@
     },
     {
       "id": "coverage-weapon-coverage-analysis-57",
-      "label": "Weapon Coverage · Analysis",
+      "label": "Weapon Coverage \u00b7 Analysis",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-analysis-57.png",
@@ -1088,7 +1079,7 @@
     },
     {
       "id": "coverage-weapon-coverage-slice-settings-58",
-      "label": "Weapon Coverage · Slice Settings",
+      "label": "Weapon Coverage \u00b7 Slice Settings",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-slice-settings-58.png",
@@ -1107,7 +1098,7 @@
     },
     {
       "id": "coverage-weapon-coverage-appearance-colors-59",
-      "label": "Weapon Coverage · Appearance & Colors",
+      "label": "Weapon Coverage \u00b7 Appearance & Colors",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-appearance-colors-59.png",
@@ -1126,7 +1117,7 @@
     },
     {
       "id": "coverage-weapon-coverage-inspection-statistics-60",
-      "label": "Weapon Coverage · Inspection & Statistics",
+      "label": "Weapon Coverage \u00b7 Inspection & Statistics",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-inspection-statistics-60.png",
@@ -1145,7 +1136,7 @@
     },
     {
       "id": "coverage-weapon-coverage-comparison-export-61",
-      "label": "Weapon Coverage · Comparison & Export",
+      "label": "Weapon Coverage \u00b7 Comparison & Export",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-comparison-export-61.png",
@@ -1164,7 +1155,7 @@
     },
     {
       "id": "coverage-weapon-coverage-advanced-analysis-62",
-      "label": "Weapon Coverage · Advanced Analysis",
+      "label": "Weapon Coverage \u00b7 Advanced Analysis",
       "section": "coverage",
       "kind": "panel",
       "file": "controls/coverage-weapon-coverage-advanced-analysis-62.png",
@@ -1202,7 +1193,7 @@
     },
     {
       "id": "workspaces-workspace-settings-window-system-64",
-      "label": "Workspace settings · Window system",
+      "label": "Workspace settings \u00b7 Window system",
       "section": "workspaces",
       "kind": "panel",
       "file": "controls/workspaces-workspace-settings-window-system-64.png",

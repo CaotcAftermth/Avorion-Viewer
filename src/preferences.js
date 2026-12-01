@@ -13,6 +13,7 @@ export const PREFERENCE_SECTIONS = [
       { key: 'language', label: 'Language', type: 'select', options: LANGUAGE_OPTIONS, default: 'auto', description: 'Language of menus, dialogs and preferences. Automatic follows the browser language. Block names, file contents and keyboard key names are not translated.' }
     ] },
     { label: 'Display', fields: [
+      {key:'devMode',label:'Developer Mode',type:'checkbox',default:false,description:'Show developer tools in the Help menu.'},
       { key: 'showStatusBar', label: 'Status Bar', type: 'checkbox', default: true, description: 'Show contextual hints and the layout save status.' },
       { key: 'showTooltips', label: 'Tooltips', type: 'checkbox', default: true, description: 'Show hints when hovering over controls.' },
       { key: 'showCornerHandles', label: 'Always Show Corner Handles', type: 'checkbox', default: false, description: 'Keep area split and join grips visible without hovering.' }
@@ -79,8 +80,8 @@ export const PREFERENCE_SECTIONS = [
   ] },
   { id: 'system', label: 'System', panels: [
     { label: 'Viewport Rendering', fields: [
-      { key: 'rendererMode', label: 'Hull Renderer', type: 'select', default: 'default', options: [['default','Default (Legacy)'],['canonical','Canonical (Experimental)'],['legacy','Force Legacy']], description: 'Canonical rendering reduces hull geometry memory on eligible blocks. The viewport shows the renderer actually used. A legacy URL override takes precedence.' },
-      { key: 'thinBlockThreshold', label: 'Thin Block Threshold', type: 'select', numeric: true, options: [[0.01,'0.01'],[0.005,'0.005']], default: 0.01, description: 'A block is thin if any dimension is below this cutoff in native units.' },
+      { key: 'rendererMode', label: 'Hull Renderer', type: 'select', default: 'canonical', options: [['canonical','Canonical'],['legacy','Legacy (Deprecated)']], description: 'Canonical is the default for eligible models. Legacy is retained for compatibility and recovery, including posed turrets. The viewport shows the renderer actually used.' },
+      { key: 'thinBlockThreshold',searchTerms:['zero thickness','0 thickness','zero-thickness','0-thickness','thin blocks'], label: 'Thin Block Threshold', type: 'select', numeric: true, options: [[0.01,'0.01'],[0.005,'0.005']], default: 0.01, description: 'A block is thin if any dimension is below this cutoff in native units.' },
       { key: 'simplifyThreshold', label: 'Simplified Rendering Threshold', type: 'number', min: 1, max: 1000000, step: 1, default: 50000, suffix: 'blocks', description: 'Above this live block count, disable animated block effects. Block selection and focus remain available. Textures, shader settings, and visibility controls remain available.' },
       { key: 'pixelRatio', label: 'Resolution Limit', type: 'select', numeric: true, options: [[1,'1× · Performance'],[1.5,'1.5× · Balanced'],[2,'2× · Quality']], default: 2, description: 'Maximum canvas pixels per display pixel, limited by your screen. Higher values use more memory.' }
     ] }
@@ -251,7 +252,10 @@ export function parsePreferences(raw) {
     // Older saves used a continuous thruster preview. Preserve those saves and
     // their other settings while converting any positive intensity to Active.
     const value = key === 'shaderThrust' && Number.isFinite(parsed[key]) && parsed[key] >= 0 && parsed[key] <= 1
-      ? (parsed[key] > 0 ? 1 : 0) : parsed[key];
+      ? (parsed[key] > 0 ? 1 : 0)
+      // Automatic now resolves to Canonical. Migrate the old option without
+      // discarding the rest of an existing preferences file.
+      : key === 'rendererMode' && parsed[key] === 'default' ? 'canonical' : parsed[key];
     if (!validPreference(key, value)) throw new Error(`Invalid preference: ${key}`);
     result[key] = value;
   }
@@ -265,7 +269,7 @@ export function matchingPanels(section, query) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return section.panels.filter(panel => {
     // Search matches the English text and the active translation.
-    const source = [section.label, panel.label, ...panel.fields.flatMap(field => [field.label, field.description])];
+    const source = [section.label, panel.label, ...panel.fields.flatMap(field => [field.label, field.description,...(field.searchTerms||[])])];
     const text = [...source, ...source.map(t)].join(' ').toLowerCase();
     return words.every(word => text.includes(word));
   });

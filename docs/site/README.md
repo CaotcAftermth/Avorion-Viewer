@@ -28,7 +28,7 @@ Run node scripts/build-docs.mjs --dev after content changes; npm run build publi
 
 Use a MyST figure directive with descriptive alt text and a concise caption. Plain Markdown images are also converted to captioned figures during staging. Sphinx copies and fingerprints image resources. Native GIFs are supported, but long or motion-heavy examples should use the Areas chapter's explicit Play/Stop pattern with a static poster. Never autoplay instructional motion. Make the result and essential steps understandable from the text alone.
 
-Real examples are under assets/ and the downloadable, original Tutorial Courier is under examples/. Run node scripts/capture-doc-examples.mjs for rendered outputs and UI captures; node scripts/capture-manual-animation.mjs records the divider-resize GIF and poster. The latter uses Pillow from the docs environment.
+Current examples use author-provided Tachi and Mining Laser Turret (Small), with Workshop attribution in the manual. Tachi captures hide thin blocks at a 0.005 threshold. The generated Tutorial Courier remains an isolated test fixture. Run node scripts/capture-release-examples.mjs for rendered ship outputs, node scripts/capture-release-editors.mjs for ship editor and palette/Components icon captures, and node scripts/capture-release-turret.mjs for turret captures; node scripts/capture-manual-animation.mjs records the divider-resize GIF and poster. The latter uses Pillow from the docs environment.
 
 ## Interactive components
 

@@ -26,7 +26,7 @@ export function resolveAttachmentContext(scene,context,libraries={}){
 }
 export function routeAttachmentInspector(nodes,context,preferredId){
  if(!context)return null;
- const eligible=nodes.filter(node=>node.editor==='properties'&&!node.attachmentPin&&!node.propertySearch);
+ const eligible=nodes.filter(node=>node.editor==='properties'&&!node.propertySearch);
  const target=eligible.find(node=>node.id===preferredId)||eligible[0];
  if(target)target.propertyTab=context.type==='object'?'object':context.type==='turret'?'turrets':'components';
  return target;

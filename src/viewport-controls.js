@@ -77,6 +77,7 @@ export function viewportHeader(header,view,changed){
     control(el,d,'overlayContrast','Overlay contrast','select',refresh,{values:[['AUTO','Auto'],['LIGHT','Light background'],['DARK','Dark background']],tip:'Match overlay text, guides and navigation to the background automatically, or choose the background tone manually.'});
     const guides=section(el,'Guides');control(guides,view,'grid','Floor','checkbox',refresh);
     const axes=document.createElement('div');axes.className='viewport-property';axes.innerHTML='<span>Axes</span>';
+    const allAxes=button('All Axes','All',()=>{const enabled=!['X','Y','Z'].every(axis=>d['axis'+axis]);for(const axis of ['X','Y','Z'])d['axis'+axis]=enabled;refresh();},()=>['X','Y','Z'].every(axis=>d['axis'+axis]));axes.append(allAxes);(el.updateControls??=[]).push(()=>allAxes.setAttribute('aria-label','All Axes'));
     for(const axis of ['X','Y','Z'])axes.append(button(axis+' Axis',axis,()=>{d['axis'+axis]=!d['axis'+axis];refresh();},()=>d['axis'+axis]));guides.append(axes);
     control(guides,d,'axisInfinite','Infinite Axes','checkbox',refresh);
     control(guides,d,'axisLength','Axis Length','number',refresh,{min:.001,max:1e12,step:1,enabled:()=>!d.axisInfinite,tip:'Total length centered on origin, in model units. Enable Infinite Axes for unlimited length.'});

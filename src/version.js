@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.11';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -17,4 +17,42 @@ export const FEATURE_AREAS = [
   ['0.10', 'Asset library', 'Asset folders, model browser, favorites and saved sessions'],
   ['0.11', 'Preferences and languages', 'Preferences, keymaps, input styles and 8 interface languages'],
   ['0.12', 'Components and socket editing', 'Component library, sockets, transforms, symmetry, attachment tools and XML baking'],
+];
+
+// Grouped under the actual stable release rather than inventing shipped 0.x versions.
+export const STABLE_RELEASE_HIGHLIGHTS = [
+ 'Model Projects and Workspace Profiles, browser recovery, and source-XML replacement with transfer previews.',
+ 'Canonical geometry, progressive native-resolution textures, and rendering/memory diagnostics.',
+ 'Turret Simulation Editor with simple previews, coaxial behavior, optional phases, camera keys, and timed events.',
+ 'Purposeful preset cameras, shared camera adjustments, camera locking, FreeCam, and cardinal mounting previews.',
+ 'Unified Export Turret: models, images, blueprints, simulation/turntable animation, and resized native turret XML.',
+ 'Directional and spherical coverage, turret-type filtering, adaptive sampling, inspection, and baseline comparisons.',
+ 'Asset subfolders, search, duplicate detection, and clearer protected-folder import/link alternatives.',
+ 'Continuous numeric dragging, improved modal close/recovery behavior, and viewport/header contrast.',
+ 'Emission-only bloom preserving tuned Glow, hologram, vein, propulsion, and material effects.',
+ 'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
+];
+export const RELEASE_NOTES = [
+ {version:'1.1.11',date:'2026-12-01',title:'Blueprint field defaults',changes:['Modified blueprint settings show a restore-default icon beside their value. Restore returns that field to its factory default.']},
+ {version:'1.1.10',date:'2026-12-01',title:'Standalone turret line drawings',changes:['Exports use complete shaders rather than temporary loading shaders, fixing shaded standalone turrets when Line drawing is selected.']},
+ {version:'1.1.9',date:'2026-12-01',title:'Blueprint interaction',changes:['Keep preview geometry alive while customizing blueprints and reduce drag render resolution; restore full preview quality on release.']},
+ {version:'1.1.8',date:'2026-12-01',title:'Blueprint appearance',changes:['Choose Line drawing or Shaded model. Ship line drawings show mounted turret contours without block-edge clutter; standalone turrets retain full line detail.']},
+ {version:'1.1.7',date:'2026-12-01',title:'Properties tab switching',changes:['Switch Properties tabs without recreating the 3D viewport.']},
+ {version:'1.1.6',date:'2026-12-01',title:'Components icon',changes:['Replaced the Properties Components icon with the supplied chip silhouette.']},
+ {version:'1.1.5',date:'2026-12-01',title:'Documentation image enlargement',changes:['Click any manual image to open an enlarged view. Large images use the available window, and small control captures are magnified.']},
+ {version:'1.1.4',date:'2026-12-01',title:'Palette icons',changes:['Replaced Paint palettes and Model Palette icons with the supplied silhouettes and refreshed their documentation.']},
+ {version:'1.1.3',date:'2026-12-01',title:'Selection-following inspector',changes:['Removed Pin attachment inspector. Properties follows the current attachment selection, including saved layouts that previously contained a pin.']},
+ {version:'1.1.2',date:'2026-12-01',title:'Contextual asset organization',changes:['Right-click folders, assets, or empty library space for contextual actions on Turrets and Components. Empty folders are saved; deleting a folder moves its contents up one level.']},
+ {version:'1.1.1',date:'2026-12-01',title:'Duplicate import notice',changes:['Duplicate XML imports show a dialog naming the existing asset and its clickable library location. Selecting the location opens its folder and selects the asset.']},
+ {version:'1.1.0',date:'2026-12-01',title:'Workflow and stability refinements',changes:[
+  'Canonical is now the normal renderer; Legacy remains a deprecated compatibility/recovery option.',
+  'Viewport Overlays can toggle all axes together or each axis separately.',
+  'Developer Mode controls developer tools in the reorganized Help menu.',
+  'Preferences search recognizes zero thickness and 0 thickness.',
+  'Turret assets can be moved into folders by dragging; duplicate imports offer a direct link to the existing asset.',
+  'Removing a turret asset used by the current model requires confirmation.',
+  'Fixed a turret-profile error caused by viewport teardown during model/project changes.',
+  'Added separate patch notes and reverse-chronological About history; clicking outside About closes it.',
+  'Documentation examples use Tachi and the small Mining Laser turret, with Workshop links.'
+ ]}
 ];

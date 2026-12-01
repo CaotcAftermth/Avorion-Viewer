@@ -65,7 +65,7 @@ export function mountAnnotationEditor(stage,{panels,views,selectView,changed}){
       list.replaceChildren();view.annotations.forEach((a,i)=>list.add(new Option(a.text||'(empty)',i)));list.value=local;
       const a=item();style.hidden=!a;add.disabled=!a&&view.annotations.length>=50;
       add.textContent=a?'Delete annotation':'Add annotation';add.setAttribute('aria-label',a?`Delete annotation from ${title}`:`Add annotation to ${title}`);
-      if(a){text.value=a.text;size.value=a.fontSize;color.value=a.color;leader.checked=a.leader;arrow.checked=a.arrow;arrow.disabled=!a.leader;}
+      if(a){text.value=a.text;size.value=a.fontSize;color.value=a.color;leader.checked=a.leader;arrow.checked=a.arrow;arrow.disabled=!a.leader;for(const input of [text,size,color,leader,arrow])input.resetDefaultSync?.();}
     }
     newText.onfocus=()=>select(index,-1);
     newText.oninput=()=>{if(item())select(index,-1);};

@@ -1,6 +1,13 @@
 // Español interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Developer Mode": "Modo de desarrollador",
+  "Show developer tools in the Help menu.": "Mostrar herramientas de desarrollo en el menú Ayuda.",
+  "Automatic (Canonical)": "Automático (Canonical)",
+  "Canonical": "Canonical",
+  "Legacy (Deprecated)": "Legacy (obsoleto)",
+  "Canonical is the default for eligible models. Legacy is retained for compatibility and recovery, including posed turrets. The viewport shows the renderer actually used.": "Canonical es el predeterminado para modelos compatibles. Legacy se conserva para compatibilidad y recuperación, incluidas torretas articuladas. La vista indica el renderizador utilizado.",
+
   "Native (512 px preview)": "Resolución original (vista previa de 512 px)",
   "Native displays a 512 px preview then upgrades visible maps to their original dimensions. Fixed resolutions resample maps.": "Muestra primero una vista previa de hasta 512 px y después las texturas visibles con sus dimensiones originales. Las resoluciones fijas redimensionan las texturas.",
   "Hull Renderer": "Renderizador del casco",

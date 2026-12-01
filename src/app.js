@@ -15,7 +15,7 @@ import {coverageOptions} from './turrets/coverage-sampling.js';
 import {installColorCells} from './color-cells.js';
 import {setCursorPreferences} from './viewport-cursors.js';
 import {mountRestorationReview,restorationSummary} from './turrets/restoration-review.js';
-import {syncAttachmentContext,routeAttachmentInspector,resolveAttachmentContext,inspectorScene} from './attachment-context.js';
+import {syncAttachmentContext,routeAttachmentInspector} from './attachment-context.js';
 import {turretLibrary} from './turrets/library.js';
 import {componentLibrary} from './components/library.js';
 import {restoreEmbeddedTurrets} from './turrets/embedded.js';
@@ -85,7 +85,7 @@ import { layoutPropertyRows } from './property-rows.js';
 import { applyPropertySearch, searchTerms } from './property-search.js';
 import { addLog, reportError, logEntries, onLog, clearLog, errorCount, installGlobalErrorCapture } from './app-log.js';
 import { APP_VERSION } from './version.js';
-import { openFeedback, openAbout } from './feedback.js';
+import { openFeedback, openAbout, openPatchNotes } from './feedback.js';
 import { currentLanguage } from './i18n.js';
 import { startLoading, nextPaint } from './loading-indicator.js';
 
@@ -194,6 +194,7 @@ function menu(x,y,title,items) {
   el.hidden=false;el.style.left=`${clamp(x,6,Math.max(6,innerWidth-el.offsetWidth-6))}px`;el.style.top=`${clamp(y,6,Math.max(6,innerHeight-el.offsetHeight-6))}px`;
   el.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
+document.addEventListener('asset-library-context-menu',e=>{const {x,y,title,items}=e.detail;menu(x,y,title,items);});
 $('#menu').addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMenu();return;}
   const buttons=[...$('#menu').querySelectorAll(':scope > button:not(:disabled)')];const i=buttons.indexOf(document.activeElement);
@@ -206,7 +207,6 @@ function button(label,content,action,className='') {const el=document.createElem
 function clearScene({force=false}={}){if(!force&&!canLeaveProject())return;releaseGameModel();installModel({});savedProjectState=null;commit('Scene cleared.');}
 function totalAreas(){return state.workspaces.reduce((sum,w)=>sum+leaves(w.root).length,0);}
 let attachmentInspectorId=null;
-const inspectorPins=new WeakMap();
 let pendingNumericRefresh=false;
 function refreshStructure(){
   const priorAttachment=scene.attachmentContext;
@@ -670,14 +670,16 @@ function renderTopbar(){
       {label:'Reset current workspace',action:resetWorkspace}
     ],
     Help:()=>[
-      {label:'Documentation ↗',action:()=>window.open(new URL('docs/',document.baseURI).href,'_blank','noopener,noreferrer')},
+      {section:'Getting started'},
       {label:'Welcome',action:()=>welcome?.open()},
       {label:'Quick start & shortcuts',action:()=>$('#help-dialog').showModal()},
+      {label:'Documentation ↗',action:()=>window.open(new URL('docs/',document.baseURI).href,'_blank','noopener,noreferrer')},
       {label:'Input style…',action:openInputStyle},
-      {label:'Blender window system manual ↗',action:()=>window.open('https://docs.blender.org/manual/en/latest/interface/window_system/introduction.html','_blank','noopener,noreferrer')},
-      null,
+      null,{section:'Support & release information'},
       {label:'Send feedback…',action:showFeedback},
+      {label:'Patch Notes',action:()=>{closeMenu();openPatchNotes();}},
       {label:'About Avorion Viewer',action:showAbout},
+      ...(preferences.value.devMode?[
       null,{section:'Developer'},
       ...(!embedded?[
         {label:'Texture Assignments…',action:openTextureAssignments},
@@ -685,7 +687,9 @@ function renderTopbar(){
       ]:[]),
       {label:'Performance Diagnostics…',action:()=>openDiagnostics(scene,()=>document.querySelectorAll('.area[data-editor="viewport"]').length)},
       {label:'Load Block Gallery',action:()=>{if(canLeaveProject())loadModel(blockGallery(),true);}},
-      {label:'Load orientation gallery · 7 × 24',action:()=>{if(canLeaveProject())loadModel(orientationGallery());}}
+      {label:'Load orientation gallery · 7 × 24',action:()=>{if(canLeaveProject())loadModel(orientationGallery());}},
+      {label:'Blender window system manual ↗',action:()=>window.open('https://docs.blender.org/manual/en/latest/interface/window_system/introduction.html','_blank','noopener,noreferrer')}
+      ]:[])
     ]
   };
   Object.entries(menus).forEach(([name,items])=>{
@@ -1184,9 +1188,7 @@ function openCapture(imageType){
 function syncSceneProperties(){document.querySelectorAll('.scene-properties').forEach(el=>el.refresh?.());}
 const PROPERTY_TABS=[['object','cube','Object properties'],['scene','scene','Scene properties'],['world','world','World sky'],['shaders','rendered','Shaders'],['turrets','turret','Turrets'],['components','component','Components'],['coverage','coverage','Weapon Coverage'],['workspace','properties','Workspace settings']];
 function mountPropertyTab(tab,content,node,searching=false){
-  const context=node.attachmentPin||scene.attachmentContext;
-  const attachmentScene=node.attachmentPin?inspectorScene(scene,context):scene;
-  if(['turrets','components','coverage'].includes(tab)&&node.attachmentPin&&(inspectorPins.get(node)!==scene.model||!resolveAttachmentContext(scene,context,{turret:turretLibrary,component:componentLibrary}))){content.textContent='Pinned attachment is no longer available. Unpin to follow selection.';return;}
+  const context=scene.attachmentContext,attachmentScene=scene;
   if(tab==='object')mountBlockInspector(content,scene,(change)=>{if(change?.appearance){refreshStructure();return;}scene.model={...makeModel(scene.model.blocks,scene.model.fileName),turretMounts:scene.model.turretMounts,componentSetup:scene.model.componentSetup,placementOffset:scene.model.placementOffset};scene.revision++;render();},{reveal:revealStructure,preferences,openVariant:editGalleryVariant});
   const showCoverageView=(direction,bounds)=>{const viewport=captureViewport();if(viewport){if(direction==='coverage'){viewport.view.target=nativeToView(bounds.center);viewport.view.zoom=3/Math.max(.1,bounds.radius);viewport.view.panX=viewport.view.panY=0;save();renderers.find(r=>r.id===viewport.id)?.draw();}else{viewport.view.projection='orthographic';setView(viewport,direction);}}};
   if(tab==='coverage')mountCoverageControls(content,attachmentScene,refreshStructure,showCoverageView);
@@ -1254,21 +1256,17 @@ function renderProperties(body,node){
     const b=button(label,icon(ico),()=>{
       // While searching, a tab jumps to its results; otherwise it opens the tab.
       if(searching){content.querySelector(`.property-search-group[data-tab="${name}"]:not([hidden])`)?.scrollIntoView({block:'start',behavior:'smooth'});return;}
-      node.propertyTab=name;commit();areaElement(node.id)?.querySelector('.property-tabs .active')?.focus();
+      node.propertyTab=name;save();renderProperties(body,node);areaElement(node.id)?.querySelector('.property-tabs .active')?.focus();
     },tab===name&&!searching?'active':'');
     b.dataset.tab=name;b.setAttribute('aria-pressed',String(tab===name&&!searching));body.querySelector('nav').append(b);
   }
-  const pin=button(node.attachmentPin?'Unpin attachment inspector':'Pin attachment inspector',node.attachmentPin?'Unpin':'Pin',()=>{
-    if(node.attachmentPin){delete node.attachmentPin;inspectorPins.delete(node);}else if(scene.attachmentContext){node.attachmentPin=structuredClone(scene.attachmentContext);inspectorPins.set(node,scene.model);}
-    renderProperties(body,node);
-  });pin.setAttribute('aria-pressed',String(!!node.attachmentPin));pin.disabled=!node.attachmentPin&&!scene.attachmentContext;body.querySelector('nav').append(pin);
   if(searching){
     content.classList.add('property-search-results');
     for(const [name,ico,label] of PROPERTY_TABS){
       const group=document.createElement('section');group.className='property-search-group';group.dataset.tab=name;group.dataset.label=label;
       const heading=document.createElement('h2');heading.className='property-search-heading';heading.innerHTML=icon(ico);const title=document.createElement('span');title.textContent=t(label);heading.append(title);
       // Opening a result group leaves search on that tab.
-      const open=document.createElement('button');open.type='button';open.className='property-search-open';open.textContent='Open tab';open.title=`Clear the search and open ${t(label)}`;open.onclick=()=>{node.propertySearch='';node.propertyTab=name;commit();};heading.append(open);
+      const open=document.createElement('button');open.type='button';open.className='property-search-open';open.textContent='Open tab';open.title=`Clear the search and open ${t(label)}`;open.onclick=()=>{node.propertySearch='';node.propertyTab=name;save();renderProperties(body,node);};heading.append(open);
       const host=document.createElement('div');host.className='property-search-body';group.append(heading,host);content.append(group);
       try{mountPropertyTab(name,host,node,true);}catch(error){reportError(error,'Properties search');host.replaceChildren();}
     }
@@ -1363,9 +1361,9 @@ function resizeDirection(event){
   return 0;
 }
 document.addEventListener('turret-open-properties',event=>{
- let node=leaves(workspace().root).find(n=>n.editor==='properties'&&!n.attachmentPin)||leaves(workspace().root).find(n=>n.editor==='properties');
+ let node=leaves(workspace().root).find(n=>n.editor==='properties');
  if(!node){const viewport=captureViewport();if(!viewport)return;workspace().root=splitArea(workspace().root,viewport.id,'x',.72);node=parentOf(workspace().root,viewport.id).second;node.editor='properties';}
- delete node.attachmentPin;node.propertySearch='';node.propertyTab=event.detail==='components'?'components':'turrets';node.panelOpen??={};node.panelOpen[node.propertyTab+':Transform & Pose']=true;commit();
+ node.propertySearch='';node.propertyTab=event.detail==='components'?'components':'turrets';node.panelOpen??={};node.panelOpen[node.propertyTab+':Transform & Pose']=true;commit();
 });
 document.addEventListener('property-history',event=>{if(event.target.closest('.property-search-group[data-tab=components]')||currentArea().propertyTab==='components')componentHistory(scene,event.detail.redo).finally(refreshStructure);else{mountHistory(scene,event.detail.redo);refreshStructure();}});
 document.addEventListener('keydown',e=>{

@@ -112,3 +112,9 @@ test('annotation coordinates and typography scale together, with bounded editabl
  for(const dimensionFontSize of [NaN,Infinity,5,97])assert.throws(()=>validateAnnotations({dimensionFontSize}));
  for(const dimensionFontSize of [6,12,30,96])assert.doesNotThrow(()=>validateAnnotations({dimensionFontSize}));
 });
+
+test('blueprint style applies to the hull and mounted attachment outline policy',()=>{
+ const view=area().view,snap={view,size:{width:600,height:400},preferences:{},scene:{model:makeModel([makeBlock()]),loaded:true,visible:true,hiddenIds:new Set(),selectedIds:new Set()}};
+ const lines=imageView(snap,imageDefaults(view,600,400,'blueprint')).view.display;assert.equal(lines.blueprint,true);assert.equal(lines.blueprintAttachmentOutline,true);
+ const shaded=imageView(snap,{...imageDefaults(view,600,400,'blueprint'),blueprintStyle:'shaded'}).view.display;assert.equal(shaded.blueprint,false);assert.equal(shaded.blueprintAttachmentOutline,false);
+});

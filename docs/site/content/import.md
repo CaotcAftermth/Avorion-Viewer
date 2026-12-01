@@ -1,8 +1,10 @@
 # Open a ship and load textures
 
-Try the guide with the [downloadable Tutorial Courier XML](../examples/tutorial-ship.xml). It is a small, texture-free example created for this documentation. Open it, paint the side panels, and export a picture without needing a game texture folder.
+The example ship in this manual is **Tachi**. [Download its XML](../examples/tachi.xml), or visit the [Tachi Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=2561048163).
 
-![Tutorial Courier after painting its side panels teal.](../assets/tutorial-render.png)
+For the documented views, set **Preferences > System > Viewport Rendering > Thin Block Threshold** to **0.005**, then turn off **Show/Hide 0 thickness blocks** in the viewport header. This hides thin geometry without removing it from the source model. Textures are optional and loaded separately.
+
+![Tachi used as the documentation example ship.](../assets/tachi-example.png)
 
 ## Before you start
 
@@ -29,7 +31,7 @@ You can also drop a ship XML file onto the viewport. Use **File > Import Avorion
 
 An import error leaves the current model unchanged. Read the error, then use **Choose another file…** if necessary.
 
-Reopen the welcome screen through **Help > Welcome**. Its **Read guide** button opens the bundled Quick Start Guide.
+Reopen the welcome screen through **Help > Welcome**. Its **Quick Start Guide** button opens the bundled Quick Start Guide.
 
 ## Choose controls
 

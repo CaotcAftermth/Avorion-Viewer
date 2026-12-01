@@ -294,7 +294,7 @@ function startAttempt(attempt,defer=false){
   generation=attempt;
   const {scene,model,layout,simple,count,p}=attempt;
   const appearanceAtDispatch=scene.appearanceRevision;
-  const params={...gameParams(p,scene.textureAssignment),simplified:simple,loadingPreview:canonicalOptions.get('editor')!=='texture-assignments',...layout,...(model.imageShipName?{shipName:model.imageShipName}:{})};
+  const params={...gameParams(p,scene.textureAssignment),simplified:simple,loadingPreview:!exportOwner&&canonicalOptions.get('editor')!=='texture-assignments',...layout,...(model.imageShipName?{shipName:model.imageShipName}:{})};
   const finish=(prepared,method)=>{
     if(!ownsAttempt(attempt)||contextLost||renderer.getContext().isContextLost())return;
     try{
@@ -376,7 +376,7 @@ function prepare(scene,p,view) {
   // refused by the legacy memory gate.
   const terminal=generation?.scene===scene&&generation.model===scene.model&&generation.revision===scene.revision&&!!scene.renderError;
   if(terminal&&layoutKey(generation.layout)===key)return;
-  if(exportOwner&&!exportReusable&&rendered&&!pendingBuild&&source===scene.imageSourceModel&&revision===scene.imageSourceRevision&&rendered.appearanceRevision===scene.imageSourceAppearanceRevision&&!scene.imageSourceDirty&&simpleMode===simple&&liveCount===count&&layoutKey(generation.layout)===key){
+  if(exportOwner&&!exportReusable&&rendered&&!rendered.materials.some(m=>m.userData.loadingPreview)&&!pendingBuild&&source===scene.imageSourceModel&&revision===scene.imageSourceRevision&&rendered.appearanceRevision===scene.imageSourceAppearanceRevision&&!scene.imageSourceDirty&&simpleMode===simple&&liveCount===count&&layoutKey(generation.layout)===key){
     exportReusable={source,revision,depthModel,appearanceRevision:rendered.appearanceRevision,generation,rendered};
     source=scene.model;revision=scene.revision;
   }
@@ -503,7 +503,7 @@ function drawPresentedGame(ctx,scene,view,width,height,p,dpr,crop=null,output=nu
   studioEffects?.update(scene.turretStudio,(!output||output.studioEffects)&&!crop&&scene.visible&&!view.display?.blueprint);
   const mountReference=syncMountReference(world,scene,crop?{studioEffects:false}:output,configureDepth);
   syncAssetGuides(world,scene,!crop&&(output?!!output.studioEffects&&!!scene.turretExportGuides:view.display?.showOverlays!==false));
-  const turretGroup=syncTurrets(world,scene,view,configureDepth,{params:{...gameParams(p),loadingPreview:canonicalOptions.get('editor')!=='texture-assignments'},uniforms:rendered?.materials[0]?.uniforms,time:view.imageTime??performance.now()/1000});turretBounds=turretGroup.userData.bounds;
+  const turretGroup=syncTurrets(world,scene,view,configureDepth,{params:{...gameParams(p),loadingPreview:!exportOwner&&canonicalOptions.get('editor')!=='texture-assignments'},uniforms:rendered?.materials[0]?.uniforms,time:view.imageTime??performance.now()/1000});turretBounds=turretGroup.userData.bounds;
   const coverageGroup=syncCoverage(world,scene,view,configureDepth,!!output||!!crop);
   if(coverageGroup.visible&&coverageGroup.userData.bounds)turretBounds=turretBounds.clone().union(coverageGroup.userData.bounds);
   const camera=cameraFor(view,width,height,p),theme=THEMES[p.theme];turretGroup.userData.prepare?.(camera);

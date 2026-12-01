@@ -64,3 +64,7 @@ In **Preferences > 3D Viewport > Model Dimensions**, choose **Meters** or **Bloc
 **Viewport Overlays > Overlay contrast** defaults to **Auto**. It matches viewport information, grid, world axes, and navigation controls to the viewport background independently of the application interface theme. Light backgrounds use dark text; dark backgrounds use light text. Text gains a subtle backing on skyboxes, strongly mixed gradients, and midtones where text alone would have weak contrast.
 
 Choose **Light background** or **Dark background** to override the automatic choice for an unusual background. This is saved separately for each viewport. Minor grid lines stay softer than major lines and fade as cells become too small near the horizon. Selected-block outlines retain the selection accent with a contrasting outer edge. Viewport header controls use a separate palette based on the header and accent colors. Active icons automatically switch to a readable foreground, including when a bright viewport preset enables custom colors.
+
+## Toggle world axes together
+
+In **Viewport Overlays > Guides**, choose **All** beside Axes to show all three axes, or hide them when all are already shown. X, Y, and Z still toggle independently. A partial selection becomes all shown when you choose All.

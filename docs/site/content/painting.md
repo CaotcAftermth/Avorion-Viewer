@@ -2,11 +2,11 @@
 
 Recolor whole blocks with a controlled scope. Start with the tutorial below, then use the tool and precision references when you need them.
 
-## Try it: repaint the side panels
+## Try it: repaint Tachi’s orange panels
 
-Use the [tutorial ship](../examples/tutorial-ship.xml). Keep the main hull gray and change only the side panels to teal. The pair below shows the same ship and camera before and after a scoped paint change.
+Open [Tachi](../examples/tachi.xml), set Thin Block Threshold to **0.005**, and hide 0 thickness blocks. Select some orange hull panels in Object Mode, then repaint those selected panels teal. The comparison below uses Tachi with the same camera before and after recoloring its orange panels.
 
-![Before and after: gray side panels changed to teal while the center hull stays gray.](../assets/paint-comparison.png)
+![Before and after: Tachi’s orange panels changed to teal.](../assets/paint-comparison.png)
 
 ### Make a controlled first change
 
@@ -17,17 +17,17 @@ Use the [tutorial ship](../examples/tutorial-ship.xml). Keep the main hull gray 
 <!-- end-inline-capture -->
 
 
-1. Open the tutorial XML. In Object Mode, select a few of the narrow gray side panels.
+1. Open Tachi. In Object Mode, select a few orange hull panels.
 2. Choose **Paint Mode** in the viewport header, or press **Tab**.
 3. Choose the **Brush** tool.
 4. Set scope to **Selected Blocks**.
 5. Choose the **Primary** channel.
 6. Choose a teal brush color.
 7. Set **Radius** to **0**.
-8. Click the selected side panels. The central hull should stay gray.
+8. Click the selected side panels. Other panels should keep their existing colors.
 9. Use **Undo** to check that you can reverse the result.
 
-The paint toolbar below the viewport header contains color, channel, radius, scope, palettes, symmetry, magnifier, and history controls. In a narrow viewport, scroll the settings row horizontally.
+The paint palette button uses a painter’s palette icon; Model Palette uses a rocket icon. The paint toolbar below the viewport header contains color, channel, radius, scope, palettes, symmetry, magnifier, and history controls. In a narrow viewport, scroll the settings row horizontally.
 
 The toolbar also has a control to hide turrets and components while you work on the hull. Check attachment visibility again before a presentation export.
 

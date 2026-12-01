@@ -1,0 +1,20 @@
+{
+  "version": "1.1.6",
+  "date": "2026-12-01",
+  "fixture": "../examples/tachi.xml",
+  "thinBlockThreshold": 0.005,
+  "showThinBlocks": false,
+  "method": "Actual Edge UI; 3x control crops, CSS-scale editor captures",
+  "icons": [
+    "controls/painting-paint-palettes-37.png",
+    "controls/painting-model-palette-39.png",
+    "controls/property-symbols-components-50.png"
+  ],
+  "editors": [
+    "workspace.png",
+    "editor-outliner.png",
+    "editor-properties.png",
+    "viewport-header.png",
+    "paint-workspace.png"
+  ]
+}

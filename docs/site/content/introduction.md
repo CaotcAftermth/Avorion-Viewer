@@ -10,7 +10,7 @@ Menu paths use **File > Open Project…** notation. Shortcuts describe the defau
 
 ## First model
 
-Download the [Tutorial Courier XML](../examples/tutorial-ship.xml), then follow [Open your first ship](../import/). The small model needs no game textures. Keep the original file while trying painting and export.
+Download the [Tachi XML](../examples/tachi.xml), then follow [Open your first ship](../import/). Textures are optional. Set Thin Block Threshold to 0.005 and hide 0 thickness blocks to match the examples. Keep the original file while trying painting and export.
 
 ## Where your work lives
 
@@ -18,4 +18,6 @@ The app processes models locally. Browser storage helps resume sessions, but it 
 
 ## Example model
 
-The Tutorial Courier is a temporary documentation fixture. It will be replaced by the user-provided ship XML when available; none of the instructional controls depend on this particular design.
+The documentation uses Tachi and Mining Laser Turret (Small), with their original Workshop links in the ship-import and Turret Studio chapters.
+
+Click any image in this manual to enlarge it. Use **Expand image** for full resolution and scrolling, or press **Escape** to return to the page.

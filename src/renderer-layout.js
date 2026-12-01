@@ -5,7 +5,7 @@ export const legacyLayout=Object.freeze(Object.fromEntries(flags.map(flag=>[flag
 
 export function requestedLayout(preferences,query,scene){
   if(query.get('renderer')==='legacy'||preferences.renderer==='legacy'||preferences.rendererMode==='legacy'||scene.blockTransforms||scene.turretStudio)return legacyLayout;
-  if(preferences.rendererMode==='canonical')return {canonicalBoxes:true,canonicalWedges:true,canonicalEndpointBoxes:true,canonicalDiscrete:true};
+  if(preferences.rendererMode==='canonical'||preferences.rendererMode==='default')return {canonicalBoxes:true,canonicalWedges:true,canonicalEndpointBoxes:true,canonicalDiscrete:true};
   const [boxes,wedges,endpoints,discrete]=flags.map(flag=>preferences[flag]??query.get(flag)==='1');
   if(!boxes&&!wedges)return legacyLayout;
   return {canonicalBoxes:!!boxes,canonicalWedges:!!wedges,canonicalEndpointBoxes:!!(boxes&&(endpoints||discrete)),canonicalDiscrete:!!discrete};

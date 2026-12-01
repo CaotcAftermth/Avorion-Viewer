@@ -23,7 +23,7 @@ test('retry ceiling depends on baked vertex count and available memory class',()
 test('the visible renderer preference opts into M5 and respects the legacy override',()=>{
   const query=new URLSearchParams('canonicalBoxes=1');
   assert.equal(layoutKey(requestedLayout({rendererMode:'canonical'},query,{})),'1111');
-  assert.equal(layoutKey(requestedLayout({rendererMode:'default'},query,{})),'1000');
+  assert.equal(layoutKey(requestedLayout({rendererMode:'default'},query,{})),'1111');
   assert.equal(requestedLayout({rendererMode:'legacy'},query,{}),legacyLayout);
   query.set('renderer','legacy');
   assert.equal(requestedLayout({rendererMode:'canonical'},query,{}),legacyLayout);

@@ -1,6 +1,6 @@
 # Images & blueprints
 
-Use the same [tutorial ship](../examples/tutorial-ship.xml) to compare these outputs. These are actual PNGs produced by Image Export, rather than mockups.
+Use the same [Tachi example](../examples/tachi.xml) to compare these outputs. These are actual PNGs produced by Image Export, rather than mockups.
 
 ![Three output examples: a shaded ship on a solid background, a transparent render, and a technical blueprint.](../assets/export-comparison.png)
 
@@ -129,3 +129,7 @@ Weapon Coverage overlays are excluded from image and blueprint outputs. App pane
 ## Images from the Turret Asset modal
 
 Choose **Export Turret > Image & Blueprint** for a rendered still, transparent turret, or blueprint. **Customize blueprint…** opens its detailed settings; the footer's Export action prepares and downloads the result. Turret turntables are in **Animation**, alongside simulation output. These controls differ from the ship export's Prepare/Download workflow. See [Export a turret](../turret-export/).
+
+In **Customize blueprint > Sheet > Model appearance**, choose **Line drawing** or **Shaded model**. The choice applies to the ship and its equipped turrets. Ship line drawings use simplified turret contours; exporting a turret independently keeps its full block-edge detail. During dragging, the preview reduces resolution and restores quality on release; export resolution is unchanged.
+
+Adjusted fields in **Customize blueprint** show a restore-default icon to the right of the value. Select it to reset just that field to its factory setting. The icon disappears once the value matches its default. This also applies to sheet zoom and annotation appearance fields.

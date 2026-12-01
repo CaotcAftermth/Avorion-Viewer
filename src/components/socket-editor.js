@@ -131,9 +131,9 @@ export function createSocketEditor(canvas,scene,view,{pick,invalidate,changed,ac
   if(choices.length===1){state.stage='review';configure();openDirectionActions(x,y);invalidate();}else beginDirection(true);
  }
  function restoreCamera(){if(!state?.camera)return;for(const key of cameraKeys)if(state.camera[key]===undefined)delete view[key];else view[key]=structuredClone(state.camera[key]);}
- function cancel(){
+ function cancel(notify=true){
   if(busy)return;closeMenu();if(state?.kind==='edit'&&scene.model===state.model&&componentSetup(scene.model)===state.preview)previewSetup(scene,state.before);
-  if(scene.model===state?.model)restoreCamera();state=null;actionMenu.hidden=true;panel.append(buttons);showPanel(false);invalidate();changed();
+  if(scene.model===state?.model)restoreCamera();state=null;actionMenu.hidden=true;panel.append(buttons);showPanel(false);invalidate();if(notify)changed();
  }
  function focusSocket(socket){
   let normal=socket.normal,points=[],block=scene.model.blocks.find(b=>b.id===socket.blockId);
@@ -287,5 +287,5 @@ export function createSocketEditor(canvas,scene,view,{pick,invalidate,changed,ac
  window.addEventListener('component-socket-select',e=>{if(!active())return;const id=typeof e.detail==='object'?e.detail?.id:e.detail,socket=componentSockets(scene).find(s=>s.id===id);if(socket){if(e.detail?.focus)focusSocket(socket);selectSocket(socket);}},{signal:events.signal});
  window.addEventListener('component-socket-edit',e=>{if(!active())return;const socket=componentSockets(scene).find(s=>s.id===e.detail);if(socket)startEdit(socket);},{signal:events.signal});
  function wheel(event,unit,preferences){if(!state||state.stage==='pick')return false;const direction=preferences.invertZoom?-1:1;view.zoom=Math.max(.000001,Math.min(1e6,view.zoom*Math.exp(-event.deltaY*unit*.001*preferences.zoomSensitivity*direction)));invalidate();return true;}
- return {draw,move,down,wheel,context,cancel,get locked(){return !!state&&state.stage!=='pick';},get active(){return !!state;},get cursor(){return state?'crosshair':null;},dispose(){cancel();events.abort();disposeRows();closeMenu();actionMenu.remove();panel.remove();}};
+ return {draw,move,down,wheel,context,cancel,get locked(){return !!state&&state.stage!=='pick';},get active(){return !!state;},get cursor(){return state?'crosshair':null;},dispose(){cancel(false);events.abort();disposeRows();closeMenu();actionMenu.remove();panel.remove();}};
 }

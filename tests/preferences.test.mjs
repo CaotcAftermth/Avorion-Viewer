@@ -120,3 +120,11 @@ test('clipping rejects reversed planes and viewport effects persist',()=>{
   store.set('clipStart',.1);store.set('clipEnd',5000);store.set('vignetteEnabled',true);store.set('vignetteStrength',.6);
   const restored=createPreferencesStore(storage).value;assert.equal(restored.clipEnd,5000);assert.equal(restored.vignetteStrength,.6);assert.equal(restored.vignetteEnabled,true);
 });
+
+test('developer tools are opt-in and zero-thickness aliases find the rendering controls',()=>{
+ assert.equal(FACTORY_PREFERENCES.devMode,false);assert.equal(FACTORY_PREFERENCES.rendererMode,'canonical');
+ const migrated=parsePreferences(JSON.stringify({...FACTORY_PREFERENCES,rendererMode:'default',thinBlockThreshold:.005,devMode:true}));
+ assert.equal(migrated.rendererMode,'canonical');assert.equal(migrated.thinBlockThreshold,.005);assert.equal(migrated.devMode,true);
+ const viewport=PREFERENCE_SECTIONS.find(s=>s.id==='system');
+ for(const query of ['zero thickness','0 thickness'])assert.ok(matchingPanels(viewport,query).some(panel=>panel.fields.some(field=>field.key==='thinBlockThreshold')));
+});

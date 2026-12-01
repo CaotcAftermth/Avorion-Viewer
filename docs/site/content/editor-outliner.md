@@ -2,7 +2,7 @@
 
 The Outliner shows the ship structure and attachments as a tree. It helps locate blocks that are difficult to pick in the viewport and organize inspection by type, material or other supported grouping.
 
-![The Outliner tree for the Tutorial Courier, grouped by block type.](../assets/editor-outliner.png)
+![The Outliner tree for the Tachi, grouped by block type.](../assets/editor-outliner.png)
 
 ## Header
 

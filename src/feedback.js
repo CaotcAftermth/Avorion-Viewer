@@ -1,6 +1,6 @@
 // Help > Send feedback. Anonymous submission uses a separate Cloudflare Worker.
 import { attachAnonymousFeedback } from './feedback-submit.js';
-import { APP_VERSION, FEATURE_AREAS } from './version.js';
+import { APP_VERSION, FEATURE_AREAS, STABLE_RELEASE_HIGHLIGHTS, RELEASE_NOTES } from './version.js';
 import { recentProblems } from './app-log.js';
 import { t, translateDom } from './i18n.js';
 
@@ -145,12 +145,15 @@ export function openAbout({ openFeedback: feedback } = {}) {
   const dialog = node('dialog'); dialog.id = 'about-dialog'; dialog.className = 'about-dialog'; dialog.setAttribute('aria-labelledby', 'about-title');
   dialog.innerHTML = `<div class="dialog-heading"><span class="eyebrow">ABOUT</span><button type="button" class="icon-button" data-close aria-label="Close">×</button></div>
     <h2 id="about-title">Avorion Viewer <span class="about-version" data-no-translate></span></h2>
-    <p>Version 1.0 is the first stable release. Each 0.x pre-release added one of the feature areas below.</p>
-    <ol class="about-areas"></ol>
-    <div class="dialog-actions"><button type="button" data-feedback>Send feedback…</button><button type="button" class="primary" data-close>Close</button></div>`;
+    <p>Version 1.0 was the first stable release. Explore the stable-release additions and earlier milestones below, newest first.</p>
+    <details class="stable-highlights" open><summary>1.0.0 — Additions after 0.12</summary><ul></ul></details><ol class="about-areas"></ol>
+    <div class="dialog-actions"><button type="button" data-patches>Patch Notes</button><button type="button" data-feedback>Send feedback…</button><button type="button" class="primary" data-close>Close</button></div>`;
+  for(const text of STABLE_RELEASE_HIGHLIGHTS)dialog.querySelector('.stable-highlights ul').append(node('li','',text));
+  dialog.querySelector('[data-patches]').onclick=()=>openPatchNotes(dialog);
+  closeOnBackdrop(dialog);
   dialog.querySelector('.about-version').textContent = `v${APP_VERSION}`;
   const list = dialog.querySelector('.about-areas');
-  for (const [version, name, detail] of FEATURE_AREAS) {
+  for (const [version, name, detail] of [...FEATURE_AREAS].reverse()) {
     const item = node('li'); const v = node('span', 'about-area-version'); v.textContent = version; v.dataset.noTranslate = '';
     item.append(v, node('b', '', name), node('span', 'about-area-detail', detail)); list.append(item);
   }
@@ -159,4 +162,17 @@ export function openAbout({ openFeedback: feedback } = {}) {
   dialog.addEventListener('close', () => dialog.remove());
   translateDom(dialog); document.body.append(dialog); dialog.showModal();
   return dialog;
+}
+
+function closeOnBackdrop(dialog){
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+}
+export function openPatchNotes(anchor=null){
+ document.querySelector('#patch-notes-dialog')?.remove();
+ const dialog=node('dialog');dialog.id='patch-notes-dialog';dialog.className='patch-notes-dialog';dialog.setAttribute('aria-label','Patch Notes');
+ dialog.innerHTML='<div class="dialog-heading"><h2>Patch Notes</h2><button type="button" class="icon-button" aria-label="Close Patch Notes">×</button></div><p>Updates after v1.0.0, newest first.</p><div data-releases></div>';
+ for(const release of [...RELEASE_NOTES].sort((a,b)=>b.version.localeCompare(a.version,undefined,{numeric:true}))){const section=node('section'),heading=node('h3','',`v${release.version} · ${release.title}`),date=node('p','',release.date),list=node('ul');for(const text of release.changes)list.append(node('li','',text));section.append(heading,date,list);dialog.querySelector('[data-releases]').append(section);}
+ dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());closeOnBackdrop(dialog);document.body.append(dialog);dialog.showModal();
+ if(anchor&&innerWidth>=1100){const r=anchor.getBoundingClientRect(),width=Math.min(470,innerWidth*.42),start=Math.max(16,(innerWidth-anchor.offsetWidth-width-12)/2);dialog.classList.add('side-notes');dialog.style.cssText=`margin:0;position:fixed;left:${start+anchor.offsetWidth+12}px;top:${Math.max(20,r.top)}px;width:${width}px;max-height:calc(100dvh - 40px)`;anchor.style.marginLeft=start+'px';}
+ return dialog;
 }

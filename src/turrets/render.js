@@ -18,7 +18,7 @@ export function syncTurrets(world,scene,view,configureDepth,textureOptions){
       for(let i=0;i<entriesNow.length;i++){
         const e=entriesNow[i],holder=group.children[i],matrices=e.component?{base:e.matrix,body:e.matrix,barrel:e.matrix}:partMatrices(e.asset,e.socket,e.instance);
         holder.userData.renderEntry={...e,matrices};holder.userData.hidden=!!e.instance.hidden||!!e.socket.ancestorHidden;
-        for(const child of holder.children)if(child.userData.attachmentPart)child.matrix.copy(matrices[child.userData.attachmentPart]);
+        for(const child of holder.children)if(child.userData.attachmentPart){child.matrix.copy(matrices[child.userData.attachmentPart]);if(child.userData.shellTransform)child.matrix.multiply(child.userData.shellTransform);}
       }
       delete group.userData.bounds;items=next;components=scene.model?.componentSetup;
     }else{
@@ -53,6 +53,12 @@ export function syncTurrets(world,scene,view,configureDepth,textureOptions){
         const technicalMaterial=new THREE.LineBasicMaterial({color:new THREE.Color(.72,.88,1)});configureDepth(technicalMaterial);
         const technicalEdges=new THREE.LineSegments(geometry.userData.blueprintEdges,technicalMaterial);
         technicalEdges.userData.attachmentPart=part;technicalEdges.userData.blueprintEdges=true;technicalEdges.matrixAutoUpdate=false;technicalEdges.matrix.copy(matrices[part]);technicalEdges.visible=false;holder.add(technicalEdges);
+        // Inverted shell: only the mounted part's outer contour, without block edges.
+        geometry.computeBoundingBox();const center=geometry.boundingBox.getCenter(new THREE.Vector3());
+        const shellMaterial=new THREE.MeshBasicMaterial({color:new THREE.Color(.72,.88,1),side:THREE.BackSide});configureDepth(shellMaterial);
+        const shell=new THREE.Mesh(geometry,shellMaterial);shell.raycast=()=>{};shell.userData.blueprintSilhouette=true;shell.userData.attachmentPart=part;shell.matrixAutoUpdate=false;
+        shell.userData.shellTransform=new THREE.Matrix4().makeTranslation(...center.toArray()).multiply(new THREE.Matrix4().makeScale(1.015,1.015,1.015)).multiply(new THREE.Matrix4().makeTranslation(...center.clone().negate().toArray()));
+        shell.matrix.copy(matrices[part]).multiply(shell.userData.shellTransform);shell.visible=false;holder.add(shell);
         if(e.ghost){
           geometry.userData.previewEdges??=new THREE.EdgesGeometry(geometry,25);
           const outlineMaterial=new THREE.LineBasicMaterial({color:new THREE.Color(...TURRET_HIGHLIGHT),depthWrite:false});configureDepth(outlineMaterial);
@@ -66,7 +72,8 @@ export function syncTurrets(world,scene,view,configureDepth,textureOptions){
   }
   const blueprint=!!view.display?.blueprint;
   group.traverse(object=>{
-    if(object.userData.blueprintEdges){object.visible=blueprint;return;}
+    if(object.userData.blueprintEdges){object.visible=blueprint&&!view.display?.blueprintAttachmentOutline;return;}
+    if(object.userData.blueprintSilhouette){object.visible=blueprint&&!!view.display?.blueprintAttachmentOutline;return;}
     if(!object.isMesh||object.material.uniforms)return;
     const material=object.material;
     if(material.vertexColors===blueprint){material.vertexColors=!blueprint;material.needsUpdate=true;}

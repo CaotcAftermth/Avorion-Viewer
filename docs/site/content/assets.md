@@ -110,3 +110,17 @@ Double-click a model, or select it and press **Enter**, to open it. Large folder
 Opening a file reads it into the app. Saving a ship or export produces a browser download. Find downloaded files through your browser's download list or configured download folder.
 
 The app does not turn browser storage into a backup folder. Download the files you need before clearing site data, changing browsers, or changing devices.
+
+## Move and find turret assets
+
+Drag a turret tile onto a folder tile to move it there. Inside a folder, drop on Up to move it to the parent; folder-path menu entries also accept drops. Duplicate imports open a dialog with a clickable library location that clears search, opens the folder, and focuses the saved asset. Removing a turret type used by the current model asks for confirmation; mounted copies retain their saved geometry.
+
+## Right-click actions
+
+On either **Turrets** or **Components**, right-click empty space to **Add folder…**, import XML, or import a folder. Empty folders are saved in this browser.
+
+Right-click a folder to open it, add a subfolder, or **Delete folder (move contents up)**. Deleting a folder keeps every asset: direct contents move to the parent, and nested folders move with their contents.
+
+Right-click a turret or component to open, rename, or remove it from the library. **Remove from folder (move up)** keeps the asset in the library and moves it to the parent folder. Removing a mounted turret from the library still requires confirmation.
+
+If you import an existing asset, a dialog names it and shows a clickable **Asset Library / Turrets or Components / folder / asset** location. Select that location to clear the library search, open its folder, and select the existing asset. No extra copy is created.

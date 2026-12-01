@@ -10,6 +10,7 @@ try {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{if(message.type()==='error'&&message.text().includes('Shader Error'))errors.push(message.text());});
+  await page.addInitScript(()=>{const key='avorion-viewer.preferences.v1',p=JSON.parse(localStorage.getItem(key)||'{}');p.devMode=true;localStorage.setItem(key,JSON.stringify(p));});
   await page.goto('http://127.0.0.1:5173/');
   await page.locator('#welcome-dialog[open]').waitFor();
   await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close()));

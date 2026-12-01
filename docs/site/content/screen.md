@@ -1,6 +1,6 @@
 # Understand the screen
 
-![Current Avorion Viewer workspace with the Tutorial Courier in the viewport, Outliner at the upper right, Properties below it and Info along the bottom.](../assets/workspace.png)
+![Current Avorion Viewer workspace with the Tachi in the viewport, Outliner at the upper right and Properties below it.](../assets/workspace.png)
 
 Use the screenshot as a map: the viewport occupies the left, Outliner and Properties share the right, and Info shows activity below the viewport. These are editor areas; their arrangement can change.
 
@@ -45,11 +45,9 @@ Use the search field in the Properties header. Search includes labels, panel nam
 
 The ship Properties tabs include Object, Scene, World, Shaders, Turrets, Components, Weapon Coverage, and Workspace. A turret asset workspace has a different set of tabs.
 
-## Pin an attachment inspector
+## Inspect an attachment
 
-Select an attachment or socket, then use **Pin** in Properties to keep that attachment context while you select something else.
-
-Use **Unpin** to follow the current selection again. If the pinned attachment is no longer available, unpin the inspector. Separate Properties areas can help you keep a reference beside the active inspector.
+Select a turret, component, or socket to show its current settings in Properties. The inspector follows your selection. The Components tab uses the chip-shaped icon.
 
 ## Change a numeric value
 

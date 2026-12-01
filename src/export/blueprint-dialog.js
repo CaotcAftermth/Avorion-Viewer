@@ -1,3 +1,4 @@
+import {icon} from '../icons.js';
 import {BLUEPRINT_CAMERAS,blueprintSettings,blueprintPanels,validateBlueprintSettings} from './image-options.js';
 import {blueprintCamera,orbitBlueprint,panBlueprint,frameBlueprint} from './blueprint-camera.js';
 import {mountAnnotationEditor} from './blueprint-annotation-editor.js';
@@ -29,6 +30,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   toolbar.title='Scroll zooms the sheet without changing export. Orbit/Pan edits the selected model view; Move sheet pans the workspace.';
   let fullscreen=false,sheetZoom=1;
   const zoomLabel=el('label','Sheet zoom '),zoomInput=el('input'),fitSheet=el('button','Fit sheet');zoomInput.type='number';zoomInput.min=25;zoomInput.max=400;zoomInput.step=1;zoomInput.value=100;zoomInput.setAttribute('aria-label','Sheet zoom (%)');zoomLabel.append(zoomInput,el('span','%'));fitSheet.type='button';sheetTools.append(zoomLabel,fitSheet);
+  const zoomReset=el('button');zoomReset.type='button';zoomReset.className='restore-default';zoomReset.innerHTML=icon('restoreDefault');zoomReset.setAttribute('aria-label','Restore Sheet zoom to default');zoomReset.hidden=true;zoomLabel.append(zoomReset);zoomReset.onclick=e=>{e.preventDefault();setSheetZoom(1);};
   zoomInput.onchange=()=>{if(zoomInput.checkValidity()&&zoomInput.value)setSheetZoom(Number(zoomInput.value)/100);};fitSheet.onclick=()=>setSheetZoom(1);
   const fullscreenButton=el('button','Full screen');fullscreenButton.type='button';fullscreenButton.setAttribute('aria-pressed','false');sheetTools.append(fullscreenButton);
   function fitStage(){
@@ -41,7 +43,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     const rect=stage.getBoundingClientRect(),frame=stageFrame.getBoundingClientRect();
     const px=event?event.clientX-frame.left:stageFrame.clientWidth/2,py=event?event.clientY-frame.top:stageFrame.clientHeight/2;
     const x=(frame.left+px-rect.left)/rect.width,y=(frame.top+py-rect.top)/rect.height;
-    sheetZoom=Math.max(.25,Math.min(4,value));zoomInput.value=Math.round(sheetZoom*100);fitStage();
+    sheetZoom=Math.max(.25,Math.min(4,value));zoomInput.value=Math.round(sheetZoom*100);zoomReset.hidden=sheetZoom===1;fitStage();
     stageFrame.scrollLeft=stage.offsetLeft+x*stage.clientWidth-px;stageFrame.scrollTop=stage.offsetTop+y*stage.clientHeight-py;update(true);
   }
   function setFullscreen(value){
@@ -61,6 +63,15 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   const camera=()=>multi()?current().camera:draft.camera;
   const setCamera=value=>{if(multi())current().camera=value;else draft.camera=value;delete current().orientation;};
   const panels=()=>multi()?blueprintPanels(draft):[{...settings.single,camera:draft.camera,x:0,y:0,width:draft.width,height:draft.height}];
+  const resets=[];
+  const defaults={'Blueprint views':'single','Model appearance':'lines','Blueprint page grid':true,'Blueprint title block':true,'Blueprint ship name':'','Left column width (%)':50,'Top row height (%)':50,'Dimension Cage':true,'Ship dimensions':false,'Dimensions font size':12,'View Annotations':true,'Annotation font size':18,'Annotation color':'#b8e0ff','Leader line':true,'Arrow at reference point':true};
+  function factoryValue(label,type){
+    if(Object.hasOwn(defaults,label))return defaults[label];
+    if(label.endsWith(' rotation (degrees)'))return 0;if(label.endsWith(' model scale (%)'))return 100;
+    if(label.endsWith(' Name')){const i=Number(label.match(/View (\d+)/)?.[1]||1)-1;const camera=multi()?['front','right','top','isometric'][i]:'isometric';return camera[0].toUpperCase()+camera.slice(1);}
+    return type==='checkbox'?false:'';
+  }
+  function syncResets(){for(let i=resets.length-1;i>=0;i--){const sync=resets[i];if(dialog.isConnected&&!sync.input.isConnected)resets.splice(i,1);else sync();}}
   function field(parent,label,type,value,set,{min,max,step=1,choices}={}){
     const row=el('label'),input=el(type==='select'?'select':'input');row.className='export-field';input.setAttribute('aria-label',label);
     if(type==='select')for(const [key,text] of choices)input.add(new Option(text,key));
@@ -69,10 +80,15 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     input.addEventListener(['select','checkbox'].includes(type)?'change':'input',()=>{
       if((type!=='number'||input.value!=='')&&input.checkValidity()){set(type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value);update();}
     });
-    row.append(el('span',label),input);parent.append(row);return input;
+    const reset=el('button');reset.type='button';reset.className='restore-default';reset.innerHTML=icon('restoreDefault');reset.title='Restore '+label+' to default';reset.setAttribute('aria-label',reset.title);
+    const fallback=()=>factoryValue(label,type),read=()=>type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;
+    const sync=()=>{reset.hidden=read()!==read()||read()===fallback();reset.disabled=input.disabled;};input.resetDefaultSync=sync;sync.input=input;resets.push(sync);
+    reset.onclick=e=>{e.preventDefault();e.stopPropagation();const value=fallback();if(type==='checkbox')input.checked=value;else input.value=value;input.dispatchEvent(new Event(['select','checkbox'].includes(type)?'change':'input',{bubbles:true}));};
+    row.append(el('span',label),input,reset);parent.append(row);sync();return input;
   }
   const sheetControls=el('details');sheetControls.className='panel blueprint-sheet-controls';sheetControls.open=true;sheetControls.append(el('summary','Sheet'));controls.prepend(sheetControls);
   field(sheetControls,'Blueprint views','select',draft.blueprintLayout,value=>{draft.blueprintLayout=value;active=0;rebuildViews();},{choices:[['single','Single view'],['multi','Multi-view (4 views)']]});
+  field(sheetControls,'Model appearance','select',draft.blueprintStyle||'lines',value=>draft.blueprintStyle=value,{choices:[['lines','Line drawing'],['shaded','Shaded model']]});
   field(sheetControls,'Blueprint page grid','checkbox',draft.pageGrid,value=>draft.pageGrid=value);
   field(sheetControls,'Blueprint title block','checkbox',draft.titleBlock,value=>draft.titleBlock=value);
   field(sheetControls,'Blueprint ship name','text',draft.shipName,value=>draft.shipName=value);
@@ -124,7 +140,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
       fields.group.classList.toggle('blueprint-active-view',i===active);
       fields.rotation.value=Number(view.rotation.toFixed(3));fields.scale.value=Number((view.scale*100).toFixed(2));
     });
-    updateCube(blueprintCamera(camera(),current(),source));
+    syncResets();updateCube(blueprintCamera(camera(),current(),source));
     try{const p=panels()[active];Object.assign(selection.style,{left:`${p.x/draft.width*100}%`,top:`${p.y/draft.height*100}%`,width:`${p.width/draft.width*100}%`,height:`${p.height/draft.height*100}%`});selection.hidden=!multi();}catch{selection.hidden=true;}
   }
   function selectActive(index,reveal=true){
@@ -176,9 +192,9 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     stage.dataset.width=draft.width;stage.dataset.height=draft.height;
     fitStage();
     try{
-      updateCube(blueprintCamera(camera(),current(),source));
+      syncResets();updateCube(blueprintCamera(camera(),current(),source));
       const p=panels()[active];Object.assign(selection.style,{left:`${p.x/draft.width*100}%`,top:`${p.y/draft.height*100}%`,width:`${p.width/draft.width*100}%`,height:`${p.height/draft.height*100}%`});selection.hidden=!multi();
-      annotations.refresh();
+      annotations.refresh();syncResets();
       status.textContent='Updating preview...';if(timer==null&&!rendering)timer=setTimeout(render,interactive?0:180);
     }catch(error){status.textContent=error.message;}
   }
@@ -187,7 +203,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     rendering=true;const version=revision;controller=new AbortController();
     try{
       const density=drag?1:Math.min(2,window.devicePixelRatio||1);
-      const previewSize={width:Math.min(drag?900:2048,Math.ceil(stage.clientWidth*density)),height:Math.min(drag?650:1536,Math.ceil(stage.clientHeight*density))};
+      const previewSize={width:Math.min(drag?640:2048,Math.ceil(stage.clientWidth*density)),height:Math.min(drag?480:1536,Math.ceil(stage.clientHeight*density))};
       const result=await renderPreview({...structuredClone(draft),blueprintEditing:true},controller.signal,previewSize);
       if(!closed&&(version===revision||drag)){image.width=result.canvas.width;image.height=result.canvas.height;image.getContext('2d').drawImage(result.canvas,0,0);image.hidden=false;}
       result.canvas.width=result.canvas.height=1;
