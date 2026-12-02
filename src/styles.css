@@ -1071,3 +1071,7 @@ button.restore-default.restore-default:hover,button.restore-default.restore-defa
 /* Empty viewport: Open AV Project | Open Welcome | Open XML, side buttons equal width. */
 .empty-state .empty-open-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:6px}
 .empty-state .empty-open-row .setting-button{width:100%;margin:0;white-space:nowrap}
+/* About: support line. */
+.about-dialog .about-support{font-size:12px;color:var(--muted);margin:4px 0 0}
+.about-dialog .about-support a{color:#f2c46b;text-decoration:none;font-weight:500;white-space:nowrap}
+.about-dialog .about-support a:hover,.about-dialog .about-support a:focus-visible{text-decoration:underline}

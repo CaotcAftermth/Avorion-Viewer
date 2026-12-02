@@ -21,3 +21,7 @@ The app processes models locally. Browser storage helps resume sessions, but it 
 The documentation uses Tachi and Mining Laser Turret (Small), with their original Workshop links in the ship-import and Turret Studio chapters.
 
 Click any image in this manual to enlarge it. Use **Expand image** for full resolution and scrolling, or press **Escape** to return to the page.
+
+## Support the project
+
+Avorion Viewer is free and built in spare time. If it helps you, you can [buy me a coffee](https://www.buymeacoffee.com/CaotcAftermth).

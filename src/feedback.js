@@ -147,6 +147,7 @@ export function openAbout({ openFeedback: feedback } = {}) {
     <h2 id="about-title">Avorion Viewer <span class="about-version" data-no-translate></span></h2>
     <p>Version 1.0 was the first stable release. Explore the stable-release additions and earlier milestones below, newest first.</p>
     <details class="stable-highlights" open><summary>1.0.0 — Additions after 0.12</summary><ul></ul></details><ol class="about-areas"></ol>
+    <p class="about-support">Avorion Viewer is free and built in spare time. If it helps you, you can <a class="coffee-button" href="https://www.buymeacoffee.com/CaotcAftermth" target="_blank" rel="noopener noreferrer">buy me a coffee <span aria-hidden="true">↗</span></a></p>
     <div class="dialog-actions"><button type="button" data-patches>Patch Notes</button><button type="button" data-feedback>Send feedback…</button><button type="button" class="primary" data-close>Close</button></div>`;
   for(const text of STABLE_RELEASE_HIGHLIGHTS)dialog.querySelector('.stable-highlights ul').append(node('li','',text));
   dialog.querySelector('[data-patches]').onclick=()=>openPatchNotes(dialog);

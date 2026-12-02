@@ -64,3 +64,6 @@
 .welcome-shell{background:linear-gradient(150deg,var(--panel),color-mix(in srgb,var(--bg) 96%,transparent))}
 .welcome-emblem svg{width:62px;height:62px;stroke-width:1.7}
 @media(max-width:600px){#welcome-dialog{inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0}.welcome-emblem svg{width:50px;height:50px}}
+/* Support link stands out slightly from the other footer links. */
+.welcome-footer a.coffee-button{color:#f2c46b;background:color-mix(in srgb,#f2c46b 12%,transparent);border:1px solid color-mix(in srgb,#f2c46b 35%,transparent);border-radius:999px;padding:3px 10px}
+.welcome-footer a.coffee-button:hover,.welcome-footer a.coffee-button:focus-visible{color:#ffd68a;background:color-mix(in srgb,#f2c46b 20%,transparent)}
