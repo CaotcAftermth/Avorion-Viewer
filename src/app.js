@@ -1050,9 +1050,13 @@ function renderArea(node){
 
 function emptyState(){
   const card=document.createElement('section');card.className='empty-state';
-  card.innerHTML='<p>Drop a Model Project or Avorion XML here.</p>';
-  if(!embedded)card.append(button('Open Project','Open Project…',()=>openSavePicker(),'setting-button'));
-  card.append(button('Welcome','Open Welcome',()=>welcome?.open(),'primary'));
+  card.innerHTML='<p>Drag and Drop an .avproject or Avorion .xml here</p>';
+  const welcomeButton=button('Welcome','Open Welcome',()=>welcome?.open(),'primary');
+  if(embedded){card.append(welcomeButton);return card;}
+  // Equal side columns keep both gray buttons the same width around Welcome.
+  const row=document.createElement('div');row.className='empty-open-row';
+  row.append(button('Open AV Project','Open AV Project',()=>openSavePicker(),'setting-button'),welcomeButton,button('Open XML','Open XML',()=>importXml(),'setting-button'));
+  card.append(row);
   return card;
 }
 function textureBadge(){
