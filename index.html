@@ -4,7 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#282828">
-  <meta name="description" content="View, inspect and repaint Avorion ships in a browser.">
+  <meta name="description" content="Free browser-based viewer for Avorion ships and turrets. Inspect blocks, repaint colors, check weapon coverage, and export images, blueprints and 3D models.">
+  <link rel="canonical" href="https://avorion-viewer.com/">
+  <!-- Link previews (Discord, Steam, social sites). -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Avorion Viewer">
+  <meta property="og:title" content="Avorion Viewer">
+  <meta property="og:description" content="View, inspect and repaint Avorion ships and turrets in your browser. Nothing to install; models stay on your device.">
+  <meta property="og:url" content="https://avorion-viewer.com/">
+  <meta property="og:image" content="https://avorion-viewer.com/docs/assets/workspace.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Avorion Viewer","url":"https://avorion-viewer.com/","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser with WebGL2)","browserRequirements":"Requires WebGL2","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser-based viewer for Avorion ship and turret designs: inspect blocks, repaint colors, check weapon coverage, and export images, blueprints and 3D models."}</script>
   <title>avorion-viewer.com</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./src/styles.css">
@@ -13,7 +23,7 @@
   <link rel="stylesheet" href="./src/welcome.css">
 </head>
 <body>
-  <div id="app">
+  <div id="app" data-nosnippet>
     <header id="topbar" aria-label="Application menu">
       <button type="button" class="brand" title="Open Welcome" aria-label="Open Welcome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 19H2Z"/><path d="m12 8 5 8H7Z"/></svg></button>
       <nav id="main-menu" aria-label="Main menu"></nav>
@@ -33,7 +43,7 @@
   <div id="menu" class="popup" role="menu" hidden></div>
   <div id="operation-overlay" hidden></div>
   <div id="toast" role="status" hidden></div>
-  <div id="drop-overlay" hidden><div><b>Drop to open</b><span>Model Project, Workspace Profile, Avorion XML, or textures</span></div></div>
+  <div id="drop-overlay" hidden data-nosnippet><div><b>Drop to open</b> <span>Model Project, Workspace Profile, Avorion XML, or textures</span></div></div>
   <dialog id="help-dialog">
     <p><a href="docs/" target="_blank" rel="noopener noreferrer">Documentation: editors, features &amp; window system ↗</a></p>
     <div class="dialog-heading"><span class="eyebrow">QUICK START</span><button class="icon-button" data-close aria-label="Close help">×</button></div>
