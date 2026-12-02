@@ -1,4 +1,5 @@
 import { matchesBinding, mappedNavigation } from './keymaps.js';
+import { t } from './i18n.js';
 // Shared camera math for mouse gestures, keyboard shortcuts, and navigation UI.
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 export const STEP = Math.PI / 12;
@@ -123,6 +124,12 @@ export function viewLabel(view) {
   const axis = Math.abs(view.roll || 0) < 1e-5 && Object.entries(AXIS_VIEWS).find(([, [yaw, pitch]]) => Math.abs(wrap(view.yaw - yaw)) < 1e-5 && Math.abs(view.pitch - pitch) < 1e-5);
   const name = axis ? axis[0][0].toUpperCase() + axis[0].slice(1) : 'User';
   return `${name} ${view.projection === 'perspective' ? 'Perspective' : 'Orthographic'}`;
+}
+
+// viewLabel stays English because callers match on it ("User", "top "); show this one.
+export function displayViewLabel(view) {
+  const label = viewLabel(view), full = t(label);
+  return full !== label ? full : label.split(' ').map(t).join(' ');
 }
 
 export function frameBounds(view, points, width, height, fill=.72) {

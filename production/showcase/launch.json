@@ -1,0 +1,79 @@
+{
+  "brand": {
+    "name": "AVORION VIEWER",
+    "url": "avorion-viewer.com",
+    "accent": "#e9a15b",
+    "background": "#080e18",
+    "tagline": "Your creations, beyond the game.",
+    "benefits": "Free. Browser-based. No installation.",
+    "cta": "Available now."
+  },
+  "ship": "../../docs/site/examples/tachi.xml",
+  "shipName": "Tachi",
+  "turret": "../../docs/site/examples/mining-laser-turret-small.xml",
+  "turretName": "Mining Laser Turret (Small)",
+  "component": {
+    "name": "Tachi mounting collar",
+    "extract": "turretDesign > base > plan"
+  },
+  "textures": "C:/Program Files (x86)/Steam/steamapps/common/Avorion/data/textures/blocks",
+  "paint": {
+    "from": "ffff4500",
+    "to": "ff23bdb3"
+  },
+  "workshop": {
+    "views": ["media/workshop-front.jpg", "media/workshop-three-quarter.jpg"],
+    "item": "https://steamcommunity.com/sharedfiles/filedetails/?id=2849905413",
+    "model": "3a57eea11aa943cdb88ec94da7f26336",
+    "exportStill": "../../docs/site/assets/obj-export-dialog.png",
+    "modelStill": "../../docs/site/assets/sketchfab-model-page.png",
+    "workshopStill": "../../docs/site/assets/steam-workshop-sketchfab-viewer.png"
+  },
+  "camera": {
+    "opening": [
+      [0, 0.89, 0.19, 1.3],
+      [1, 1.11, 0.3, 1]
+    ],
+    "explore": [
+      [0, 1.11, 0.3, 1],
+      [1, 1.47, 0.44, 1.35]
+    ],
+    "turntable": [
+      [0, 0.82, 0.32, 1],
+      [1, 1.55, 0.32, 1]
+    ]
+  },
+  "scenes": [
+    {
+      "id": "opening",
+      "seconds": 4,
+      "title": "Your creations, beyond the game."
+    },
+    {
+      "id": "explore",
+      "seconds": 5,
+      "title": "Every angle. Every detail."
+    },
+    {
+      "id": "customize",
+      "seconds": 5,
+      "title": "Make it your own."
+    },
+    {
+      "id": "create",
+      "seconds": 5,
+      "title": "From builds to blueprints."
+    },
+    {
+      "id": "share",
+      "seconds": 6,
+      "title": "Let others explore your creations."
+    },
+    {
+      "id": "closing",
+      "seconds": 5,
+      "title": "AVORION VIEWER"
+    }
+  ],
+  "discordBytes": 9500000
+}

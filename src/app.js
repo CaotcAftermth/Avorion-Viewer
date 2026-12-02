@@ -72,14 +72,14 @@ import { blockGallery, isBlockGallery, applyGalleryEdit, BLOCK_GALLERY_NAME } fr
 import { openBlockWorkspace } from './block-workspace.js';
 import { textureLibrary, releaseGameModel, refreshGameTextures, socketExposed, gameParams } from './game-renderer.js';
 import { matchesBinding, modifierActive, bindingFor, shortcutLabel, KEYMAPS } from './keymaps.js';
-import { mountViewCube, selectCubeView, homeCubeView, rotatePoleView } from './view-cube.js';
+import { mountViewCube, cubeViewName, selectCubeView, homeCubeView, rotatePoleView } from './view-cube.js';
 import { EDITORS, uid, clamp, area, split, defaults, leaves, find, parentOf, cloneTree, splitArea, joinArea, swapAreas, minimum, ratioBounds, validateState } from './layout.js';
 import { icon } from './icons.js';
 import { mountViewport } from './viewport.js';
 import { createPreferencesStore, sectionById, THEMES, EDITOR_THEMES, editorTheme } from './preferences.js';
 import { mountPreferences } from './preferences-editor.js';
-import { setLanguage, onLanguageChange, t, translateDom } from './i18n.js';
-import { ensureCamera, orbit, pan, zoom, dolly, alignView, opposite, frameBounds, navigationKey, viewLabel, REFERENCE_VERTICES } from './navigation.js';
+import { setLanguage, onLanguageChange, t, tf, translateDom, observeDom } from './i18n.js';
+import { ensureCamera, orbit, pan, zoom, dolly, alignView, opposite, frameBounds, navigationKey, viewLabel, displayViewLabel, REFERENCE_VERTICES } from './navigation.js';
 import {statusHint} from './status-hints.js';
 import { layoutPropertyRows } from './property-rows.js';
 import { applyPropertySearch, searchTerms } from './property-search.js';
@@ -348,7 +348,7 @@ function projectDirty(){
 
 function updateProjectTitle(){
   const name=scene.project?.name||scene.model?.fileName||t('Untitled');
-  const status=projectDirty()?' · Unsaved project changes':scene.project?' · Project':' · '+t('Local session');
+  const status=' · '+t(projectDirty()?'Unsaved project changes':scene.project?'Project':'Local session');
   const title=$('.project-title');
   title.textContent=name+status;
   title.title=name+status;
@@ -1072,7 +1072,7 @@ function renderViewport(body,node){
   ensureViewportOptions(node.view);
   body.classList.add('viewport');if(!node.toolbar)body.classList.add('collapse-toolbar');if(node.sidebar)body.classList.add('sidebar-visible');body.style.setProperty('--sidebar-width',`${node.sidebarWidth}px`);
   ensureCamera(node.view);
-  body.innerHTML=`<canvas aria-label="3D Avorion viewport" tabindex="0"></canvas><div class="viewport-meta"><div class="view-label">${viewLabel(node.view)}</div><div>${scene.loaded?`(1) Collection | <strong>${escape(scene.model?.fileName||BLOCK_GALLERY_NAME)}</strong>`:'Collection | Empty scene'}</div></div><div class="viewport-statistics"></div><div class="viewport-footer"><span class="demo-badge">AVORION</span><span data-render-status hidden></span></div><div class="region-zoom-hint">Zoom region · LMB in / MMB out · Esc cancel</div>`;
+  body.innerHTML=`<canvas aria-label="${t('3D Avorion viewport')}" tabindex="0"></canvas><div class="viewport-meta"><div class="view-label">${displayViewLabel(node.view)}</div><div>${scene.loaded?`(1) ${t('Collection')} | <strong data-no-translate>${escape(scene.model?.fileName||BLOCK_GALLERY_NAME)}</strong>`:`${t('Collection')} | ${t('Empty scene')}`}</div></div><div class="viewport-statistics"></div><div class="viewport-footer"><span class="demo-badge">AVORION</span><span data-render-status hidden></span></div><div class="region-zoom-hint">${t('Zoom region · LMB in / MMB out · Esc cancel')}</div>`;
   if(assetDraft){const state=document.createElement('div');state.className='turret-preview-state';state.dataset.turretPreviewState='';state.textContent=scene.turretStudio?.previewLabel()||'';body.append(state);}
   if(assetDraft&&scene.turretStudio){
     const runtime=scene.turretStudio,notice=document.createElement('div');notice.className='preset-camera-lock-notice';notice.setAttribute('role','status');notice.setAttribute('aria-label','Preset camera lock notice');
@@ -1092,7 +1092,7 @@ function renderViewport(body,node){
   const axes=document.createElement('div');axes.className='axis-widget';axes.dataset.navDrag='orbit';axes.title='Drag to orbit · Click an axis to align';
   for(const [axis,name,vector] of [['z','top',[0,0,1]],['z','bottom',[0,0,-1]],['y','back',[0,1,0]],['y','front',[0,-1,0]],['x','right',[1,0,0]],['x','left',[-1,0,0]]]){
     const negative=vector.some(v=>v<0);
-    const b=button(`${name[0].toUpperCase()+name.slice(1)} view`,`${negative?'−':''}${axis.toUpperCase()}`,()=>{
+    const b=button(tf('{0} view',cubeViewName(name)),`${negative?'−':''}${axis.toUpperCase()}`,()=>{
       if(viewLabel(node.view).toLowerCase().startsWith(`${name} `))navigate(node,{action:'opposite'});
       else setView(node,name);
     },`axis-${axis}${negative?' negative-axis':''}`);b.dataset.axis=JSON.stringify(vector);axes.append(b);
@@ -1444,7 +1444,7 @@ preferences.subscribe(()=>{
   refreshStatusHint();
 });
 // Load the interface language before the first paint so English does not flash.
-requestedLanguage=preferences.value.language;await setLanguage(requestedLanguage);translateStatic();
+requestedLanguage=preferences.value.language;await setLanguage(requestedLanguage);translateStatic();observeDom(document.body);
 if(textureLibrary.resolution!==requestedTextureResolution)await textureLibrary.setResolution(requestedTextureResolution);
 render();save();
 void Promise.resolve(assetPersistence.start()).then(async()=>{if(crashStorage)forgetCrashRecords(crashStorage,await crashesAtStart);if(!embedded&&!scene.loaded)welcome.open();});

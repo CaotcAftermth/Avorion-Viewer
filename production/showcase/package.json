@@ -1,0 +1,27 @@
+{
+  "name": "avorion-viewer-showcase",
+  "version": "1.0.0",
+  "scripts": {
+    "render": "node produce.mjs",
+    "preview": "node produce.mjs --preview",
+    "sample": "node produce.mjs --sample",
+    "studio": "remotion studio composition.jsx --no-open"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.534",
+    "@remotion/cli": "4.0.534",
+    "@remotion/renderer": "4.0.534",
+    "ffmpeg-static": "5.3.0",
+    "ffprobe-static": "3.1.0",
+    "playwright": "1.65.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.534"
+  },
+  "overrides": {
+    "ws": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "type": "module",
+  "private": true
+}

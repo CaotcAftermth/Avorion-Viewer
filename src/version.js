@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.1.14';
+export const APP_VERSION = '1.1.15';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,12 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.1.15',date:'2026-12-02',title:'Expanded interface translations',changes:[
+  'Expanded German, Spanish, French, Japanese, Polish, Brazilian Portuguese, Russian and Simplified Chinese translations across editors, dialogs, tools and status messages.',
+  'Translate dynamically added interface text and messages, and refresh visible text when switching languages.',
+  'Localized viewport labels, navigation cube faces and tooltips, region zoom hints, project status and exported view labels. Long navigation cube labels fit within their faces.',
+  'Keep model file names and individual block labels unchanged during interface translation.'
+ ]},
  {version:'1.1.14',date:'2026-12-01',title:'Documentation image alignment',changes:['Center documentation figures inside their image links at every display density, including Sketchfab & Steam Workshop screenshots.']},
  {version:'1.1.13',date:'2026-12-01',title:'Community links',changes:['The title bar links to Sketchfab (upload models and link them to Steam), GitHub (upload and access your models) and Discord. Links open in a new tab.','New manual page Sketchfab & Steam Workshop: export an OBJ, host it on Sketchfab, and attach it to a Steam Workshop item.']},
  {version:'1.1.12',date:'2026-12-01',title:'Restore defaults everywhere',changes:['Adjustable settings across Preferences, viewport popovers, export dialogs, Weapon Coverage, Turret Studio, turret cameras, socket display, scene states and the paint toolbar show a restore-default icon beside modified values. Restore returns that setting to its factory default. Keymap Reset now uses the same icon.']},

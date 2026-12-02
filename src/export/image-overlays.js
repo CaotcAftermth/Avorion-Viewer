@@ -1,5 +1,5 @@
 import {cubeFaces} from '../view-cube.js';
-import {viewLabel} from '../navigation.js';
+import {displayViewLabel} from '../navigation.js';
 // Capture overlay drawing instructions, never pixels from the live viewport.
 // SVG styles are inlined so navigation glyphs remain entirely local.
 export async function captureViewportOverlays(canvas){
@@ -38,7 +38,7 @@ export function drawCapturedOverlays(ctx,commands,options,sourceSize,width,heigh
     else if(c.type==='rect'){ctx.beginPath();ctx.roundRect(c.x,c.y,c.width,c.height,c.radius);ctx.fillStyle=c.color;ctx.fill();if(c.lineWidth){ctx.lineWidth=c.lineWidth;ctx.strokeStyle=c.border;ctx.stroke();}}
     else{ctx.font=c.font;ctx.fillStyle=c.color;c.text.split('\n').forEach((text,i)=>ctx.fillText(text,c.x,c.y+i*c.lineHeight));}
   }
-  if(options.labels&&(changed||!commands.some(c=>c.group==='labels'))){ctx.font='12px sans-serif';ctx.fillStyle='#ddd';ctx.fillText(viewLabel(view),12,12);ctx.fillText(snapshot.shipName,12,30);}
+  if(options.labels&&(changed||!commands.some(c=>c.group==='labels'))){ctx.font='12px sans-serif';ctx.fillStyle='#ddd';ctx.fillText(displayViewLabel(view),12,12);ctx.fillText(snapshot.shipName,12,30);}
   if(options.gizmos&&(changed||!commands.some(c=>c.group==='gizmos'))){
     ctx.save();ctx.translate(sourceSize.width-110,8);ctx.font='8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(const face of cubeFaces(view)){

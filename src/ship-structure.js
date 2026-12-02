@@ -93,7 +93,7 @@ export function mountShipStructure(host,node,scene,{getPreferences,getView=()=>(
   function row(label,ids,{kind='group',expanded=false,toggle}={}){
     const el=document.createElement('div');el.className='ship-row ship-'+kind;el.dataset.rowIndex=String(renderingIndex);
     if(toggle){const arrow=document.createElement('button');arrow.type='button';arrow.className='ship-expand';arrow.textContent=expanded?'▾':'▸';arrow.setAttribute('aria-label','Expand '+label);arrow.setAttribute('aria-expanded',String(expanded));arrow.onclick=toggle;el.append(arrow);}
-    const name=document.createElement('button');name.type='button';name.className='ship-name';name.textContent=label;name.title=kind==='block'?'Viewer-generated ID; not the native XML item index':label;
+    const name=document.createElement('button');name.type='button';name.className='ship-name';name.textContent=label;name.title=kind==='block'?'Viewer-generated ID; not the native XML item index':label;if(kind==='block')name.dataset.noTranslate='';
     name.onclick=e=>select(ids,e.ctrlKey||e.metaKey);name.ondblclick=()=>focus(ids);el.append(name);
     const eye=document.createElement('button');eye.type='button';eye.className='ship-eye';eye.onclick=()=>visibility(ids,'toggle');el.append(eye);
     const isolate=document.createElement('button');isolate.type='button';isolate.className='ship-isolate';isolate.textContent='⊙';isolate.setAttribute('aria-label','Isolate '+label);isolate.title='Isolate';isolate.onclick=()=>visibility(ids,isIsolated(scene,ids)?'all':'isolate');el.append(isolate);

@@ -1,5 +1,13 @@
 import { area } from './layout.js';
 import { basis, dot } from './navigation.js';
+import { t, tf, currentLanguage } from './i18n.js';
+const capital=word=>word[0].toUpperCase()+word.slice(1);
+// Localized direction words ("top-front-right" → "Oben Vorne Rechts"), reusing the
+// menu's Front/Back/Left/Right/Top/Bottom translations.
+export const cubeViewName=name=>name.split('-').map(word=>t(capital(word))).join(' ');
+// Faces are 46 units wide; squeeze long translated words (IZQUIERDA, ARRIÈRE) to fit.
+const FACE_TEXT_WIDTH=40;
+const textWidth=text=>[...text].reduce((sum,ch)=>sum+(/[⺀-￯]/.test(ch)?9:6.2),0);
 const faces=[
   ['front',[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],
   ['back',[0,1,0],[[1,1,-1],[-1,1,-1],[-1,1,1],[1,1,1]]],
@@ -70,23 +78,25 @@ export function cubeCommand(action) {
   return {left:{action:'orbit',x:quarter/.008,y:0},right:{action:'orbit',x:-quarter/.008,y:0},up:{action:'orbit',x:0,y:quarter/.008},down:{action:'orbit',x:0,y:-quarter/.008},home:{action:'home'},clockwise:{action:'pole-roll',value:1},counterclockwise:{action:'pole-roll',value:-1}}[action];
 }
 export function mountViewCube(host,onAlign,onNavigate) {
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('aria-label','Navigation view cube');host.append(svg);
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('aria-label',t('Navigation view cube'));host.append(svg);
   const surfaces=document.createElementNS(ns,'g'),targets=document.createElementNS(ns,'g'),labels=document.createElementNS(ns,'g');
   surfaces.classList.add('cube-surfaces');targets.classList.add('cube-targets');labels.classList.add('cube-labels');svg.append(surfaces,targets,labels);
   const elements=new Map(),regions=new Map();
   for(const [name] of faces){
-    const polygon=document.createElementNS(ns,'polygon'),label=document.createElementNS(ns,'text');label.textContent=name.toUpperCase();label.setAttribute('x','0');label.setAttribute('y','0');surfaces.append(polygon);labels.append(label);elements.set(name,{polygon,label});
+    const polygon=document.createElementNS(ns,'polygon'),label=document.createElementNS(ns,'text');label.textContent=t(capital(name)).toLocaleUpperCase(currentLanguage());
+    if(textWidth(label.textContent)>FACE_TEXT_WIDTH){label.setAttribute('textLength',String(FACE_TEXT_WIDTH));label.setAttribute('lengthAdjust','spacingAndGlyphs');}
+    label.setAttribute('x','0');label.setAttribute('y','0');surfaces.append(polygon);labels.append(label);elements.set(name,{polygon,label});
   }
   for(const [name,direction] of Object.entries(CUBE_VIEWS)){
     const group=document.createElementNS(ns,'g'),path=document.createElementNS(ns,'path'),title=document.createElementNS(ns,'title');
     const kind=direction.filter(Boolean).length===1?'face':direction.filter(Boolean).length===2?'edge':'corner';
-    const label=name.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
-    group.dataset.cubeRegion=name;group.classList.add('cube-region','cube-region-'+kind);group.setAttribute('role','button');group.setAttribute('aria-label',label+' cube '+kind);title.textContent=label+' view';group.append(title,path);targets.append(group);regions.set(name,{group,path});
+    const label=tf('{0} view',cubeViewName(name));
+    group.dataset.cubeRegion=name;group.classList.add('cube-region','cube-region-'+kind);group.setAttribute('role','button');group.setAttribute('aria-label',label);title.textContent=label;group.append(title,path);targets.append(group);regions.set(name,{group,path});
     group.addEventListener('click',()=>onAlign(name));group.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();onAlign(name);}});
   }
   for(const [action,label,glyph] of [['left','View left','◀'],['right','View right','▶'],['up','View above','▲'],['down','View below','▼'],['home','Home','⌂'],['counterclockwise','Rotate counterclockwise','↶'],['clockwise','Rotate clockwise','↷']]){
-    const button=document.createElement('button');button.type='button';button.className='cube-control cube-'+action;button.dataset.cubeControl=action;button.textContent=glyph;button.setAttribute('aria-label',action==='home'?label:label+' 90°');button.title=action==='home'?'Home · Default perspective view':label+' 90°';
-    if(action==='home')button.title='Home · Top Front Right';
+    const button=document.createElement('button');button.type='button';button.className='cube-control cube-'+action;button.dataset.cubeControl=action;button.textContent=glyph;
+    const text=action==='home'?t('Home view'):t(label)+' 90°';button.setAttribute('aria-label',text);button.title=action==='home'?text+' · '+cubeViewName('top-front-right'):text;
     button.addEventListener('pointerdown',event=>event.stopPropagation());
     button.addEventListener('click',event=>{event.stopPropagation();onNavigate(cubeCommand(action));});host.append(button);
   }

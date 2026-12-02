@@ -1,3 +1,4 @@
+import {tf} from './i18n.js';
 import {viewportContrast} from './viewport-contrast.js';
 import {updateCoverageResolution} from './turrets/coverage-state.js';
 import {coverageLegendAnimating} from './turrets/coverage-types.js';
@@ -34,7 +35,7 @@ import { hullRendererStatus, imageRenderBusy, drawGame, pickGame, pickGamePoint,
 import { liveBlocks, simplified, viewportHiddenIds, engineEffectHiddenIds } from './ship-structure.js';
 import { selectCubeView } from './view-cube.js';
 import { matchesBinding, modifierActive, bindingFor, shortcutLabel } from './keymaps.js';
-import { basis, dot, ensureCamera, cameraPoint, projectCamera, clipNear, orbit, pan, zoom, dolly, alignView, snapAxis, viewLabel, dragMode, zoomRegion, REFERENCE_VERTICES } from './navigation.js';
+import { basis, dot, ensureCamera, cameraPoint, projectCamera, clipNear, orbit, pan, zoom, dolly, alignView, snapAxis, viewLabel, displayViewLabel, dragMode, zoomRegion, REFERENCE_VERTICES } from './navigation.js';
 import { FACTORY_PREFERENCES, THEMES, editorTheme } from './preferences.js';
 import { reportError } from './app-log.js';
 
@@ -253,9 +254,9 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
       ctx.fillRect(rect.x,rect.y,rect.width,rect.height);ctx.strokeRect(rect.x,rect.y,rect.width,rect.height);ctx.setLineDash([]);
     }
     const footer=body.querySelector('[data-render-status]');if(footer){footer.textContent=scene.renderPreparing?'Preparing large model…':scene.renderError||hullRendererStatus(scene);footer.hidden=!footer.textContent;}
-    const hint=body.querySelector('.region-zoom-hint');if(hint)hint.textContent='Zoom region · '+shortcutLabel(bindingFor('regionIn',preferences))+' in / '+shortcutLabel(bindingFor('regionOut',preferences))+' out · '+shortcutLabel(bindingFor('cancel',preferences))+' cancel';
+    const hint=body.querySelector('.region-zoom-hint');if(hint)hint.textContent=tf('Zoom region · {0} in / {1} out · {2} cancel',shortcutLabel(bindingFor('regionIn',preferences)),shortcutLabel(bindingFor('regionOut',preferences)),shortcutLabel(bindingFor('cancel',preferences)));
     const label = body.querySelector('.view-label');
-    if (label) label.textContent = viewLabel(view);
+    if (label) label.textContent = displayViewLabel(view);
     const stats=body.querySelector('.viewport-statistics');
     const hidden=viewportHiddenIds(scene,view);
     const statsInputs=[liveBlocks(scene),hidden,scene.selectedIds,scene.visible,view.showThinBlocks,view.grid,gridSpacing(view,width,height)];
