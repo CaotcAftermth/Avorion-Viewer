@@ -1075,3 +1075,8 @@ button.restore-default.restore-default:hover,button.restore-default.restore-defa
 .about-dialog .about-support{font-size:12px;color:var(--muted);margin:4px 0 0}
 .about-dialog .about-support a{color:#f2c46b;text-decoration:none;font-weight:500;white-space:nowrap}
 .about-dialog .about-support a:hover,.about-dialog .about-support a:focus-visible{text-decoration:underline}
+/* Author credit beside the version in the status bar. */
+#statusbar .made-by{white-space:nowrap;color:#8a8a8a}
+#statusbar .made-by-heart{font-size:9px}
+@media(max-width:950px){#statusbar .made-by{display:none}}
+.about-dialog .about-credit{font-size:12px;color:var(--muted);margin:0 0 10px}

@@ -145,6 +145,7 @@ export function openAbout({ openFeedback: feedback } = {}) {
   const dialog = node('dialog'); dialog.id = 'about-dialog'; dialog.className = 'about-dialog'; dialog.setAttribute('aria-labelledby', 'about-title');
   dialog.innerHTML = `<div class="dialog-heading"><span class="eyebrow">ABOUT</span><button type="button" class="icon-button" data-close aria-label="Close">×</button></div>
     <h2 id="about-title">Avorion Viewer <span class="about-version" data-no-translate></span></h2>
+    <p class="about-credit" data-no-translate>Made with <span role="img" aria-label="love">❤️</span> by CaotcAftermth</p>
     <p>Version 1.0 was the first stable release. Explore the stable-release additions and earlier milestones below, newest first.</p>
     <details class="stable-highlights" open><summary>1.0.0 — Additions after 0.12</summary><ul></ul></details><ol class="about-areas"></ol>
     <p class="about-support">Avorion Viewer is free and built in spare time. If it helps you, you can <a class="coffee-button" href="https://www.buymeacoffee.com/CaotcAftermth" target="_blank" rel="noopener noreferrer">buy me a coffee <span aria-hidden="true">↗</span></a></p>
