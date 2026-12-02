@@ -92,3 +92,6 @@
 .image-export .export-advanced .export-field{margin:9px 0;}
 
 .blueprint-dialog .restore-default{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;padding:3px;color:inherit;}.blueprint-dialog .restore-default svg{width:16px;height:16px;}.blueprint-dialog .export-field>span{flex:1;}.blueprint-dialog .export-field>.restore-default{margin-left:-5px;}
+.export-field>span{flex:1;}.export-field>.restore-default{margin-left:-5px;}
+.export-dialog .restore-default[hidden],.blueprint-dialog .restore-default[hidden]{display:inline-flex!important;visibility:hidden;pointer-events:none;}
+.export-field>.restore-slot{flex:0 0 22px;margin-left:-5px;}

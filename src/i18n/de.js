@@ -373,7 +373,7 @@ export default {
  "Save Preferences": "Einstellungen speichern",
  "No unsaved preference changes. Change a preference to enable saving.": "Keine ungespeicherten Änderungen. Ändere eine Einstellung, um Speichern zu aktivieren.",
  "Preferences already match the saved values. Change a preference to enable reverting.": "Die Einstellungen entsprechen bereits den gespeicherten Werten. Ändere eine Einstellung, um Wiederherstellen zu aktivieren.",
- "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; Reset restores the default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "Klicke auf eine Belegung, um Tasten, eine Maustaste oder das Mausrad aufzunehmen. Escape bricht die Aufnahme ab. Löschen hebt die Belegung auf; Zurücksetzen stellt den Standard wieder her. Textbearbeitung und normale Steuerungsnavigation behalten ihre nativen Tasten. Eingabe-Emulation hat Vorrang, wenn aktiviert.",
+ "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; the restore icon returns a changed binding to its default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "Klicke auf eine Belegung, um Tasten, eine Maustaste oder das Mausrad aufzunehmen. Escape bricht die Aufnahme ab. Löschen hebt die Belegung auf; das Wiederherstellen-Symbol setzt eine geänderte Belegung auf den Standard zurück. Textbearbeitung und normale Steuerungsnavigation behalten ihre nativen Tasten. Eingabe-Emulation hat Vorrang, wenn aktiviert.",
  "New Sky": "Neuer Himmel",
  "Show World in Viewports": "Welt in Ansichten zeigen",
  "None": "Keine",

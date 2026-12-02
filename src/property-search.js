@@ -53,6 +53,8 @@ function controlValue(control){
 function unitText(el){
   const parts=[visibleText(el)];
   for(const node of [el,...el.querySelectorAll('*')]){
+    // Restore buttons name their setting; they are not search content.
+    if(node.closest('.restore-default'))continue;
     if(node.matches(VALUE))parts.push(controlValue(node));
     if(node.hasAttribute('aria-label'))parts.push(node.getAttribute('aria-label'));
   }

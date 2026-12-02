@@ -1,6 +1,11 @@
 import {THRUSTER_DIRECTIONS,THRUSTER_DIRECTION_DESCRIPTION} from './thruster-settings.js';
 import {t} from './i18n.js';
 import {propertyDataRow,propertyPanel} from './property-ui.js';
+import {FIELDS} from './preferences.js';
+import {attachRestoreDefault} from './restore-default.js';
+// Scene controls edit preferences; restore uses each preference's factory default.
+const restorePreference=(input,preferences,key,label)=>attachRestoreDefault(input,{label,defaultValue:FIELDS[key].default,read:()=>preferences.value[key],parent:input.closest('label'),
+ restore:value=>{preferences.set(key,value);if(input.type==='checkbox')input.checked=preferences.value[key];else input.value=preferences.value[key];}});
 import {liveBlocks,viewportHiddenIds,isThinBlock,thinBlockThreshold} from './ship-structure.js';
 export function modelSummary(scene,view){
  const blocks=liveBlocks(scene),hidden=viewportHiddenIds(scene,view||{}),threshold=thinBlockThreshold(scene);
@@ -15,7 +20,7 @@ export function mountEngineState(host,view,preferences){
  for(const [value,label] of [[0,'Idle'],[1,'Cruise'],[2,'Boost']])select.add(new Option(label,value));
  select.value=preferences.value.shaderEngineState;
  select.onchange=()=>preferences.set('shaderEngineState',Number(select.value));
- row.append(select);panel.append(row);
+ row.append(select);restorePreference(select,preferences,'shaderEngineState','Engine State');panel.append(row);
  if(view.display?.shading!=='RENDERED'){
   const note=document.createElement('p');note.className='panel-note';note.textContent='Plumes require Rendered shading.';panel.append(note);
  }
@@ -25,11 +30,11 @@ export function mountThrusterState(host,preferences){
  const row=document.createElement('label');row.className='field-row';row.textContent=t('Thruster Preview');
  const select=document.createElement('select');select.dataset.thrusterState='';select.setAttribute('aria-label','Scene thruster state');
  for(const [value,label] of [[0,'Inactive'],[1,'Active']])select.add(new Option(t(label),value));
- select.value=preferences.value.shaderThrust;select.onchange=()=>preferences.set('shaderThrust',Number(select.value));row.append(select);panel.append(row);
+ select.value=preferences.value.shaderThrust;select.onchange=()=>preferences.set('shaderThrust',Number(select.value));row.append(select);restorePreference(select,preferences,'shaderThrust',t('Thruster Preview'));panel.append(row);
  for(const {name,key} of THRUSTER_DIRECTIONS){
   const row=document.createElement('label');row.className='field-row';row.textContent=t(`Thruster ${name}`);
   const input=document.createElement('input');input.type='checkbox';input.dataset.thrusterDirection=key;input.setAttribute('aria-label',`Scene thruster ${name.toLowerCase()}`);
-  input.checked=preferences.value[key];input.disabled=!preferences.value.shaderThrust;input.onchange=()=>preferences.set(key,input.checked);row.append(input);panel.append(row);
+  input.checked=preferences.value[key];input.disabled=!preferences.value.shaderThrust;input.onchange=()=>preferences.set(key,input.checked);row.append(input);restorePreference(input,preferences,key,t(`Thruster ${name}`));panel.append(row);
  }
  const note=document.createElement('p');note.className='panel-note';note.textContent=t(THRUSTER_DIRECTION_DESCRIPTION);panel.append(note);
 }

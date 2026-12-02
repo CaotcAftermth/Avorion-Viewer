@@ -373,7 +373,7 @@ export default {
  "Save Preferences": "Сохранить настройки",
  "No unsaved preference changes. Change a preference to enable saving.": "Нет несохранённых изменений. Измените настройку, чтобы включить сохранение.",
  "Preferences already match the saved values. Change a preference to enable reverting.": "Настройки уже совпадают с сохранёнными. Измените настройку, чтобы включить возврат.",
- "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; Reset restores the default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "Нажмите на назначение, чтобы записать клавиши, кнопку мыши или колесо. Escape отменяет запись. «Очистить» снимает назначение; «Сбросить» восстанавливает значение по умолчанию. Редактирование текста и стандартная навигация по элементам сохраняют свои клавиши. Эмуляция ввода имеет приоритет, если включена.",
+ "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; the restore icon returns a changed binding to its default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "Нажмите на назначение, чтобы записать клавиши, кнопку мыши или колесо. Escape отменяет запись. «Очистить» снимает назначение; значок восстановления возвращает изменённое назначение к значению по умолчанию. Редактирование текста и стандартная навигация по элементам сохраняют свои клавиши. Эмуляция ввода имеет приоритет, если включена.",
  "New Sky": "Новое небо",
  "Show World in Viewports": "Показать мир в окнах вида",
  "None": "Нет",

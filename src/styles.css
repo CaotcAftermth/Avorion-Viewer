@@ -1045,3 +1045,26 @@ dialog.texture-quick-preview{width:fit-content;max-width:calc(100vw - 24px);max-
 
 .patch-notes-dialog.side-notes::backdrop{background:transparent;backdrop-filter:none;}
 @media(max-width:1099px){#patch-notes-dialog.side-notes{left:15px!important;top:20px!important;width:calc(100vw - 30px)!important;}#about-dialog{margin-left:auto!important;}}
+
+/* Restore-default buttons sit to the right of a modified setting's value. */
+.restore-default{display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px;width:22px;height:22px;min-width:22px;padding:3px;margin:0 0 0 2px;color:var(--muted);background:none;border:0;border-radius:3px;cursor:pointer;vertical-align:middle}
+.restore-default:hover,.restore-default:focus-visible{color:var(--text);background:color-mix(in srgb,var(--text) 12%,transparent)}
+.restore-default:disabled{opacity:.4;cursor:default}
+.restore-default svg{width:16px;height:16px;pointer-events:none}
+/* Unmodified settings keep an invisible slot so values stay aligned. */
+.restore-default[hidden]{display:inline-flex!important;visibility:hidden;pointer-events:none}
+.viewport-property .restore-default{min-width:22px;background:none;padding:3px}
+.viewport-property .restore-default:hover{background:color-mix(in srgb,var(--text) 12%,transparent)}
+.preference-row>.restore-default{margin-left:-14px}
+/* Narrow areas: label on its own line, then the control with its restore icon. */
+@container(max-width:560px){.preference-row>.restore-default{margin:0 0 4px 0}.preference-row:not(.boolean-row)>.preference-label{flex:0 0 100%}.preference-row:has(>.restore-default)>.preference-control:not(.keymap-control){width:auto;flex:1 1 0}.boolean-row:has(>.restore-default)>.preference-control{width:auto;flex:0 0 auto}}
+/* Panel button styles (e.g. full-width Properties buttons) must not restyle the icon. */
+button.restore-default.restore-default{flex:0 0 22px;width:22px;min-width:22px;height:22px;padding:3px;background:none;border:0}
+button.restore-default.restore-default:hover,button.restore-default.restore-default:focus-visible{background:color-mix(in srgb,var(--text) 12%,transparent)}
+/* Community links sit at the right of the title bar, before the project name. */
+#topbar .community-links{margin-left:auto;display:flex;align-items:center;gap:2px}
+#topbar .community-links+.project-title{margin-left:0}
+#topbar .community-links a{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:4px;color:var(--text);opacity:.85}
+#topbar .community-links a:hover,#topbar .community-links a:focus-visible{opacity:1;background:color-mix(in srgb,var(--text) 12%,transparent)}
+#topbar .community-links svg{width:16px;height:16px;display:block}
+#topbar .community-links~#help-button{margin-left:0}

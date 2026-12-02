@@ -10,9 +10,10 @@ function layoutRow(row){
     for(const n of [...row.childNodes])if(n!==control&&!n.classList?.contains('property-label'))control.append(n);
     return;
   }
-  let text='';const controls=[];
+  let text='';const controls=[],restores=[];
   for(const n of [...row.childNodes]){
-    if(n.nodeType===3)text+=n.textContent;
+    if(n.nodeType===1&&n.classList.contains('restore-default'))restores.push(n);
+    else if(n.nodeType===3)text+=n.textContent;
     else if(n.nodeType===1&&!isControl(n)&&!controls.length&&!text.trim())text+=n.textContent;
     else if(n.nodeType===1)controls.push(n);
   }
@@ -27,6 +28,8 @@ function layoutRow(row){
   }else{
     label.textContent=text;control.append(...controls);
   }
+  // Restore-default buttons always follow the value.
+  control.append(...restores);
   row.replaceChildren(label,control);
   if(row.classList.contains('check-row'))row.classList.add('field-row');
   row.dataset.layout='columns';

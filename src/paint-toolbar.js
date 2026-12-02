@@ -1,4 +1,7 @@
 import {mountSymmetryControls,shipSymmetryOrigin} from './symmetry-controls.js';
+import {restoreDefaultButton} from './restore-default.js';
+// paintOptions() factory values for the toolbar's adjustable ranges.
+const RANGE_DEFAULTS={radius:0,lensZoom:4,lensSize:200};
 import {viewportHiddenIds,isIsolated} from './ship-structure.js';
 import {modelPalette,modelColorBlocks} from './model-palette.js';
 import {paintOptions} from './paint-tools.js';
@@ -26,7 +29,9 @@ export function mountPaintToolbar(body,area,scene,actions){
  function range(parent,label,key,min,max,step,caption=label){
   const row=el('label',caption+' ');row.className='paint-setting paint-range';const input=el('input'),value=el('output');input.type='range';Object.assign(input,{min,max,step});input.setAttribute('aria-label',label);row.append(input,value);parent.append(row);
   track(row,()=>{input.value=options()[key];value.textContent=options()[key]+(key==='radius'||key==='lensSize'?' px':key==='lensZoom'?'×':'');});
-  input.oninput=()=>value.textContent=input.value+(key==='lensZoom'?'×':' px');input.onchange=()=>change(()=>options()[key]=+input.value);return row;
+  input.oninput=()=>value.textContent=input.value+(key==='lensZoom'?'×':' px');input.onchange=()=>change(()=>options()[key]=+input.value);
+  if(Object.hasOwn(RANGE_DEFAULTS,key))row.append(restoreDefaultButton({label,value:()=>options()[key],defaultValue:RANGE_DEFAULTS[key],restore:value=>change(()=>options()[key]=value)}));
+  return row;
  }
  function panel(parent,title){const d=el('details'),s=el('summary',title);d.open=true;d.append(s);parent.append(d);return d;}
  function popupButton(label,glyph,build){let b; b=button(host,label,glyph,()=>popover(b,label,p=>{p.classList.add('paint-settings-popover');build(p);}));b.setAttribute('aria-haspopup','dialog');return b;}

@@ -10,6 +10,7 @@ import {area} from '../layout.js';
 import {openBlueprintDialog} from './blueprint-dialog.js';
 import { reportError } from '../app-log.js';
 import {ringForProgress} from '../loading-indicator.js';
+import {attachRestoreDefault} from '../restore-default.js';
 
 export function mountImageExport(host,scene,sourceView,context={}){
   const view=sourceView||area().view,canvas=context.canvas;
@@ -57,6 +58,15 @@ export function mountImageExport(host,scene,sourceView,context={}){
     if(busy){if(previewing){pending=previewOnly;controller.abort();}return;}
     void run(previewOnly);
   }
+  // Factory settings for the current export type, matching a fresh type selection.
+  function factoryOptions(){
+    // Same size the dialog opens with (canvas pixels), not the CSS size.
+    const o=imageDefaults(view,canvas?.width||size.width,canvas?.height||size.height,options.type);
+    if(options.type==='turntable'){const factor=Math.min(1,720/o.width,720/o.height);Object.assign(o,{width:Math.round(o.width*factor),height:Math.round(o.height*factor),format:'gif',background:'solid',duration:4,fps:15,direction:'clockwise',camera:'current',elevation:view.pitch*180/Math.PI,margin:.06,framing:'fit'});}
+    if(context.entityName)Object.assign(o,{overlays:false,gizmos:false,labels:false,grid:false,selection:false});
+    o.dimensionCage=(context.preferences||FACTORY_PREFERENCES).dimensionCage!==false;
+    return o;
+  }
   function field(key,label,type,choices){
     const row=el('label');row.className='export-field';const input=el(type==='select'?'select':'input');input.setAttribute('aria-label',label);
     if(type==='select')for(const [value,text] of choices)input.add(new Option(text,value));else input.type=type;
@@ -72,7 +82,10 @@ export function mountImageExport(host,scene,sourceView,context={}){
       if(!context.entityName&&options.type==='blueprint'&&key==='type'&&!initializing)customizeBlueprint();
     };
     if(['number','text','color'].includes(type))input.oninput=()=>{if(options.type!=='turntable'||!['width','height','duration','fps'].includes(key))input.onchange();};
-    row.append(el('span',label),input);controls.append(row);return input;
+    row.append(el('span',label),input);
+    if(key==='type'){const slot=el('span');slot.className='restore-slot';slot.setAttribute('aria-hidden','true');row.append(slot);}
+    else attachRestoreDefault(input,{label,defaultValue:()=>factoryOptions()[key],read:()=>options[key],restore:value=>{options[key]=value;constrain(key);invalidate();sync();},parent:row});
+    controls.append(row);return input;
   }
   const goals=el('fieldset');goals.className='export-goals image-goals';goals.append(el('legend','Export for'));const goalHint=el('p');goalHint.className='export-goal-hint';
   for(const [id,goal] of [...Object.entries(GOALS).filter(([id])=>!context.entityName||!context.turntableOnly&&id!=='turntable'||context.turntableOnly&&id==='turntable'),['custom',{label:'Custom',hint:'Your own combination. Adjust any setting below and under Advanced.'}]]){

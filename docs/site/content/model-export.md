@@ -23,6 +23,8 @@ These are starting settings. Read the selected format, geometry output, scope, a
 | **STL** | Binary `.stl` | Geometry only; no colors, metadata, or built-in unit field |
 | **3MF** | One `.3mf` package | Explicit millimeter units and supported material information |
 
+To show a ship or turret as an interactive model on its Steam Workshop page, export an OBJ and host it on Sketchfab. See [Sketchfab & Steam Workshop](../sketchfab-workshop/).
+
 Mesh exports do not bake the full game-style shader, surface textures, secondary-color blending, glow sprites, or animated effects. Metadata can retain information that the visible mesh material does not reproduce.
 
 Mounted and restored turret geometry participates in supported mesh outputs. An embedded native turret plan that has not become a mounted instance is not automatically a visible mesh. Read warnings and inspect the processed result; keep XML for original game data.

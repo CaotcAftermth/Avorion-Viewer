@@ -3,6 +3,7 @@ import {presetAdjustment,capturePresetAdjustment} from './camera-adjustments.js'
 import {withAuthoringEdit,rebuildAtPlayhead} from './authoring-ui.js';
 import {enhanceNumericFields,numericEditing,cancelNumericEdit} from '../numeric-field.js';
 import {beginPropertyEdit,endPropertyEdit,mountHistory,canMountHistory} from './mounts.js';
+import {attachRestoreDefault} from '../restore-default.js';
 
 export function mountCameraSettings(header,runtime,{view,size}){
  const button=document.createElement('button');button.type='button';button.textContent='Camera Settings';button.setAttribute('aria-label','Camera Settings');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');header.append(button);
@@ -29,18 +30,20 @@ export function mountCameraSettings(header,runtime,{view,size}){
   const choose=field(popup,'Edit preset','select',selected,value=>{selected=value;sync();},CAMERA_PRESETS.filter(id=>id!=='manual').map(id=>[id,CAMERA_LABELS[id]]));
   const note=document.createElement('p');note.className='panel-note';popup.append(note);
   action(popup,'Preview preset',()=>withAuthoringEdit(runtime,()=>{const at=runtime.clock.time,playing=runtime.clock.playing;if(runtime.customPreview())runtime.choosePreviewSource('preview');runtime.setPreviewCamera(selected);runtime.seek(at);if(playing)runtime.play();}));
+  const withDefault=(input,fallback,read,restore)=>{attachRestoreDefault(input,{defaultValue:fallback,read,events:['change'],...(restore?{restore}:{}),parent:input.closest('label')});return input;};
   const attachment=field(popup,'Attach camera to','select',config().attachment,value=>edit(()=>{
    const opt=options(),camera=cinematicCamera(selected,runtime.clock.time,runtime.asset,runtime,opt),base=defaultPresetCamera(selected,runtime.clock.time,runtime.asset,runtime,opt,value);
    write(capturePresetAdjustment(base.camera,camera,size(),runtime.asset,runtime,base.reference,selected,{attachment:value}));
   }),[['preset','Preset behavior'],['base','Base position'],['body','Body position'],['barrel','Barrel position']]);
+  withDefault(attachment,'preset',()=>config().attachment);
   function section(label,open){const details=document.createElement('details'),summary=document.createElement('summary');details.open=open;summary.textContent=label;details.append(summary);popup.append(details);return details;}
   const position=section('Position offsets',true),rotation=section('Rotation offsets',false),lens=section('Lens & distance',false);
   for(const [key,labels,parent,step] of [['position',['Position X','Position Y','Position Z'],position,.01],['rotation',['Camera yaw offset','Camera pitch offset'],rotation,.1]])for(const [index,label] of labels.entries()){
-   const input=field(parent,label,'number',config()[key][index],value=>edit(()=>{const cfg=config();cfg[key][index]=value;write(cfg);}),[],{step:'any'});input.dataset.sensitivity=step;fields.push([input,()=>config()[key][index]]);
+   const input=field(parent,label,'number',config()[key][index],value=>edit(()=>{const cfg=config();cfg[key][index]=value;write(cfg);}),[],{step:'any'});input.dataset.sensitivity=step;fields.push([input,()=>config()[key][index]]);withDefault(input,0,()=>config()[key][index]);
   }
-  const fov=field(lens,'Preset field of view','number',config().fov??options().fov??45,value=>edit(()=>write({...config(),fov:value})),[],{min:5,max:175,step:'any'});fov.dataset.sensitivity='.1';fields.push([fov,()=>config().fov??options().fov??45]);
-  const distance=field(lens,'Preset distance scale','number',config().distanceScale,value=>edit(()=>write({...config(),distanceScale:value})),[],{min:.1,max:10,step:'any'});distance.dataset.sensitivity='.01';fields.push([distance,()=>config().distanceScale]);
-  for(const [index,label] of ['Frame shift X (%)','Frame shift Y (%)'].entries()){const input=field(lens,label,'number',config().frameShift[index]*100,value=>edit(()=>{const cfg=config();cfg.frameShift[index]=value/100;write(cfg);}),[],{min:-100,max:100,step:'any'});input.dataset.sensitivity='.1';fields.push([input,()=>config().frameShift[index]*100]);}
+  const fov=field(lens,'Preset field of view','number',config().fov??options().fov??45,value=>edit(()=>write({...config(),fov:value})),[],{min:5,max:175,step:'any'});fov.dataset.sensitivity='.1';fields.push([fov,()=>config().fov??options().fov??45]);withDefault(fov,()=>options().fov??45,()=>config().fov??options().fov??45,()=>edit(()=>{const cfg=config();delete cfg.fov;write(cfg);}));
+  const distance=field(lens,'Preset distance scale','number',config().distanceScale,value=>edit(()=>write({...config(),distanceScale:value})),[],{min:.1,max:10,step:'any'});distance.dataset.sensitivity='.01';fields.push([distance,()=>config().distanceScale]);withDefault(distance,1,()=>config().distanceScale);
+  for(const [index,label] of ['Frame shift X (%)','Frame shift Y (%)'].entries()){const input=field(lens,label,'number',config().frameShift[index]*100,value=>edit(()=>{const cfg=config();cfg.frameShift[index]=value/100;write(cfg);}),[],{min:-100,max:100,step:'any'});input.dataset.sensitivity='.1';fields.push([input,()=>config().frameShift[index]*100]);withDefault(input,0,()=>config().frameShift[index]*100);}
   const help=document.createElement('p');help.className='panel-note';help.textContent='Attachments follow component position without inheriting its rotation. Offsets use world X/Y/Z axes; the horizon stays level. Settings are shared across turrets and saved automatically. Playback and export use the same settings. Keyframed cameras stay independent.';popup.append(help);
   const capture=action(popup,'Use current view',()=>edit(()=>{const cfg=config(),base=defaultPresetCamera(selected,runtime.clock.time,runtime.asset,runtime,options(),cfg.attachment);write(capturePresetAdjustment(base.camera,view,size(),runtime.asset,runtime,base.reference,selected,cfg));if(!runtime.customPreview())runtime.setPreviewCamera(selected);}));
   action(popup,'Reset this preset',()=>edit(()=>{if(runtime.settings.cameraPresets)delete runtime.settings.cameraPresets[selected];}));

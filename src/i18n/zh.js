@@ -373,7 +373,7 @@ export default {
  "Save Preferences": "保存偏好设置",
  "No unsaved preference changes. Change a preference to enable saving.": "没有未保存的更改。更改任一偏好设置即可保存。",
  "Preferences already match the saved values. Change a preference to enable reverting.": "偏好设置已与保存的值一致。更改任一偏好设置即可还原。",
- "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; Reset restores the default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "点击绑定以录制按键、鼠标按钮或滚轮。Escape 取消录制。“清除”解除绑定；“重置”恢复默认值。文本编辑和标准控件导航保留其原生按键。启用输入模拟时其优先。",
+ "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; the restore icon returns a changed binding to its default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "点击绑定以录制按键、鼠标按钮或滚轮。Escape 取消录制。“清除”解除绑定；恢复图标可将已更改的绑定恢复为默认值。文本编辑和标准控件导航保留其原生按键。启用输入模拟时其优先。",
  "New Sky": "新天空",
  "Show World in Viewports": "在视口中显示世界",
  "None": "无",

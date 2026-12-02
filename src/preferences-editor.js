@@ -6,6 +6,7 @@ import { wireTabs, wirePanels } from './editor-panels.js';
 import { eventBinding, validBinding, shortcutLabel, keymapConflict, matchesBinding } from './keymaps.js';
 import { APP_SECTIONS, matchingPanels, activeViewportTheme } from './preferences.js';
 import { t, tf, onLanguageChange } from './i18n.js';
+import { restoreDefaultButton, syncRestoreDefaults } from './restore-default.js';
 
 const HEX = /^#?([0-9a-f]{6})$/i;
 const EDITOR_COLOR = /^(.+)(Background|Header|Text|Accent)$/;
@@ -68,6 +69,7 @@ export function mountPreferences(host, store, editorState = {}, assets = {}, opt
     status.classList.toggle('has-error', !!store.error);
     status.classList.toggle('is-dirty', store.dirty);
     setDisabled(host.querySelector('[data-revert]'),!store.dirty&&!store.error,t('Preferences already match the saved values. Change a preference to enable reverting.'),t('Revert to Saved Preferences'));
+    syncRestoreDefaults(host);
   }
 
   function renderContent() {
@@ -81,7 +83,7 @@ export function mountPreferences(host, store, editorState = {}, assets = {}, opt
       tab.addEventListener('click', () => { category=section.id;query='';if(search)search.value='';renderContent();nav.querySelector('.active')?.focus(); });
       nav.append(tab);
       if ((!searching && section.id !== category) || !panels.length) continue;
-      const heading=document.createElement('h2');heading.textContent=t(section.label);content.append(heading);if(section.id==='keymap'){heading.dataset.preferenceTip=t('Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; Reset restores the default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.');heading.dataset.uiTooltip=heading.dataset.preferenceTip;}
+      const heading=document.createElement('h2');heading.textContent=t(section.label);content.append(heading);if(section.id==='keymap'){heading.dataset.preferenceTip=t('Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; the restore icon returns a changed binding to its default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.');heading.dataset.uiTooltip=heading.dataset.preferenceTip;}
       for (const panel of panels) {
         const details=document.createElement('details');details.className='preferences-panel';details.open=true;
         const summary=document.createElement('summary');summary.textContent=t(panel.label);details.append(summary);
@@ -122,7 +124,7 @@ export function mountPreferences(host, store, editorState = {}, assets = {}, opt
               input.addEventListener('blur',()=>{stop();});
             }
             const clear=document.createElement('button');clear.type='button';clear.textContent=t('Clear');clear.setAttribute('aria-label',tf('Clear {0} binding',fieldLabel));clear.onclick=()=>assign('');
-            const reset=document.createElement('button');reset.type='button';reset.textContent=t('Reset');reset.setAttribute('aria-label',tf('Reset {0} binding',fieldLabel));reset.onclick=()=>assign(field.default);
+            const reset=restoreDefaultButton({label:fieldLabel,value:()=>store.value[field.key],defaultValue:field.default,restore:value=>assign(value)});
             control.append(input,clear,reset);row.append(label,control);details.append(row,message);controls.set(field.key,input);continue;
           }
           const input=document.createElement(field.type==='paths'?'textarea':field.type==='select'?'select':'input');input.setAttribute('aria-label',fieldLabel);input.setAttribute('aria-description',fieldTip);
@@ -162,7 +164,12 @@ export function mountPreferences(host, store, editorState = {}, assets = {}, opt
             control.classList.add('color-control');control.append(hex);hexInputs.set(field.key,hex);
           }
           if(field.suffix){const suffix=document.createElement('span');suffix.className='preference-suffix';suffix.textContent=t(field.suffix);control.append(suffix);}
-          row.append(label,control);details.append(row);
+          row.append(label,control);
+          // Sits in its own slot after the control, so composite sliders are never overlapped.
+          if(field.default!==undefined)row.append(restoreDefaultButton({label:fieldLabel,
+            value:()=>field.key==='viewportTheme'?activeViewportTheme(store.value):store.value[field.key],
+            defaultValue:field.default,restore:value=>{if(!store.set(field.key,value))sync();},disabled:()=>input.disabled}));
+          details.append(row);
           controls.set(field.key,input);
         }
         content.append(details);

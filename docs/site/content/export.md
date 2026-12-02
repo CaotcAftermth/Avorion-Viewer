@@ -12,6 +12,7 @@ Export turns the working model or viewport into a game file, picture, animation 
 | Painted XML for the game | File > Export Avorion XML… |
 | Screenshot, transparent render, blueprint or turntable | Advanced Export > Image Export |
 | GLB, glTF, OBJ or print geometry | Advanced Export > 3D Model Export |
+| Interactive model on a Steam Workshop page | OBJ export, then Sketchfab; see [Sketchfab & Steam Workshop](../sketchfab-workshop/) |
 
 The subchapters explain settings, units, preparation and limitations for each output family. Keep source files and a project alongside exported assets.
 

@@ -6,6 +6,7 @@ import {thinBlockThreshold} from '../ship-structure.js';
 import {mountExportPreview} from './preview.js';
 import {reportError} from '../app-log.js';
 import {ringForProgress} from '../loading-indicator.js';
+import {attachRestoreDefault} from '../restore-default.js';
 
 export function openExportDialog(scene,view,onHighlight,context={}){
 
@@ -36,7 +37,10 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  const loadStore=()=>{try{const v=JSON.parse(localStorage.getItem(STORE)||'null');return v&&typeof v==='object'&&v.byFormat?v:null;}catch{return null;}};
  const pick=o=>Object.fromEntries(SAVED_KEYS.filter(k=>k in o).map(k=>[k,o[k]]));
  let stored=loadStore()||{byFormat:{},advanced:false};
- const fields={},rows={},options={format:'glb',mode:'grouped',scope:'all',regionId:scene.regions?.[0]?.id||'',placement:'centered',colors:'working',sizing:'native',longest:100,cleanup:true,includeTransparent:true,budget:1024,tolerance:0,excludeThin:true,fillCavities:false,excludedIds:[]};let worker,result,preview,busy=false,snapshot,autoTimer;
+ // Factory settings; Size follows the chosen format (FORMAT_DEFAULTS).
+ const FACTORY={mode:'grouped',scope:'all',placement:'centered',colors:'working',sizing:'native',longest:100,cleanup:true,includeTransparent:true,budget:1024,tolerance:0,excludeThin:true,fillCavities:false};
+ const factoryValue=key=>({...FACTORY,...FORMAT_DEFAULTS[options.format]})[key];
+ const fields={},rows={},options={format:'glb',...FACTORY,regionId:scene.regions?.[0]?.id||'',excludedIds:[]};let worker,result,preview,busy=false,snapshot,autoTimer;
  if(stored.lastFormat&&EXPORT_FORMATS[stored.lastFormat])Object.assign(options,{format:stored.lastFormat},pick(stored.byFormat[stored.lastFormat]||{}));else Object.assign(options,GOALS.blender.values);
  if(!EXPORT_FORMATS[options.format])options.format='glb';
  function save(){stored={...stored,lastFormat:options.format,byFormat:{...stored.byFormat,[options.format]:pick(options)}};try{localStorage.setItem(STORE,JSON.stringify(stored));}catch{}}
@@ -51,7 +55,9 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  function field(key,label,choices,type='select',parent=controls){
   const row=el('label');row.className='export-field';row.append(el('span',label));const input=el(type==='select'?'select':'input');input.setAttribute('aria-label',label);
   if(type==='select')for(const [id,text]of choices)input.add(new Option(text,id));else{input.type=type;if(type==='number'){input.min=key==='budget'?64:key==='tolerance'?0:.001;input.max=key==='budget'?4096:1000000;input.step=key==='budget'?64:key==='tolerance'?.00001:'any';}}
-  input.onchange=()=>{options[key]=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;changed();};fields[key]=input;rows[key]=row;row.append(input);parent.append(row);return input;
+  input.onchange=()=>{options[key]=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;changed();};fields[key]=input;rows[key]=row;row.append(input);
+  if(Object.hasOwn(FACTORY,key))attachRestoreDefault(input,{label,defaultValue:()=>factoryValue(key),read:()=>options[key],restore:value=>{options[key]=value;sync();changed();},parent:row});
+  parent.append(row);return input;
  }
 
  const formats=el('fieldset');formats.append(el('legend','File format'));for(const format of Object.keys(EXPORT_FORMATS)){const label=el('label'),input=el('input');input.type='radio';input.name='export-format';input.value=format;input.onchange=()=>{options.format=format;Object.assign(options,stored.byFormat[format]?pick(stored.byFormat[format]):FORMAT_DEFAULTS[format]);options.format=format;sync();changed();};label.append(input,el('span',format.toUpperCase()));formats.append(label);}controls.append(formats);

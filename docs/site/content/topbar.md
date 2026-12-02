@@ -17,6 +17,16 @@ The blueprint break line marks omitted empty spacing; the original bar is contin
 
 A disabled command can explain its prerequisite. For example, source-preserving XML export needs an imported XML model.
 
+## Community links
+
+Icons at the right of the topbar, before the project name, open these sites in a new tab:
+
+| Icon | Opens | Use |
+| --- | --- | --- |
+| **Sketchfab** | sketchfab.com | Host models and attach them to Steam Workshop items. See [Sketchfab & Steam Workshop](../sketchfab-workshop/). |
+| **GitHub** | github.com | Upload and access your models |
+| **Discord** | discord.com | Sign in to Discord |
+
 ## Workspace tabs
 
 Select a tab to change the arrangement of editors. Double-click a tab to rename it; its context menu provides further workspace actions. See [Workspaces](../workspaces/).

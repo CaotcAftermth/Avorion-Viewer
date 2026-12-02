@@ -373,7 +373,7 @@ export default {
  "Save Preferences": "Zapisz preferencje",
  "No unsaved preference changes. Change a preference to enable saving.": "Brak niezapisanych zmian w preferencjach. Zmień preferencję, aby włączyć zapisywanie.",
  "Preferences already match the saved values. Change a preference to enable reverting.": "Preferencje są już zgodne z zapisanymi wartościami. Zmień preferencję, aby włączyć przywracanie.",
- "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; Reset restores the default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "Kliknij przypisanie, aby nagrać klawisze, przycisk myszy lub kółko. Escape anuluje nagrywanie. Wyczyść usuwa przypisanie; Resetuj przywraca domyślne. Edycja tekstu i standardowa nawigacja po kontrolkach zachowują swoje natywne klawisze. Emulacja wejścia ma pierwszeństwo, gdy jest włączona.",
+ "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; the restore icon returns a changed binding to its default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "Kliknij przypisanie, aby nagrać klawisze, przycisk myszy lub kółko. Escape anuluje nagrywanie. Wyczyść usuwa przypisanie; ikona przywracania przywraca domyślne zmienione przypisanie. Edycja tekstu i standardowa nawigacja po kontrolkach zachowują swoje natywne klawisze. Emulacja wejścia ma pierwszeństwo, gdy jest włączona.",
  "New Sky": "Nowe niebo",
  "Show World in Viewports": "Pokazuj świat w widokach",
  "None": "Brak",

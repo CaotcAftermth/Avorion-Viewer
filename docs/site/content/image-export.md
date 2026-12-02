@@ -132,4 +132,4 @@ Choose **Export Turret > Image & Blueprint** for a rendered still, transparent t
 
 In **Customize blueprint > Sheet > Model appearance**, choose **Line drawing** or **Shaded model**. The choice applies to the ship and its equipped turrets. Ship line drawings use simplified turret contours; exporting a turret independently keeps its full block-edge detail. During dragging, the preview reduces resolution and restores quality on release; export resolution is unchanged.
 
-Adjusted fields in **Customize blueprint** show a restore-default icon to the right of the value. Select it to reset just that field to its factory setting. The icon disappears once the value matches its default. This also applies to sheet zoom and annotation appearance fields.
+Adjusted fields in **Customize blueprint** show a restore-default icon to the right of the value. Select it to reset just that field to its factory setting. The icon disappears once the value matches its default. This also applies to sheet zoom and annotation appearance fields, and to the Image Export and 3D Model Export settings.

@@ -1,4 +1,7 @@
 import {mountTurretXmlExport} from './xml-export-ui.js';
+import {attachRestoreDefault} from '../restore-default.js';
+// Factory animation-export settings (runtime.exportConfig defaults).
+const EXPORT_DEFAULTS={'Include target marker':'preview','Effects quality':'standard','Loop GIF':true,'Download settings JSON':false};
 import {propertyPanel,propertyNote} from '../property-ui.js';
 import {sequenceDuration} from './camera-keys.js';
 import {validateShowcaseExport,exportShowcase} from './showcase-export.js';
@@ -25,7 +28,7 @@ export function mountShowcaseExport(host,runtime,download,{includeXml=true,anima
   const row=document.createElement('label');row.className='field-row';row.append(label);
   const input=document.createElement(type==='select'?'select':'input');if(type==='select')for(const [id,name] of options)input.add(new Option(name,id));else input.type=type;
   Object.assign(input,limits);input.setAttribute('aria-label',label);if(type==='checkbox')input.checked=!!value;else input.value=value;
-  input.onchange=()=>{if(type==='number'&&(!input.value||!input.checkValidity())){refresh();return;}action(type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value);refresh();};row.append(input);parent.append(row);controls.push(input);return input;
+  input.onchange=()=>{if(type==='number'&&(!input.value||!input.checkValidity())){refresh();return;}action(type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value);refresh();};row.append(input);if(Object.hasOwn(EXPORT_DEFAULTS,label))attachRestoreDefault(input,{label,defaultValue:EXPORT_DEFAULTS[label],events:['change'],parent:row});parent.append(row);controls.push(input);return input;
  }
  const inputs={};
  const kind=field(output,'Export','select',config.format==='png'?'image':'video',v=>{config.format=v==='image'?'png':'webm';if(v==='video')config.transparent=false;syncInputs();},animationOnly?[['video','Video · preview interval']]:[['image','Image · current frame'],['video','Video · preview interval']]);

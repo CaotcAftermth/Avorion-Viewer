@@ -8,6 +8,8 @@ Select a category or search for a setting. **Ctrl+F** focuses search; **Alt+F** 
 
 Changes apply immediately. Read the save controls before closing if Auto-Save Preferences is off.
 
+A setting changed from its factory default shows a restore-default icon to the right of its value. Select the icon to restore that setting alone; it disappears once the value matches the default. The same icon appears on adjustable settings throughout the viewer, including viewport overlay and shading popovers, export dialogs, Weapon Coverage, Turret Studio, and the Properties editor.
+
 ## Preference categories
 
 | Category | What to change |
@@ -75,7 +77,7 @@ For a demanding ship, start with a lower display resolution, fewer effects, and 
 2. Find the command in its category.
 3. Click its binding.
 4. Press the replacement key combination or requested gesture.
-5. Use **Clear** to remove a binding, or **Reset** to restore it.
+5. Use **Clear** to remove a binding. A changed binding shows a restore icon after its controls; select it to restore the default.
 
 Press Escape while recording a binding to cancel. Conflicts within the same context are rejected. Input emulation can take priority over a custom gesture.
 

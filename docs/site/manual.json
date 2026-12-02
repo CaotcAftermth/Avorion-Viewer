@@ -185,6 +185,11 @@
         "id": "turret-export",
         "title": "Export a Turret",
         "children": []
+      },
+      {
+        "id": "sketchfab-workshop",
+        "title": "Sketchfab & Steam Workshop",
+        "children": []
       }
     ]
   },

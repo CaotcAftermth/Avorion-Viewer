@@ -269,5 +269,11 @@
     "title": "Export a Turret",
     "status": "Source-reconciled 2026-11-30; browser evidence and limits in DOCUMENTATION_AUDIT_2026-11-30.md",
     "source": "Current working-tree source; documentation audit 2026-11-30"
+  },
+  {
+    "id": "sketchfab-workshop",
+    "title": "Sketchfab & Steam Workshop",
+    "status": "Authored 2026-12-01 from the current OBJ export UI and user-supplied Sketchfab and Steam Workshop screenshots",
+    "source": "Current working-tree source; author screenshots 2026-12-01"
   }
 ]

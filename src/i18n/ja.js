@@ -373,7 +373,7 @@ export default {
  "Save Preferences": "設定を保存",
  "No unsaved preference changes. Change a preference to enable saving.": "未保存の変更はありません。設定を変更すると保存できます。",
  "Preferences already match the saved values. Change a preference to enable reverting.": "設定はすでに保存済みの値と同じです。設定を変更すると元に戻せます。",
- "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; Reset restores the default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "割り当てをクリックしてキー、マウスボタン、ホイールを記録します。Escapeで記録を取り消します。「クリア」で割り当てを解除し、「リセット」で既定値に戻します。テキスト編集と標準のコントロール操作は本来のキーのままです。入力エミュレーションが有効な場合はそちらが優先されます。",
+ "Click a binding to record keys, a mouse button, or the wheel. Escape cancels recording. Clear unassigns; the restore icon returns a changed binding to its default. Text editing and standard control navigation keep their native keys. Input emulation takes priority when enabled.": "割り当てをクリックしてキー、マウスボタン、ホイールを記録します。Escapeで記録を取り消します。「クリア」で割り当てを解除し、変更した割り当ては復元アイコンで既定値に戻します。テキスト編集と標準のコントロール操作は本来のキーのままです。入力エミュレーションが有効な場合はそちらが優先されます。",
  "New Sky": "新しい空",
  "Show World in Viewports": "ワールドをビューポートに表示",
  "None": "なし",

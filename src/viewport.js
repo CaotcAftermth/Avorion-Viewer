@@ -199,7 +199,8 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     body.dataset.overlayTone=contrast.tone;
     for(const [key,value] of Object.entries({text:contrast.text,halo:contrast.halo,backdrop:contrast.backdrop,accent:contrast.accent}))body.style.setProperty('--overlay-'+key,value);
     if(display){
-      const visible=(selector,on)=>{const el=body.querySelector(selector);if(el)el.style.setProperty('display',on?(selector==='.navigation'?'flex':'block'):'none','important');};
+      // Flex overlays keep their flex layout (and gaps) when shown.
+      const visible=(selector,on)=>{const el=body.querySelector(selector);if(el)el.style.setProperty('display',on?(['.navigation','.viewport-footer'].includes(selector)?'flex':'block'):'none','important');};
       visible('.navigation',display.showGizmo);
       visible('.viewport-meta',display.showOverlays&&display.showText);
       visible('.turret-preview-state',display.showOverlays&&display.showText);

@@ -1,7 +1,8 @@
 import {planSocketBatch} from './socket-batch.js';
 import {withoutSocket} from './asset-sockets.js';
 import {enhanceNumericFields,numericEditing} from '../numeric-field.js';
-import {SOCKET_APPEARANCE_KEY,socketAppearance,appearanceColor,draftingBackground} from './socket-appearance.js';
+import {SOCKET_APPEARANCE_KEY,DEFAULT_SOCKET_APPEARANCE,socketAppearance,appearanceColor,draftingBackground} from './socket-appearance.js';
+import {attachRestoreDefault} from '../restore-default.js';
 import {layoutPropertyRows} from '../property-rows.js';
 import * as THREE from '../vendor/three.module.js';
 import {nativeToView} from '../block-model.js';
@@ -49,7 +50,9 @@ export function createSocketEditor(canvas,scene,view,{pick,invalidate,changed,ac
    const key=prefix+kind,label=(prefix==='grid'?'Grid':'Background')+' '+kind.toLowerCase(),row=el('label',kind+' '),input=el('input');row.className='field-row';input.setAttribute('aria-label',label);input.type=kind==='Color'?'color':'number';
    if(kind==='Opacity'){input.min=0;input.max=100;input.step=1;input.value=appearance[key]*100;input.title='Opacity (%)';input.setAttribute('data-unit','%');}else input.value=appearance[key];
    input.oninput=()=>{const value=kind==='Opacity'?input.valueAsNumber/100:input.value;if(kind==='Opacity'&&(!Number.isFinite(value)||value<0||value>1))return;appearance=socketAppearance({...appearance,[key]:value});try{localStorage.setItem(SOCKET_APPEARANCE_KEY,JSON.stringify(appearance));}catch{}invalidate();};
-   input.onchange=()=>{input.oninput();input.value=kind==='Opacity'?appearance[key]*100:appearance[key];};row.append(input);appearancePanel.append(row);appearanceControls.push(input);if(prefix==='grid')gridAppearanceRows.push(row);
+   input.onchange=()=>{input.oninput();input.value=kind==='Opacity'?appearance[key]*100:appearance[key];};row.append(input);
+   attachRestoreDefault(input,{label,defaultValue:DEFAULT_SOCKET_APPEARANCE[key],read:()=>appearance[key],parent:row,restore:value=>{appearance=socketAppearance({...appearance,[key]:value});try{localStorage.setItem(SOCKET_APPEARANCE_KEY,JSON.stringify(appearance));}catch{}input.value=kind==='Opacity'?value*100:value;invalidate();}});
+   appearancePanel.append(row);appearanceControls.push(input);if(prefix==='grid')gridAppearanceRows.push(row);
   }
  }
  const action=(parent,label,run,disabled=false)=>{const b=el('button',label);b.type='button';b.disabled=disabled;b.onclick=async()=>{if(busy)return;try{await run();}catch(e){message.textContent=e.message;showPanel(true);}};parent.append(b);return b;};

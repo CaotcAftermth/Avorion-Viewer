@@ -32,3 +32,6 @@ figure>.annotated-image{width:100%;max-width:100%;position:relative}.annotated-i
 
 /* Condensed bars use the requested 1226 screen-pixel width, independent of other figures. */
 .content:has(.manual-bar-image){max-width:calc(var(--manual-bar-limit,1226px) + 6rem)}article img.manual-bar-image{width:var(--manual-bar-limit,1226px)!important;max-width:min(100%,var(--manual-bar-limit,1226px))!important;height:auto!important;max-height:var(--manual-image-limit,800px)!important}
+
+/* Density-limited images can be narrower than their intrinsic-size link. */
+article figure:not(.section-control-image) a.image-reference{display:flex;justify-content:center;}

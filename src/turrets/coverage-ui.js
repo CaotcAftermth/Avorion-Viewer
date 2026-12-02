@@ -1,6 +1,7 @@
 import {turretPlacementCapacity} from './sockets.js';
 import {diagnosticDownload} from '../performance-diagnostics.js';
 import {propertyPanel} from '../property-ui.js';
+import {attachRestoreDefault} from '../restore-default.js';
 import {mounts,editTurrets,selectTurrets} from './mounts.js';
 import {aimingConstraints} from './coverage-engine.js';
 import {coverageOptions,switchCoverageVisualization,defaultSphereRadius,automaticSphereCount,COVERAGE_DEFAULTS,TURRET_COLORS} from './coverage-sampling.js';
@@ -31,14 +32,22 @@ export function mountCoverageControls(host,scene,changed,showView=()=>{}){
   Object.assign(input,limits);if(type==='checkbox')input.checked=value;else input.value=type==='number'&&Number.isFinite(value)?Number(value.toPrecision(6)):value??'';
   input.onchange=()=>{if(input.checkValidity()&&(type!=='number'||input.value!=='')){const value=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;input.onchange=null;action(value);}};row.append(input);panel.append(row);return input;
  }
- const check=(key,label)=>field(label,'checkbox',o[key],v=>update(key,v));
- const select=(key,label,values)=>field(label,'select',o[key],v=>update(key,v),values);
- const number=(key,label,defaultValue,limits={})=>{const input=field(label,'number',o[key]??defaultValue,v=>update(key,v),null,{step:'any',...limits});input.dataset.default=defaultValue;return input;};
+ // Restore through the field's own change handler; automatic (null) defaults clear the override.
+ const withDefault=(input,key,fallback=COVERAGE_DEFAULTS[key])=>{
+  if(fallback===undefined)return input;
+  const automatic=fallback===null;
+  attachRestoreDefault(input,{defaultValue:fallback,read:()=>coverageOptions(scene)[key]??(automatic?null:fallback),events:['change'],
+   ...(automatic?{restore:()=>update(key,null)}:{}),parent:input.closest('label')});
+  return input;
+ };
+ const check=(key,label)=>withDefault(field(label,'checkbox',o[key],v=>update(key,v)),key);
+ const select=(key,label,values)=>withDefault(field(label,'select',o[key],v=>update(key,v),values),key);
+ const number=(key,label,defaultValue,limits={})=>{const input=field(label,'number',o[key]??defaultValue,v=>update(key,v),null,{step:'any',...limits});input.dataset.default=defaultValue;return withDefault(input,key,COVERAGE_DEFAULTS[key]===null?null:defaultValue);};
  const button=(label,action,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.className='setting-button';b.disabled=disabled;b.onclick=action;panel.append(b);return b;};
  const section=(title,build)=>{const parent=panel;panel=propertyPanel(parent,title);build();panel=parent;};
  field('Show Weapon Coverage','checkbox',!!scene.showFireCoverage,v=>{scene.showFireCoverage=v;changed();if(v){if(o.mode==='slice')showView(sliceDirection);frameAnalysis();}});
  if(!list.length)note('Attach a turret from the Asset Library to begin.');
- field('Visualization','select',o.mode,v=>{switchCoverageVisualization(scene,v);scene.showFireCoverage=true;changed();if(v==='slice')showView(sliceDirection);frameAnalysis(v);},[['slice','Directional Slices'],['sphere','Spherical Heatmap']]);
+ withDefault(field('Visualization','select',o.mode,v=>{switchCoverageVisualization(scene,v);scene.showFireCoverage=true;changed();if(v==='slice')showView(sliceDirection);frameAnalysis(v);},[['slice','Directional Slices'],['sphere','Spherical Heatmap']]),'mode');
  if(!polar)select('metric','Coverage Display',[['clear','Clear Coverage'],['potential','Potential Coverage'],['obstructed','Obstructed Coverage'],['blind','Blind Spots'],['difference','Change vs Baseline']]);
  select('selection','Turret Selection',[['all','All Turrets'],['selected','Selected Turrets'],['group','Turret Group']]);
  note(`${list.filter(m=>o.selection==='all'||o.selection==='selected'&&(scene.selectedTurretIds?.has(m.id)||m.id===scene.selectedTurretId)||o.selection==='group'&&m.coverage?.group===o.group).length} of ${list.length} turrets displayed. All enabled turrets are analyzed.`);
@@ -76,7 +85,7 @@ export function mountCoverageControls(host,scene,changed,showView=()=>{}){
  if(o.mode==='sphere'){
   if(!['blind','difference'].includes(o.metric)){check('smoothHeatmap','Smooth heatmap shading');if(o.smoothHeatmap){number('sphereFalloff','Color zone falloff (°)',3.5,{min:0,max:5,step:.05});note('0 keeps direct transitions; larger values blend color zones more broadly. Coverage calculations remain unchanged.');}check('sphereBoundaries','Show precise boundaries');}
   const capacity=turretPlacementCapacity(scene);
-  field('Automatic count color scale','checkbox',o.autoScale,v=>{scene.weaponCoverage={...o,autoScale:v,...(!v?{scaleMax:Math.min(capacity,Math.max(0,o.scaleMax))}:{})};changed();});
+  withDefault(field('Automatic count color scale','checkbox',o.autoScale,v=>{scene.weaponCoverage={...o,autoScale:v,...(!v?{scaleMax:Math.min(capacity,Math.max(0,o.scaleMax))}:{})};changed();}),'autoScale');
   if(o.autoScale)note(`Automatic upper bound: ${automaticSphereCount(scene)} (two-thirds of ${list.length} mounted turrets, rounded up).`);
   else number('scaleMax','Count scale upper bound',automaticSphereCount(scene),{min:0,max:capacity,step:1});
  }else{check('autoScale','Automatic count color scale');if(!o.autoScale)number('scaleMax','Count scale upper bound',5,{min:1,max:500,step:1});}

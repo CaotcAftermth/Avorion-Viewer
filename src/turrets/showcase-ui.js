@@ -1,4 +1,8 @@
 import {previewCameraOptions} from './preview.js';
+import {attachRestoreDefault} from '../restore-default.js';
+// Factory showcase settings (previewCameraOptions and the viewer presentation).
+const SHOWCASE_DEFAULTS={'Lock preset camera':false,'Overview angle':'elevated','Push-in motion':false,'Orbit start angle':40,'Orbit rotation (degrees)':360,
+ 'Camera field of view':45,'Camera distance scale':1,'Sequence duration (seconds)':18,'Background':'viewer','Showcase background':'viewer','Background color':'#202020','Lighting':'existing','Showcase lighting':'existing'};
 import {regroupProperties,propertyPanel,propertyAction,propertyNote} from '../property-ui.js';
 import {CAMERA_PRESETS,CAMERA_LABELS,normalizeShowcaseCameras} from './showcase.js';
 import {KEYED_CAMERA,sequenceDuration} from './camera-keys.js';
@@ -28,7 +32,9 @@ function mountPreviewCamera(host,runtime){
   if(type==='select')for(const [id,name] of options)input.add(new Option(name,id));else input.type=type;
   Object.assign(input,limits);input.setAttribute('aria-label',label);if(type==='checkbox')input.checked=!!value;else input.value=value;
   input.onchange=()=>{if(type==='number'&&(!input.value||!input.checkValidity()))return;withAuthoringEdit(runtime,()=>{action(type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value);runtime.present();});};
-  row.append(label,input);parent.append(row);return input;
+  row.append(label,input);
+  if(Object.hasOwn(SHOWCASE_DEFAULTS,label))attachRestoreDefault(input,{label,defaultValue:SHOWCASE_DEFAULTS[label],events:['change'],parent:row});
+  parent.append(row);return input;
  }
  const chosen=field(camera,'Camera','select',runtime.showcase().camera,v=>runtime.setPreviewCamera(v),CAMERA_PRESETS.map(id=>[id,CAMERA_LABELS[id]]));
  const lock=field(camera,'Lock preset camera','checkbox',!!s.lockPresetCamera,v=>s.lockPresetCamera=v);

@@ -1,5 +1,6 @@
-import {ensureViewportOptions} from './viewport-options.js';
+import {ensureViewportOptions,VIEWPORT_DEFAULTS} from './viewport-options.js';
 import {icon} from './icons.js';
+import {restoreDefaultButton} from './restore-default.js';
 import {setDisabled} from './control-state.js';
 const disabledReasons={
   axisLength:'Disable Infinite Axes to set a finite length.',
@@ -48,6 +49,15 @@ function control(parent,d,key,label,type,changed,options={}){
     const number=document.createElement('input');number.type='number';number.min=input.min;number.max=input.max;number.step=input.step;number.value=d[key];number.setAttribute('aria-label',label+' value');number.disabled=input.disabled;
     number.addEventListener('input',()=>{if(number.value==='')return;input.value=number.value;update();});input.addEventListener('input',()=>number.value=d[key]);row.append(number);
   }
+  const fallback=Object.hasOwn(options,'defaultValue')?options.defaultValue:VIEWPORT_DEFAULTS[key];
+  if(fallback!==undefined){
+    const reset=restoreDefaultButton({label,value:()=>d[key],defaultValue:fallback,disabled:()=>input.disabled,restore:value=>{
+      if(type==='checkbox')input.checked=value;else input.value=value;
+      for(const other of row.querySelectorAll('input'))if(other!==input&&other.type==='number')other.value=value;
+      update();
+    }});
+    row.append(reset);if(root)root.updateControls.push(reset.restoreSync);
+  }
   parent.append(row);updateEnabled();return input;
 }
 function section(parent,name){const el=document.createElement('details');el.dataset.section=name;el.open=true;const summary=document.createElement('summary');summary.textContent=name;el.append(summary);parent.append(el);return el;}
@@ -75,7 +85,7 @@ export function viewportHeader(header,view,changed){
     const notice=document.createElement('p');notice.className='panel-note';notice.textContent='Overlays hidden. Enable Show Overlays to display checked items.';el.append(notice);
     (el.updateControls??=[]).push(()=>{master.checked=d.showOverlays;notice.hidden=d.showOverlays;});notice.hidden=d.showOverlays;
     control(el,d,'overlayContrast','Overlay contrast','select',refresh,{values:[['AUTO','Auto'],['LIGHT','Light background'],['DARK','Dark background']],tip:'Match overlay text, guides and navigation to the background automatically, or choose the background tone manually.'});
-    const guides=section(el,'Guides');control(guides,view,'grid','Floor','checkbox',refresh);
+    const guides=section(el,'Guides');control(guides,view,'grid','Floor','checkbox',refresh,{defaultValue:true});
     const axes=document.createElement('div');axes.className='viewport-property';axes.innerHTML='<span>Axes</span>';
     const allAxes=button('All Axes','All',()=>{const enabled=!['X','Y','Z'].every(axis=>d['axis'+axis]);for(const axis of ['X','Y','Z'])d['axis'+axis]=enabled;refresh();},()=>['X','Y','Z'].every(axis=>d['axis'+axis]));axes.append(allAxes);(el.updateControls??=[]).push(()=>allAxes.setAttribute('aria-label','All Axes'));
     for(const axis of ['X','Y','Z'])axes.append(button(axis+' Axis',axis,()=>{d['axis'+axis]=!d['axis'+axis];refresh();},()=>d['axis'+axis]));guides.append(axes);

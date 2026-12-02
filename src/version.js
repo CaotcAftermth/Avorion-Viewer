@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.1.11';
+export const APP_VERSION = '1.1.14';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,9 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.1.14',date:'2026-12-01',title:'Documentation image alignment',changes:['Center documentation figures inside their image links at every display density, including Sketchfab & Steam Workshop screenshots.']},
+ {version:'1.1.13',date:'2026-12-01',title:'Community links',changes:['The title bar links to Sketchfab (upload models and link them to Steam), GitHub (upload and access your models) and Discord. Links open in a new tab.','New manual page Sketchfab & Steam Workshop: export an OBJ, host it on Sketchfab, and attach it to a Steam Workshop item.']},
+ {version:'1.1.12',date:'2026-12-01',title:'Restore defaults everywhere',changes:['Adjustable settings across Preferences, viewport popovers, export dialogs, Weapon Coverage, Turret Studio, turret cameras, socket display, scene states and the paint toolbar show a restore-default icon beside modified values. Restore returns that setting to its factory default. Keymap Reset now uses the same icon.']},
  {version:'1.1.11',date:'2026-12-01',title:'Blueprint field defaults',changes:['Modified blueprint settings show a restore-default icon beside their value. Restore returns that field to its factory default.']},
  {version:'1.1.10',date:'2026-12-01',title:'Standalone turret line drawings',changes:['Exports use complete shaders rather than temporary loading shaders, fixing shaded standalone turrets when Line drawing is selected.']},
  {version:'1.1.9',date:'2026-12-01',title:'Blueprint interaction',changes:['Keep preview geometry alive while customizing blueprints and reduce drag render resolution; restore full preview quality on release.']},
