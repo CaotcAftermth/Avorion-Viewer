@@ -13,6 +13,13 @@ export function placeTurret(scene,asset,socket,size,sourceSize=asset.sourceSize)
   change(scene,[...mounts(scene),{...instance,asset:copy,source:assetProvenance(asset)}]);return instance;
 }
 export function removeTurret(scene,socketId){change(scene,mounts(scene).filter(m=>m.socketId!==socketId));}
+export function removeTurrets(scene,ids){
+ const removed=new Set(ids),current=mounts(scene),next=current.filter(m=>!removed.has(m.id));
+ if(next.length===current.length)return;
+ change(scene,next);
+ scene.selectedTurretIds=new Set([...(scene.selectedTurretIds||[])].filter(id=>!removed.has(id)));
+ if(removed.has(scene.selectedTurretId))scene.selectedTurretId=[...scene.selectedTurretIds].at(-1)||null;
+}
 // Numeric transactions share attachment history, so one drag is one undo step.
 function restoreMutable(target,value){for(const key of Object.keys(target))if(!(key in value))delete target[key];for(const [key,next] of Object.entries(value)){if(next&&typeof next==='object'&&target[key]&&typeof target[key]==='object'&&Array.isArray(next)===Array.isArray(target[key]))restoreMutable(target[key],next);else target[key]=structuredClone(next);}if(Array.isArray(target))target.length=value.length;}
 // Restore only values changed by this transaction. Later unrelated settings,

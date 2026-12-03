@@ -1,7 +1,7 @@
-import {mountLifecycleControls} from '../attachments/lifecycle-controls.js';
+import {mountLifecycleControls,confirmAttachmentChange} from '../attachments/lifecycle-controls.js';
 import {mountPoseEditor} from './editors.js';
 import {placeFromLibrary} from './placement.js';
-import {mounts,mountHistory,canMountHistory,removeTurret} from './mounts.js';
+import {mounts,mountHistory,canMountHistory,removeTurrets} from './mounts.js';
 import {sceneSockets} from './sockets.js';
 import {turretLibrary} from './library.js';
 import {liveBlocks,nativeItemIndex} from '../ship-structure.js';
@@ -18,7 +18,18 @@ export function mountTurretProperties(host,scene,changed,canAttach=()=>false,ope
  const selected=candidates.find(s=>s.id===state.selectedId),occupied=selected&&mounts(scene).some(m=>m.socketId===selected.id),asset=turretLibrary.assets.find(a=>a.id===turretLibrary.selectedId);
  const reason=!selected?'Choose a turret socket.':occupied?'Socket already occupied.':!canAttach(selected)?'Socket is obscured or unavailable for attachment.':!asset?'Select an asset in the Asset Library.':!asset.sourceSize?'Asset has no authored size metadata.':'';
  propertyAction(mounting,'Attach selected asset',()=>placeFromLibrary(scene,asset,selected,changed),!!reason);
- propertyAction(mounting,'Detach turret',()=>{removeTurret(scene,selected.id);changed();},!occupied);
+ const selectedIds=new Set(scene.selectedTurretIds||[]);if(scene.selectedTurretId)selectedIds.add(scene.selectedTurretId);
+ const selectedMounts=mounts(scene).filter(m=>selectedIds.has(m.id));
+ const detachTargets=selectedMounts.length?selectedMounts:mounts(scene).filter(m=>m.socketId===selected?.id);
+ propertyAction(mounting,detachTargets.length>1?'Detach selected turrets':'Detach turret',()=>{
+  const model=scene.model,ids=detachTargets.map(m=>m.id);
+  const detach=()=>{if(scene.model!==model)throw Error('The active ship changed. Select the turrets again.');removeTurrets(scene,ids);changed();};
+  if(ids.length>1)confirmAttachmentChange('Detach selected turrets?',[
+   `Detach all ${ids.length} selected turrets from this ship?`,
+   'Use Undo attachment to restore them together.'
+  ],detach);
+  else detach();
+ },!detachTargets.length);
  propertyAction(mounting,'Undo attachment',()=>{mountHistory(scene);changed();},!canMountHistory(scene));propertyAction(mounting,'Redo attachment',()=>{mountHistory(scene,true);changed();},!canMountHistory(scene,true));
  if(reason)propertyNote(mounting,reason);if(scene.turretPlacementError){const error=propertyNote(mounting,scene.turretPlacementError);error.setAttribute('role','status');}
  const mounted=mounts(scene).find(m=>m.id===scene.selectedTurretId);

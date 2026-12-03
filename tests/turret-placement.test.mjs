@@ -1,10 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {blockSockets} from '../src/turrets/sockets.js';
-import {initialTurretSize,placeTurret,mounts,mountHistory,removeTurret} from '../src/turrets/mounts.js';
+import {initialTurretSize,placeTurret,mounts,mountHistory,removeTurret,removeTurrets,canMountHistory} from '../src/turrets/mounts.js';
 import {demoProject} from '../src/turrets/core.js';
 import {makeBlock,makeModel,ORIENTATIONS} from '../src/block-model.js';
 import {snapshotModel,restoreModel} from '../src/session-persistence.js';
+
+test('bulk detach removes only selected turrets in one undo step and clears removed selections',()=>{
+ const block=makeBlock({typeIndex:20}),scene={loaded:true,model:makeModel([block])},asset=demoProject().assets[0];
+ const sockets=blockSockets(block).slice(0,3);
+ const instances=sockets.map(socket=>placeTurret(scene,asset,socket,1));
+ const before=mounts(scene),ids=instances.slice(0,2).map(m=>m.id);
+ scene.selectedTurretIds=new Set(ids);scene.selectedTurretId=ids[1];
+ removeTurrets(scene,ids);
+ assert.deepEqual(mounts(scene).map(m=>m.id),[instances[2].id]);
+ assert.equal(scene.selectedTurretIds.size,0);assert.equal(scene.selectedTurretId,null);
+ mountHistory(scene);assert.deepEqual(mounts(scene),before);
+ mountHistory(scene,true);assert.deepEqual(mounts(scene).map(m=>m.id),[instances[2].id]);
+ removeTurrets(scene,['missing']);assert.equal(canMountHistory(scene,true),false);
+});
 test('fit uses half-step square base envelope, not barrel bounds',()=>{
  for(const size of [.5,1,5,10,12]){const s=blockSockets(makeBlock({typeIndex:20,size:{x:size,y:size,z:size}}));assert.ok(s.every(s=>s.fitSize===Math.min(10,size)));}
  assert.ok(blockSockets(makeBlock({typeIndex:20,size:{x:.4,y:.4,z:.4}})).every(s=>s.fitSize===null));
