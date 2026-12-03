@@ -20,7 +20,7 @@ function liveNotes(panel,lines,controls=[]){
  const draw=()=>{if(!box.isConnected&&box.dataset.mounted){window.removeEventListener('avorion-model-ready',draw);return;}box.dataset.mounted='1';box.replaceChildren(...lines().map(text=>{const p=document.createElement('p');p.className='panel-note';p.textContent=text;return p;}));for(const [control,disabled,hide=false] of controls){const unavailable=disabled();control.disabled=unavailable;if(hide)control.hidden=unavailable;}};
  queueMicrotask(draw);window.addEventListener('avorion-model-ready',draw);return box;
 }
-export function mountCoverageControls(host,scene,changed,showView=()=>{}){
+export function mountCoverageControls(host,scene,changed,showView=()=>{},onEnable=()=>{}){
  const o=coverageOptions(scene),list=mounts(scene),sliceDirection=o.plane==='side'?'left':o.plane,polar=o.mode==='slice'&&o.sliceStyle!=='legacy';let panel;const panels=new Map();
  const use=(name,open=false,parent=host)=>{if(!panels.has(name))panels.set(name,propertyPanel(parent,name,open));panel=panels.get(name);return panel;};
  const coverage=use('Coverage',true),turrets=use('Turret Settings'),results=use('Results'),advanced=use('Advanced');use('Coverage');
@@ -45,7 +45,7 @@ export function mountCoverageControls(host,scene,changed,showView=()=>{}){
  const number=(key,label,defaultValue,limits={})=>{const input=field(label,'number',o[key]??defaultValue,v=>update(key,v),null,{step:'any',...limits});input.dataset.default=defaultValue;return withDefault(input,key,COVERAGE_DEFAULTS[key]===null?null:defaultValue);};
  const button=(label,action,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.className='setting-button';b.disabled=disabled;b.onclick=action;panel.append(b);return b;};
  const section=(title,build)=>{const parent=panel;panel=propertyPanel(parent,title);build();panel=parent;};
- field('Show Weapon Coverage','checkbox',!!scene.showFireCoverage,v=>{scene.showFireCoverage=v;changed();if(v){if(o.mode==='slice')showView(sliceDirection);frameAnalysis();}});
+ field('Show Weapon Coverage','checkbox',!!scene.showFireCoverage,v=>{scene.showFireCoverage=v;if(v)onEnable();changed();if(v){if(o.mode==='slice')showView(sliceDirection);frameAnalysis();}});
  if(!list.length)note('Attach a turret from the Asset Library to begin.');
  withDefault(field('Visualization','select',o.mode,v=>{switchCoverageVisualization(scene,v);scene.showFireCoverage=true;changed();if(v==='slice')showView(sliceDirection);frameAnalysis(v);},[['slice','Directional Slices'],['sphere','Spherical Heatmap']]),'mode');
  if(!polar)select('metric','Coverage Display',[['clear','Clear Coverage'],['potential','Potential Coverage'],['obstructed','Obstructed Coverage'],['blind','Blind Spots'],['difference','Change vs Baseline']]);

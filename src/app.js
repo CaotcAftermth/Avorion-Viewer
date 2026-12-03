@@ -1195,7 +1195,12 @@ function mountPropertyTab(tab,content,node,searching=false){
   const context=scene.attachmentContext,attachmentScene=scene;
   if(tab==='object')mountBlockInspector(content,scene,(change)=>{if(change?.appearance){refreshStructure();return;}scene.model={...makeModel(scene.model.blocks,scene.model.fileName),turretMounts:scene.model.turretMounts,componentSetup:scene.model.componentSetup,placementOffset:scene.model.placementOffset};scene.revision++;render();},{reveal:revealStructure,preferences,openVariant:editGalleryVariant});
   const showCoverageView=(direction,bounds)=>{const viewport=captureViewport();if(viewport){if(direction==='coverage'){viewport.view.target=nativeToView(bounds.center);viewport.view.zoom=3/Math.max(.1,bounds.radius);viewport.view.panX=viewport.view.panY=0;save();renderers.find(r=>r.id===viewport.id)?.draw();}else{viewport.view.projection='orthographic';setView(viewport,direction);}}};
-  if(tab==='coverage')mountCoverageControls(content,attachmentScene,refreshStructure,showCoverageView);
+  if(tab==='coverage')mountCoverageControls(content,attachmentScene,refreshStructure,showCoverageView,()=>{
+    const viewport=captureViewport();if(!viewport)return;
+    renderers.find(r=>r.id===viewport.id)?.cancel?.();
+    viewport.view.tool='select';viewport.view.interactionMode='object';
+    commit();
+  });
   if(tab==='turrets')mountTurretProperties(content,attachmentScene,refreshStructure,socket=>{const node=leaves(workspace().root).find(n=>n.editor==='viewport');const canvas=node&&areaElement(node.id)?.querySelector('canvas');return !!canvas&&socketExposed(scene,node.view,canvas.clientWidth,canvas.clientHeight,socket,preferences.value);},()=>{node.propertyTab='coverage';node.panelOpen??={};node.panelOpen['coverage:Turret Settings']=true;commit();});
   if(tab==='turrets'&&!searching)mountRestorationReview(content,scene,{selectBlock:id=>{selectStructure([id]);focusStructure([id]);},changed:refreshStructure});
   if(tab==='components')mountComponentProperties(content,attachmentScene,refreshStructure,context);
