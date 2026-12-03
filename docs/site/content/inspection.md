@@ -12,6 +12,26 @@ Choose **Object Mode** and a selection tool.
 
 Box selection can pass through the ship. It is not limited to the visible front surface. Hidden blocks are excluded from box selection.
 
+## Section View
+
+Use **View > Section View** in a viewport header to choose an X, Y, or Z cut. Open **Section settings…** or **Scene Properties > Section View** for precise controls.
+
+Enable the section, choose an axis, and adjust **Section position**. **Flip visible side** keeps the opposite half. **Section slab** keeps a slice centered on the position, with the chosen **Slab thickness**. Coordinates use native model units.
+
+The viewport shows the cut plane and a square handle. Drag the handle to move the section. Turn off **Show section guides** to hide the guide. **Fill cut surfaces** and **Cut surface color** control the cut appearance. Separate blocks retain their contours, including overlapping blocks.
+
+Click exposed geometry to inspect interior blocks. Images and blueprints use the active section. Blueprint line drawings show section contours. Model Projects remember section settings independently of saved camera views.
+
+## Spatial Selection
+
+Choose **Spatial selection** in the viewport toolbar or **Select > Spatial selection…**. The controls appear in **Scene Properties > Spatial Selection**. A floating controls window opens when the workspace has no Scene Properties editor.
+
+Choose **Draw selection volume**, then drag across the viewport. The box initially passes through the model along the view's dominant axis. Drag the square face handles or edit the X, Y, and Z minimum and maximum values to adjust the volume. **Ctrl-drag** a face handle to move the whole box along that axis. Use **Fit volume to model** to start from the whole model. **Escape** cancels drawing or restores an unfinished handle drag.
+
+Choose **Intersecting blocks** to include blocks whose bounds touch the box, or **Fully contained blocks** to include only blocks enclosed by it. These tests use block bounds, including the displayed pose in a turret workspace. Manually hidden and filtered thin blocks are excluded.
+
+Use **Select blocks in volume**, **Isolate volume**, or enter a **Region name** and choose **Save volume as region**. Named regions remain available for painting and inspection. The volume is saved with the Model Project.
+
 ## Browse Ship Structure
 
 In the Outliner, group blocks by **Block type** or **Material**. Search for a type, material, or viewer ID.

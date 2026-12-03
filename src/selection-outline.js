@@ -2,6 +2,7 @@ import {hasCanonicalEndpoints,instanceOrientation,placeWedgeVertex} from './avor
 import {placeBoxVertex} from './avorion/lib/geometry/boxInstances.js';
 import {diagnosticRender} from './performance-diagnostics.js';
 import * as THREE from './vendor/three.module.js';
+import {sectionUniforms,SECTION_FRAGMENT} from './section-view.js';
 
 const edgeCache=new WeakMap();
 // Extract actual block contours, excluding triangle diagonals. Instance offsets
@@ -49,9 +50,11 @@ export function createSelectionOutline(){
   const geometry=new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,-1,0,1,-1,0,1,1,0,0,-1,0,1,1,0,0,1,0],3));geometry.instanceCount=0;
   const material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,
-    uniforms:{resolution:{value:new THREE.Vector2()},lineWidth:{value:3},color:{value:new THREE.Color()},nearPlane:{value:.01},depthMap:{value:null},attachmentMap:{value:null},useDepth:{value:false},logFactor:{value:0}},
+    uniforms:{...sectionUniforms,resolution:{value:new THREE.Vector2()},lineWidth:{value:3},color:{value:new THREE.Color()},nearPlane:{value:.01},depthMap:{value:null},attachmentMap:{value:null},useDepth:{value:false},logFactor:{value:0}},
     vertexShader:`attribute vec3 edgeStart,edgeEnd;uniform vec2 resolution;uniform float lineWidth,nearPlane;varying float edgeW,edgeSide;
+      varying vec3 vSectionPoint;
       void main(){
+        vSectionPoint=mix(edgeStart,edgeEnd,position.x);
         vec4 a=modelViewMatrix*vec4(edgeStart,1.),b=modelViewMatrix*vec4(edgeEnd,1.);
         if(a.z>-nearPlane&&b.z>-nearPlane){gl_Position=vec4(2.,2.,2.,1.);return;}
         if(a.z>-nearPlane)a=mix(a,b,(-nearPlane-a.z)/(b.z-a.z));
@@ -61,9 +64,10 @@ export function createSelectionOutline(){
         vec2 normal=vec2(-delta.y,delta.x)/max(length(delta),.0001);
         vec4 p=mix(a,b,position.x);p.xy+=normal*position.y*lineWidth/resolution*p.w;edgeW=p.w;edgeSide=position.y;gl_Position=p;
       }`,
-    fragmentShader:`uniform vec3 color;uniform vec2 resolution;uniform sampler2D depthMap,attachmentMap;
+    fragmentShader:SECTION_FRAGMENT+`varying vec3 vSectionPoint;uniform vec3 color;uniform vec2 resolution;uniform sampler2D depthMap,attachmentMap;
       uniform bool useDepth;uniform float logFactor;varying float edgeW,edgeSide;
       void main(){
+        clipSection(vSectionPoint);
         float depth=logFactor>0.?log2(1.+edgeW)*logFactor:gl_FragCoord.z;
         float bias=max(0.000002,fwidth(depth)*1.5);
         vec2 uv=gl_FragCoord.xy/resolution;

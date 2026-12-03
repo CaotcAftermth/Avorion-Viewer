@@ -69,6 +69,8 @@ Base turning speed affects tracking; playback Speed is in the Simulation Editor 
 
 Family-specific controls appear only where relevant. Weapon Effects can control muzzle flashes, trails, impacts, target markers, and supported beam layers. Effects quality trades presentation detail for cost.
 
+Projectile size, reconstructed muzzle flashes and beam core width follow the custom turret's size: 0.5 is the baseline, 1.5 gives 3× dimensions, and 10 gives 20× dimensions. This also applies after exporting and reimporting a resized native turret XML. Flash duration and beam aura width retain their separate settings.
+
 ## Save or leave
 
 **Save asset** commits the draft to the library. **Download editable project** keeps an editable backup. **Export Turret** produces an output file; it does not replace saving the draft.

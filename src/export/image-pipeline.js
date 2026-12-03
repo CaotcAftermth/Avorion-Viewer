@@ -9,6 +9,7 @@ import {IMAGE_FORMATS,validateImageOptions,imageTiles,imageFilename,blueprintPan
 import {drawCapturedOverlays,drawBlueprintPage} from './image-overlays.js';
 import {blueprintCamera} from './blueprint-camera.js';
 import {drawBlueprintAnnotations} from './blueprint-annotations.js';
+import {coplanarSettings} from './coplanar-edges.js';
 
 const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
 const check=signal=>{if(signal?.aborted)throw new DOMException('Image export cancelled.','AbortError');};
@@ -36,6 +37,10 @@ export function imageView(snapshot,o){
     const settings=o.blueprintView??blueprintSettings(o).single;
     Object.assign(view,blueprintCamera(o.camera,{...settings,rotation:o.blueprintRotation??settings.rotation},snapshot.view));
     Object.assign(d,{blueprint:o.blueprintStyle!=='shaded',blueprintAttachmentOutline:o.blueprintStyle!=='shaded',shading:'SOLID',xray:false,ambientOnly:false,shadows:false,dof:false,objectOutline:true,outlineColor:'#b8e0ff',wireOverlay:false,wireThreshold:.85});
+    d.blueprintCoplanar=o.blueprintStyle==='coplanar'?coplanarSettings(o):null;
+    // Geometry supplies the contours too: a screen-space outline would redraw
+    // the very narrow gap boundaries this mode deliberately suppresses.
+    if(d.blueprintCoplanar)d.objectOutline=false;
     Object.assign(p,{shaderDebug:0,shaderBloom:0,shaderAO:0,shaderSpill:0,shaderExposure:0});
     view.grid=false;
   }

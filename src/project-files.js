@@ -1,4 +1,6 @@
 import {diagnosticClock,diagnosticPhase,diagnosticAllocation} from './performance-diagnostics.js';
+import {sectionOptions} from './section-view.js';
+import {spatialOptions} from './spatial-selection.js';
 import {leaves, validateState} from './layout.js';
 import {parsePreferences, PREFERENCE_SECTIONS} from './preferences.js';
 import {restoreModel, snapshotModel} from './session-persistence.js';
@@ -218,7 +220,9 @@ export function restoreProject(record){
     occupied.add(matches[0].id);
     return {...instance,socketId:matches[0].id};
   });
-  return {...restored,regions,hiddenIds:new Set(hiddenIds),projectViews,project:{id:record.id,name:record.name}};
+  if(data.inspectionViews!==undefined&&(!boundedList(data.inspectionViews,300)||data.inspectionViews.some(v=>!object(v))))throw Error('Invalid inspection views.');
+  const inspectionViews=(data.inspectionViews||[]).map(view=>({sectionView:sectionOptions(view),spatialSelection:spatialOptions(view)}));
+  return {...restored,regions,hiddenIds:new Set(hiddenIds),projectViews,inspectionViews,project:{id:record.id,name:record.name}};
 }
 
 export function captureProfile(name,layout,preferences){

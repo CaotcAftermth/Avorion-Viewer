@@ -13,7 +13,7 @@ export function syncAttachmentTextures(group,scene,view,configureDepth,options){
  for(const holder of group.children){
   const entry=holder.userData.renderEntry;if(!entry||entry.ghost)continue;
   if(view.display?.blueprint){
-   for(const child of holder.children)child.visible=child.userData.blueprintSilhouette?!!view.display.blueprintAttachmentOutline:child.userData.blueprintEdges?!view.display.blueprintAttachmentOutline:!!child.isMesh;
+   for(const child of holder.children)child.visible=child.userData.blueprintSilhouette?!view.display.blueprintCoplanar&&!!view.display.blueprintAttachmentOutline:child.userData.blueprintEdges?!view.display.blueprintCoplanar&&!view.display.blueprintAttachmentOutline:!!child.isMesh;
    continue;
   }
   let cached=holder.userData.texturedAttachment;

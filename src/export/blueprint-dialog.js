@@ -4,6 +4,7 @@ import {blueprintCamera,orbitBlueprint,panBlueprint,frameBlueprint} from './blue
 import {mountAnnotationEditor} from './blueprint-annotation-editor.js';
 import {dragMode} from '../navigation.js';
 import {mountViewCube,selectCubeView,rotatePoleView} from '../view-cube.js';
+import {COPLANAR_DEFAULTS,coplanarSettings} from './coplanar-edges.js';
 
 // Keep edits local until Apply. Both preview and final export use the same options.
 export function openBlueprintDialog(options,{renderPreview,sourceView,preferences={},onApply,onClose=()=>{}}){
@@ -65,6 +66,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   const panels=()=>multi()?blueprintPanels(draft):[{...settings.single,camera:draft.camera,x:0,y:0,width:draft.width,height:draft.height}];
   const resets=[];
   const defaults={'Blueprint views':'single','Model appearance':'lines','Blueprint page grid':true,'Blueprint title block':true,'Blueprint ship name':'','Left column width (%)':50,'Top row height (%)':50,'Dimension Cage':true,'Ship dimensions':false,'Dimensions font size':12,'View Annotations':true,'Annotation font size':18,'Annotation color':'#b8e0ff','Leader line':true,'Arrow at reference point':true};
+  defaults['Coplanar angle tolerance (degrees)']=COPLANAR_DEFAULTS.angle;defaults['Acceptable gap (model units)']=COPLANAR_DEFAULTS.gap;
   function factoryValue(label,type){
     if(Object.hasOwn(defaults,label))return defaults[label];
     if(label.endsWith(' rotation (degrees)'))return 0;if(label.endsWith(' model scale (%)'))return 100;
@@ -88,7 +90,13 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   }
   const sheetControls=el('details');sheetControls.className='panel blueprint-sheet-controls';sheetControls.open=true;sheetControls.append(el('summary','Sheet'));controls.prepend(sheetControls);
   field(sheetControls,'Blueprint views','select',draft.blueprintLayout,value=>{draft.blueprintLayout=value;active=0;rebuildViews();},{choices:[['single','Single view'],['multi','Multi-view (4 views)']]});
-  field(sheetControls,'Model appearance','select',draft.blueprintStyle||'lines',value=>draft.blueprintStyle=value,{choices:[['lines','Line drawing'],['shaded','Shaded model']]});
+  field(sheetControls,'Model appearance','select',draft.blueprintStyle||'lines',value=>{draft.blueprintStyle=value;coplanarControls.hidden=value!=='coplanar';},{choices:[['lines','Line drawing'],['coplanar','Line drawing (coplanar)'],['shaded','Shaded model']]});
+  const coplanarControls=el('div');sheetControls.append(coplanarControls);coplanarControls.hidden=draft.blueprintStyle!=='coplanar';
+  const tolerance=coplanarSettings(draft);
+  const angle=field(coplanarControls,'Coplanar angle tolerance (degrees)','number',tolerance.angle,value=>draft.blueprintCoplanarAngle=value,{min:0,max:89.9,step:'any'});
+  angle.title='Suppress seams between connected faces whose normals differ by 0 up to this angle. Acceptable gap can also merge closely matched slopes; set both tolerances to 0 for strict coplanarity.';
+  const gap=field(coplanarControls,'Acceptable gap (model units)','number',tolerance.gap,value=>draft.blueprintCoplanarGap=value,{min:0,step:'any'});
+  gap.title='Treat gaps and slope differences up to this distance as coplanar, even above the angle tolerance. Default: 0.00541 native model units, matching the thruster separation tolerance.';
   field(sheetControls,'Blueprint page grid','checkbox',draft.pageGrid,value=>draft.pageGrid=value);
   field(sheetControls,'Blueprint title block','checkbox',draft.titleBlock,value=>draft.titleBlock=value);
   field(sheetControls,'Blueprint ship name','text',draft.shipName,value=>draft.shipName=value);

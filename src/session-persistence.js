@@ -62,7 +62,7 @@ export function snapshotModel(scene,{portable=false}={}){
     // Keep legacy recovery readable by older builds. Portable files store the source only once.
     xml:model.doc&&!portable?exportPaintedXml(model):undefined, sourceXml:source, paint:source?paintSnapshot(model):undefined,
     blocks:model.doc?undefined:model.blocks.map(({el,itemEl,...block})=>block),coverage:coverageSnapshot(scene),
-    regions,hiddenIds:hidden?.size?[...hidden]:undefined,project:scene.project||undefined,projectViews:scene.projectViews||undefined};
+    regions,hiddenIds:hidden?.size?[...hidden]:undefined,project:scene.project||undefined,projectViews:scene.projectViews||undefined,inspectionViews:scene.inspectionViews||undefined};
 }
 function restoreCoverage(saved){
   if(!saved||typeof saved!=='object')return {};
@@ -91,14 +91,14 @@ export function restoreModel(record){
   if(!model.doc&&record.placementOffset)model.placementOffset=record.placementOffset;
   return {model,loaded:true,preview:!!record.preview,...restoreCoverage(record.coverage),
     ...(record.regions?{regions:record.regions}:{}),...(record.hiddenIds?{hiddenIds:new Set(record.hiddenIds)}:{}),
-    ...(record.project?{project:record.project}:{}),...(record.projectViews?{projectViews:record.projectViews}:{})};
+    ...(record.project?{project:record.project}:{}),...(record.projectViews?{projectViews:record.projectViews}:{}),...(record.inspectionViews?{inspectionViews:record.inspectionViews}:{})};
 }
 
 // gate(record) runs before a saved model is restored and resolves to
 // {model,textures}: false holds that part back (crash recovery).
 export function createSessionPersistence({scene,textures,restored,onError,gate,store=openSessionStore()}){
   let ready=false,stopped=false,timer,lastScene,lastTextures=null,failed=false;
-  const recoveryState=()=>[scene.model,scene.model?.componentSetup,scene.loaded,scene.appearanceRevision,scene.regions,scene.hiddenIds,scene.project,scene.projectViews,coverageKey()];
+  const recoveryState=()=>[scene.model,scene.model?.componentSetup,scene.loaded,scene.appearanceRevision,scene.regions,scene.hiddenIds,scene.project,scene.projectViews,scene.inspectionViews,coverageKey()];
   const coverageKey=()=>{try{return JSON.stringify(coverageSnapshot(scene));}catch{return null;}};
   const report=error=>{if(!failed)onError(error);failed=true;};
   let persistAsked=false;

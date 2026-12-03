@@ -258,6 +258,7 @@ body[data-navigation-widget=cube] .view-cube{display:block}
 
 
 /* Selection actions arranged around the cursor, sharing menu keyboard handling. */
+.inspection-dialog {position:fixed;inset:70px 20px auto auto;margin:0;width:380px;max-width:90vw;max-height:80vh;overflow:auto;z-index:100;}
 #menu.pie-menu {width:320px;height:240px;min-width:0;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none;overflow:visible;}
 #menu.pie-menu .menu-title {position:absolute;left:110px;top:104px;width:100px;text-align:center;padding:8px 0;background:#252525;border-radius:18px;}
 #menu.pie-menu button {position:absolute;width:106px;height:36px;padding:6px;justify-content:center;border:1px solid #555;border-radius:6px;background:#343434;box-shadow:0 3px 10px #0008;pointer-events:auto;}

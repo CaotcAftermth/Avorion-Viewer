@@ -72,8 +72,8 @@ export function syncTurrets(world,scene,view,configureDepth,textureOptions){
   }
   const blueprint=!!view.display?.blueprint;
   group.traverse(object=>{
-    if(object.userData.blueprintEdges){object.visible=blueprint&&!view.display?.blueprintAttachmentOutline;return;}
-    if(object.userData.blueprintSilhouette){object.visible=blueprint&&!!view.display?.blueprintAttachmentOutline;return;}
+    if(object.userData.blueprintEdges){object.visible=blueprint&&!view.display?.blueprintCoplanar&&!view.display?.blueprintAttachmentOutline;return;}
+    if(object.userData.blueprintSilhouette){object.visible=blueprint&&!view.display?.blueprintCoplanar&&!!view.display?.blueprintAttachmentOutline;return;}
     if(!object.isMesh||object.material.uniforms)return;
     const material=object.material;
     if(material.vertexColors===blueprint){material.vertexColors=!blueprint;material.needsUpdate=true;}
@@ -84,15 +84,15 @@ export function syncTurrets(world,scene,view,configureDepth,textureOptions){
   group.visible=!!scene.loaded&&scene.visible&&!(view.interactionMode==='paint'&&view.hidePaintAttachments);const hidden=scene.hiddenIds||new Set();for(const child of group.children)child.visible=!child.userData.hidden&&!hidden.has(child.userData.blockId);group.traverse(o=>{if(o.material?.userData.highlight)o.material.userData.highlight.value=!blueprint&&(o.parent.userData.mountId&&(scene.selectedTurretIds?.has(o.parent.userData.mountId)||o.parent.userData.mountId===scene.selectedTurretId)||o.parent.userData.componentMountId&&o.parent.userData.componentMountId===scene.selectedComponentMountId)?1:0;});if(textureOptions)syncAttachmentTextures(group,scene,view,configureDepth,textureOptions);return group;
 }
 
-export function pickMountedComponent(raycaster){
+export function pickMountedComponent(raycaster,include=()=>true){
  if(!group?.visible)return null;
  const hits=raycaster.intersectObjects(group.children.filter(c=>c.visible&&c.userData.componentMountId),true);
- return hits.find(hit=>hit.object.isMesh&&hit.object.visible&&hit.object.parent.visible)||null;
+ return hits.find(hit=>hit.object.isMesh&&hit.object.visible&&hit.object.parent.visible&&include(hit))||null;
 }
-export function pickMountedTurret(raycaster){
+export function pickMountedTurret(raycaster,include=()=>true){
  if(!group?.visible)return null;
  const hits=raycaster.intersectObjects(group.children.filter(c=>c.visible&&c.userData.mountId),true);
- return hits.find(hit=>hit.object.isMesh&&hit.object.visible&&hit.object.parent.visible)||null;
+ return hits.find(hit=>hit.object.isMesh&&hit.object.visible&&hit.object.parent.visible&&include(hit))||null;
 }
 
 export function turretGeometryStats(){return {assets:geometryCache.size,geometries:[...geometryCache.values()].reduce((n,p)=>n+p.size,0),instances:group?.children.length||0};}

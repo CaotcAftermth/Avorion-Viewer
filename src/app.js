@@ -49,6 +49,9 @@ import {confirmReplacement} from './project-replacement-dialog.js';
 
 import {createCrashGuard,findCrashRecords,forgetCrashRecords,askCrashRecovery,warnLiveFailure,isMemoryFailure} from './crash-guard.js';
 import {mountSceneProperties,mountEngineState,mountThrusterState} from './scene-properties.js';
+import {mountSectionControls,mountSpatialControls} from './inspection-ui.js';
+import {sectionOptions} from './section-view.js';
+import {fitSpatialVolume,spatialModelBounds,spatialOptions} from './spatial-selection.js';
 import {openExportDialog} from './export/dialog.js';
 import {renderPaletteRadial} from './palette-radial.js';
 import {mountPaintToolbar} from './paint-toolbar.js';
@@ -164,7 +167,35 @@ function saveNow() {
   updateLayoutSaveStatus();
 }
 function updateLayoutSaveStatus(){$('#save-status').textContent=t(!preferences.value.rememberLayout?'Layout saving paused':storageAvailable?'Layout saved locally':'Layout not saved · storage unavailable');}
-function save() { clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,160); }
+function save() { rememberInspectionViews();clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,160); }
+function rememberInspectionViews(){
+ const viewports=leaves(workspace().root).filter(n=>n.editor==='viewport');
+ const next=viewports.some(({view})=>view.sectionView||view.spatialSelection)?viewports.map(({view})=>({sectionView:sectionOptions(view),spatialSelection:spatialOptions(view)})):[];
+ if(JSON.stringify(next)!==JSON.stringify(scene.inspectionViews))scene.inspectionViews=next;
+}
+function inspectionChanged(node){save();renderers.find(r=>r.id===node.id)?.draw?.();refreshStructure();}
+function inspectionSelect(ids){
+ const inspectors=leaves(workspace().root).filter(n=>n.editor==='properties'&&n.propertyTab==='scene');
+ selectStructure(ids);for(const node of inspectors)node.propertyTab='scene';refreshStructure();
+}
+function viewportSelection(selected,additive,meta){
+ if(meta?.spatial)return inspectionSelect(selected);
+ if(regionPick(selected,meta)||selected&&typeof selected==='object'&&!Array.isArray(selected))return refreshStructure();
+ return selectStructure(Array.isArray(selected)?selected:typeof selected==='string'?[selected]:selected?liveBlocks(scene).map(b=>b.id):[],additive,true);
+}
+function openInspection(node,kind){
+ lastViewportId=node.id;
+ const properties=leaves(workspace().root).find(n=>n.editor==='properties');
+ if(properties&&!assetDraft){properties.propertyTab='scene';commit();areaElement(properties.id)?.querySelector(`[data-inspection="${kind}"]`)?.scrollIntoView({block:'nearest'});return;}
+ const dialog=document.createElement('dialog');dialog.className='inspection-dialog';
+ const controls=document.createElement('div');dialog.append(controls);
+ const redraw=()=>{controls.replaceChildren();mountInspectionControls(controls,node,()=>{save();renderers.find(r=>r.id===node.id)?.draw?.();redraw();});};redraw();
+ const close=button('Close','Close',()=>dialog.close());dialog.append(close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.show();
+}
+function mountInspectionControls(host,node,changed=()=>inspectionChanged(node)){
+ mountSectionControls(host,scene,node.view,changed);
+ mountSpatialControls(host,scene,node.view,{changed,select:ids=>{inspectionSelect(ids);save();},isolate:ids=>visibilityStructure(ids,'isolate',node.view),region:(name,ids)=>{addRegion(scene,name,ids);refreshStructure();save();}});
+}
 window.addEventListener('pagehide',saveNow);
 function log(message,category='LAYOUT',level='info') { addLog(message,category,level); }
 const LOG_LEVEL_LABEL={error:'Error',warning:'Warning'};
@@ -317,7 +348,7 @@ function installModel(next){
     selectedIds:new Set(),hiddenIds:new Set(),selectedTurretId:null,selectedTurretIds:new Set(),turretSockets:null,
     weaponCoverage:undefined,showFireCoverage:false,fireDirection:null,coverageBaseline:null,coverageInspection:null,coverageHover:null,
     selectedComponentMountId:null,selectedComponentMountIds:new Set(),selectedComponentSocketId:null,attachmentContext:null,
-    project:null,projectViews:[],revision:scene.revision+1,...next
+    project:null,projectViews:[],inspectionViews:[],revision:scene.revision+1,...next
   });
   diagnosticModel(scene);
   if(next.loaded)welcome?.close();
@@ -332,12 +363,13 @@ function prepareProjectFraming(){
     const target=viewports[index].view;
     Object.assign(target,structuredClone(view));saved.add(target);
   });
+  scene.inspectionViews?.forEach((inspection,index)=>{if(viewports[index])Object.assign(viewports[index].view,structuredClone(inspection));});
   frameLoadedViewport=(...args)=>saved.has(args[1])?false:frame(...args);
 }
 
 function projectState(){
   const hidden=scene.regionDisplay?.applied===scene.hiddenIds?scene.regionDisplay?.restore:scene.hiddenIds;
-  return [scene.model,scene.model?.componentSetup,scene.project,scene.regions,hidden,scene.appearanceRevision,scene.projectViews,
+  return [scene.model,scene.model?.componentSetup,scene.project,scene.regions,hidden,scene.appearanceRevision,scene.projectViews,scene.inspectionViews,
     scene.showFireCoverage,scene.fireDirection,scene.coverageBaseline,JSON.stringify(scene.weaponCoverage)];
 }
 
@@ -361,7 +393,7 @@ function canLeaveProject(){
 function rememberProjectViews(){
   scene.projectViews=leaves(workspace().root).filter(node=>node.editor==='viewport').map(({view})=>{
     const {target,yaw,pitch,roll,zoom,panX,panY,projection,orthographicDistance}=ensureCamera(view);
-    return {target:[...target],yaw,pitch,roll,zoom,panX,panY,projection,orthographicDistance};
+    return {target:[...target],yaw,pitch,roll,zoom,panX,panY,projection,orthographicDistance,sectionView:sectionOptions(view),spatialSelection:spatialOptions(view)};
   });
   assetPersistence.changed();
   updateProjectTitle();
@@ -376,7 +408,7 @@ function saveProject(copy=false){
     const name=!current||copy?window.prompt('Model Project name',current?`${current.name} Copy`:scene.model.fileName.replace(/\.xml$/i,''))?.trim():current.name;
     if(!name){diagnosticEnd(operation,'cancelled');return;}
     const project=current&&!copy?current:{id:uid(),name};
-    const start=diagnosticClock(),record=captureProject(scene,project);
+    rememberInspectionViews();const start=diagnosticClock(),record=captureProject(scene,project);
     diagnosticPhase('project snapshot created',operation,start);
     downloadSave(record,name,PROJECT_EXTENSION,operation);
     scene.project=project;
@@ -915,7 +947,7 @@ function render(){
   if(touchLayout)mountTrackpadLayout(screen,touchLayout,renderArea,renderNode,trackpadDrawers);
   else {const tree=renderNode(root);const size=minimum(root);tree.style.minWidth=`${size.width}px`;tree.style.minHeight=`${size.height}px`;screen.append(tree);}
 
-  for(const canvas of screen.querySelectorAll('[data-editor=viewport] canvas')){const node=find(workspace().root,canvas.closest('.area').dataset.areaId);renderers.push(mountViewport(canvas,node,scene,save,(selected,additive,meta)=>regionPick(selected,meta)||selected&&typeof selected==='object'&&!Array.isArray(selected)?refreshStructure():selectStructure(Array.isArray(selected)?selected:typeof selected==='string'?[selected]:selected?liveBlocks(scene).map(b=>b.id):[],additive,true),()=>preferences.value,event=>viewportPie(event,node),(phase,data)=>viewportPaint(phase,data,node),(width,height)=>frameLoadedViewport(scene,node.view,width,height,preferences.value),()=>{if(hovered===node.id)refreshStatusHint();}));canvas.addEventListener('dblclick',()=>openGalleryBlock(node));}
+  for(const canvas of screen.querySelectorAll('[data-editor=viewport] canvas')){const node=find(workspace().root,canvas.closest('.area').dataset.areaId);renderers.push(mountViewport(canvas,node,scene,save,viewportSelection,()=>preferences.value,event=>viewportPie(event,node),(phase,data)=>viewportPaint(phase,data,node),(width,height)=>frameLoadedViewport(scene,node.view,width,height,preferences.value),()=>{if(hovered===node.id)refreshStatusHint();}));canvas.addEventListener('dblclick',()=>openGalleryBlock(node));}
   updateLogs();applyPreferences();restoreEditorScrollAfterLayout(screen);refreshStatusHint();
 }
 function renderNode(node){return renderWorkspaceNode(node,{renderArea,renderers,gesture,save,resizeDirection,modifierActive,preferences,areaMenu});}
@@ -934,6 +966,11 @@ function headerFor(node){
       {label:'Perspective / Orthographic',key:shortcut('projection'),action:()=>navigate(node,{action:'projection'})},
       {label:'Navigation',submenu:()=>navigationItems(node)},
       {label:'Zoom region…',key:shortcut('region'),action:()=>navigate(node,{action:'region'})},null,
+      {label:'Section View',submenu:()=>[
+        {label:'Off',action:()=>{node.view.sectionView={...sectionOptions(node.view),enabled:false};commit();}},
+        ...['x','y','z'].map(axis=>({label:axis.toUpperCase()+' section',action:()=>{const b=spatialModelBounds(scene);node.view.sectionView={...sectionOptions(node.view),enabled:true,axis,position:(b.min[axis]+b.max[axis])/2};commit();}})),
+        {label:'Section settings…',action:()=>openInspection(node,'section')}
+      ]},
       {label:'Front',key:shortcut('front'),action:()=>setView(node,'front')},
       {label:'Back',key:shortcut('back'),action:()=>setView(node,'back')},
       {label:'Right',key:shortcut('right'),action:()=>setView(node,'right')},
@@ -946,7 +983,8 @@ function headerFor(node){
     ]));header.append(view);
     const select=button('Select menu','Select',()=>anchorMenu(select,'Select',[
       {label:'Select model',key:shortcut('selectAll'),disabled:!scene.loaded,disabledReason:'Load a model or the Block Gallery before selecting it.',action:()=>selectStructure(liveBlocks(scene).map(b=>b.id))},
-      {label:'Deselect all',key:shortcut('deselectAll'),action:()=>selectStructure([])}
+      {label:'Deselect all',key:shortcut('deselectAll'),action:()=>selectStructure([])},
+      {label:'Spatial selection…',disabled:!scene.loaded,action:()=>{fitSpatialVolume(scene,node.view);node.view.spatialDrawing=true;node.view.interactionMode='object';node.view.tool='select';openInspection(node,'spatial');}}
     ]));select.className='header-optional';header.append(select);
     if(assetDraft&&scene.turretStudio)renderers.push(mountCameraSettings(header,scene.turretStudio,{view:node.view,size:()=>{const canvas=areaElement(node.id)?.querySelector('canvas');return {width:canvas?.clientWidth||1280,height:canvas?.clientHeight||720};}}));
     const spacer=document.createElement('span');spacer.className='spacer';header.append(spacer);
@@ -1087,6 +1125,7 @@ function renderViewport(body,node){
     const toolbar=document.createElement('div');toolbar.className='viewport-toolbar';toolbar.role='toolbar';toolbar.setAttribute('aria-label','Viewport tools');
     for(const [tool,label] of [['select','Select'],['sockets','Select Sockets'],['orbit','Orbit'],['pan','Pan']]){const b=button(label,icon(tool==='sockets'?'socket':tool),()=>{if(renderers.find(r=>r.id===node.id)?.socketEditing)return;node.view.tool=tool;if(tool==='select')routeAttachmentInspector(leaves(workspace().root),{type:'object'},attachmentInspectorId);commit();},node.view.tool===tool?'active':'');b.setAttribute('aria-pressed',String(node.view.tool===tool));toolbar.append(b);}
     toolbar.append(document.createElement('hr'),button('Frame all',icon('frame'),()=>frameArea(node)));body.append(toolbar);
+    const spatial=button('Spatial selection',icon('boxOutline'),()=>{if(!node.view.spatialSelection?.visible)fitSpatialVolume(scene,node.view);node.view.spatialDrawing=true;node.view.tool='select';openInspection(node,'spatial');},node.view.spatialDrawing?'active':'');spatial.disabled=!scene.loaded;toolbar.append(spatial);
   }
   const nav=document.createElement('div');nav.className='navigation';
   const axes=document.createElement('div');axes.className='axis-widget';axes.dataset.navDrag='orbit';axes.title='Drag to orbit · Click an axis to align';
@@ -1210,7 +1249,7 @@ function mountPropertyTab(tab,content,node,searching=false){
     const panel=mountPreferences(content,preferences,searching?{}:lookEditors.get(node.id+tab),assetActions,{sections:[sectionById(tab)],compact:true,searchbar:false});
     renderers.push({dispose:()=>panel.dispose()});
   }
-  if(tab==='scene')mountSceneProperties(content,scene,{getView:()=>captureViewport()?.view,capture:openCapture});
+  if(tab==='scene'){mountSceneProperties(content,scene,{getView:()=>captureViewport()?.view,capture:openCapture});const viewport=captureViewport();if(viewport)mountInspectionControls(content,viewport);}
   if(tab==='workspace'){
     content.innerHTML=`<div class="property-breadcrumb">${icon('properties')}Workspace</div><details class="panel" open><summary>Window system</summary><div class="field-row property-data-row"><span>Workspace</span><span>${escape(workspace().name)}</span></div><div class="field-row property-data-row"><span>Editor areas</span><span>${leaves(workspace().root).length}</span></div><div class="field-row property-data-row"><span>Storage</span><span>This browser</span></div><p class="panel-note">Drag area borders to resize. Right-click a header or border to split, join, swap, or maximize an editor.</p><button class="setting-button" data-reset>Reset workspace layout</button></details><div class="app-title-panel"><span class="eyebrow" data-no-translate>AVORION VIEWER ${APP_VERSION}</span></div>`;
     content.querySelector('[data-reset]').onclick=resetWorkspace;

@@ -1,4 +1,6 @@
 import {LOADING_PREVIEW_FRAGMENT} from './loadingPreview.js';
+import {SECTION_FRAGMENT} from '../../../section-view.js';
+const sectionShader=source=>SECTION_FRAGMENT+source.replace(/void main\(\)\s*\{/,'void main() {\n clipSection(vWorldPos);');
 // ---------------------------------------------------------------------------
 // Game shader: a WebGL2 port of Avorion's data/shaders/blocks/block.vert +
 // armor.frag / armormask.frag / colorableoverlay.frag lighting model.
@@ -572,7 +574,7 @@ void main() {
   if(uBlueprint>.5 && uColorMask<.5){
     vec3 widths=max(fwidth(vBary),vec3(.000001));
     vec3 edges=(vec3(1.)-smoothstep(vec3(0.),widths*1.2*uLineScale,vBary))*step(vec3(max(.0001,(1.-uWireThreshold)*.5)),vEdges);
-    float line=max(edges.x,max(edges.y,edges.z));
+    float line=uBlueprint>1.5?0.:max(edges.x,max(edges.y,edges.z));
     float technical=.7+.3*max(dot(n,normalize(vec3(-.4,.65,.6))),0.);
     vec3 color=mix(vec3(.055,.14,.22)*technical,vec3(.72,.88,1.),line);
     color=mix(color,uRegionColor,step(3.5,vParams.w)*.45);
@@ -887,7 +889,7 @@ export function materialShadingFor(materialIndex, params) {
 }
 export function configureNativeTextureScales(material,table,vertexScales=false){
  const lookup=vertexScales?Array.from({length:8},(_,i)=>i<7?'if(slot=='+i+')return vNativeScale'+i+';':'return vNativeScale7;').join('\n'):'return texelFetch(uTextureScales,ivec2(int(layer+.5),row),0);';
- material.fragmentShader=FRAG.replace('// NATIVE_SCALE_LOOKUP','vec4 nativeTextureScale(int row,float layer,int slot){\n'+lookup+'\n}');
+ material.fragmentShader=sectionShader(FRAG.replace('// NATIVE_SCALE_LOOKUP','vec4 nativeTextureScale(int row,float layer,int slot){\n'+lookup+'\n}'));
  material.userData.loadingPreview=false;material.vertexShader=VERT;material.defines={...material.defines,NATIVE_TEXTURE_SCALES:1};delete material.defines.NATIVE_SCALE_VERTEX;
  if(vertexScales)material.defines.NATIVE_SCALE_VERTEX=1;
  material.needsUpdate=true;
@@ -897,8 +899,9 @@ export function createGameMaterial(albedo, normal, aux, params, transparent = fa
         defines:{},
         glslVersion: THREE.GLSL3,
         vertexShader: VERT,
-        fragmentShader: params.loadingPreview?LOADING_PREVIEW_FRAGMENT:FRAG,
+        fragmentShader: sectionShader(params.loadingPreview?LOADING_PREVIEW_FRAGMENT:FRAG),
         uniforms: {
+            uSectionCount:{value:0},uSectionPlanes:{value:[new THREE.Vector4(),new THREE.Vector4()]},
             uAmbientOnly:{value:0},uAmbientDetail:{value:0},uDisplayMode:{value:0},uMatcap:{value:0},uCull:{value:1},uXray:{value:-1},
             uWireOverlay:{value:0},uWireThreshold:{value:1},uWireOpacity:{value:1},uMaskPass:{value:0},uEmissionPass:{value:0},
             uTextureScales:{value:params.textureScales||null},

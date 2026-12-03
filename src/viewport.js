@@ -1,4 +1,8 @@
 import {tf} from './i18n.js';
+import {createInspectionGizmos} from './inspection-gizmos.js';
+import {spatialSelectionIds} from './spatial-selection.js';
+import {sectionContains} from './section-view.js';
+import * as THREE from './vendor/three.module.js';
 import {viewportContrast} from './viewport-contrast.js';
 import {updateCoverageResolution} from './turrets/coverage-state.js';
 import {coverageLegendAnimating} from './turrets/coverage-types.js';
@@ -61,6 +65,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   const dimensionCache={};
   let socketHits=[],componentSocketHits=[];
   const componentTools=createComponentTools(scene,view,getPreferences);
+  const inspection=createInspectionGizmos(scene,view);
   const turretToolbar=createTurretToolbar(canvas,scene,view,{changed:()=>{onSelect({socketId:scene.turretSockets?.selectedId||null});onChange();},selected:onSelect,invalidate:()=>invalidate()});
   activePlacementViewport??=area.id;
   const socketEditor=createSocketEditor(canvas,scene,view,{pick:(x,y)=>pickGamePoint(scene,view,width,height,x,y,getPreferences()),invalidate:()=>invalidate(),changed:()=>{onSelect({componentSocketId:scene.selectedComponentSocketId});onChange();},active:()=>activePlacementViewport===area.id,visible:s=>socketExposed(scene,view,width,height,s,getPreferences())});
@@ -241,6 +246,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     socketHits=drawSockets(ctx,scene,view,width,height,editorTheme(preferences,'viewport').accent,s=>socketExposed(scene,view,width,height,s,preferences));
     componentSocketHits=drawComponentSockets(ctx,scene,view,width,height,s=>socketExposed(scene,view,width,height,s,preferences));
     componentTools.draw(ctx,width,height);turretToolbar.draw(ctx);socketEditor.draw(ctx,width,height);
+    inspection.draw(ctx,width,height);
     const navigation=body.querySelector('.navigation'),navRect=navigation?.getBoundingClientRect(),canvasRect=canvas.getBoundingClientRect();
     const navigationBounds=navRect?.width&&navRect.height?{left:navRect.left-canvasRect.left,right:navRect.right-canvasRect.left,top:navRect.top-canvasRect.top,bottom:navRect.bottom-canvasRect.top}:null;
     drawCoverageLegend(ctx,scene,view,width,height,navigationBounds,t=>turretExposed(scene,view,width,height,t.id,getPreferences()));
@@ -248,7 +254,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     drawMagnifier();
     drawPaintPreview();
     // No cursor or origin marker: a future Center of Mass marker owns that role.
-    if (drag?.mode === 'region' || drag?.mode==='select'&&drag.moved) {
+    if (drag?.mode === 'region' || ['select','spatialDraw'].includes(drag?.mode)&&drag.moved) {
       const rect = regionRect();
       ctx.fillStyle='#83b6e522';ctx.strokeStyle='#9fc8ed';ctx.lineWidth=1;ctx.setLineDash([5,4]);
       ctx.fillRect(rect.x,rect.y,rect.width,rect.height);ctx.strokeRect(rect.x,rect.y,rect.width,rect.height);ctx.setLineDash([]);
@@ -363,7 +369,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     return { x: Math.min(drag.startX,drag.x), y: Math.min(drag.startY,drag.y), width: Math.abs(drag.x-drag.startX), height: Math.abs(drag.y-drag.startY) };
   }
   function position(event) { const rect=canvas.getBoundingClientRect();return [event.clientX-rect.left,event.clientY-rect.top]; }
-  function updateCursor(){if(canvas.style)canvas.style.cursor=socketEditor.cursor||cursorCSS(viewportCursor(view,drag?.mode,rightHeld,regionMode),view.paint?.radius,getPreferences());}
+  function updateCursor(){if(canvas.style)canvas.style.cursor=socketEditor.cursor||(view.spatialDrawing?'crosshair':cursorCSS(viewportCursor(view,drag?.mode,rightHeld,regionMode),view.paint?.radius,getPreferences()));}
   function trackButtons(event){rightHeld=!!(event.buttons&2);updateCursor();}
   function release() {
     const pointerId=drag?.pointerId;drag=null;updateCursor();
@@ -372,9 +378,11 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   function cancel() {
     resetTouch();
     rightHeld=false;updateCursor();
+    if(view.spatialDrawing&&!drag){view.spatialDrawing=false;invalidate();onChange();return true;}
     if (!drag && !regionMode && !magnifier) return false;
     closeMagnifier(true);
     if(drag?.mode==='componentGizmo')componentTools.cancel();
+    if(drag?.mode==='inspection')inspection.cancel();
     if(drag?.mode==='paint')onPaint('cancel');
     if (drag) Object.assign(view,drag.before,view.display?{display:view.display}:{},view.paint?{paint:view.paint}:{});
     release();regionMode=false;body.classList.remove('region-zoom');invalidate();onChange();return true;
@@ -387,6 +395,14 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(event.button===2)suppressContext=!!(drag||regionMode);
     if (matchesBinding('cancelMouse',event,getPreferences(),'Mouse'+event.button) && (drag||regionMode)) {event.preventDefault();cancel();return;}
     if (drag) return;
+    if(!forcedMode&&event.button===0&&!event.altKey&&!event.shiftKey&&!regionMode&&view.interactionMode!=='paint'){
+      const [x,y]=position(event),handle=inspection.hit(x,y);
+      if(handle||view.spatialDrawing){
+        event.preventDefault();if(capture)canvas.setPointerCapture(event.pointerId);
+        if(handle)inspection.begin(handle,x,y,event.ctrlKey||event.metaKey);
+        drag={x,y,startX:x,startY:y,button:0,pointerId:event.pointerId,mode:handle?'inspection':'spatialDraw',before:structuredClone(view)};return;
+      }
+    }
     if(event.button===0&&!event.altKey&&!regionMode&&!forcedMode){
       // Socket gizmo handles take the click before navigation or selection.
       const [hx,hy]=position(event),handle=componentTools.hit(hx,hy);
@@ -410,7 +426,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   }
   function brushTargets(x,y){
     const options=paintOptions(view),radius=['brush','restore'].includes(options.tool)?options.radius:0,ids=new Set();
-    const d=view.display,key=[x,y,radius,width,height,scene.model,scene.revision,scene.loaded,scene.visible,scene.hiddenIds,scene.renderPreparing,view.showThinBlocks,view.yaw,view.pitch,view.roll,view.zoom,view.panX,view.panY,view.projection,...view.target,d?.focalLength,d?.clipStart,d?.clipEnd,d?.backfaceCulling];
+    const d=view.display,key=[x,y,radius,width,height,scene.model,scene.revision,scene.loaded,scene.visible,scene.hiddenIds,scene.renderPreparing,view.showThinBlocks,view.sectionView,view.yaw,view.pitch,view.roll,view.zoom,view.panX,view.panY,view.projection,...view.target,d?.focalLength,d?.clipStart,d?.clipEnd,d?.backfaceCulling];
     if(brushCache&&key.every((v,i)=>v===brushCache.key[i]))return brushCache.ids;
     const hit=(px,py)=>{if(px<0||py<0||px>=width||py>=height)return;const id=pickGame(scene,view,width,height,px,py,getPreferences());if(id)ids.add(id);};hit(x,y);
     if(radius>0){const step=Math.max(2,radius/6);for(let dy=-radius;dy<=radius;dy+=step)for(let dx=-radius;dx<=radius;dx+=step)if(dx*dx+dy*dy<=radius*radius)hit(x+dx,y+dy);}
@@ -447,6 +463,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(!scene.visible||!scene.loaded)return ids;
     for(const block of liveBlocks(scene)){
       if(hidden.has(block.id))continue;
+      if(!sectionContains(view,new THREE.Vector3(block.position.x,block.position.y,block.position.z)))continue;
       const p=projectCamera(cameraPoint(nativeToView([block.position.x,block.position.y,block.position.z]),view,cameraBasis),view,width,height);
       if(p&&p[2]>0&&p[0]>=rect.x&&p[0]<=rect.x+rect.width&&p[1]>=rect.y&&p[1]<=rect.y+rect.height)ids.push(block.id);
     }
@@ -460,6 +477,8 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if (!drag || event.pointerId!==drag.pointerId) return;
     const [x,y]=position(event), dx=x-drag.x,dy=y-drag.y;
     drag.moved ||= Math.hypot(x-drag.startX,y-drag.startY)>3;
+    if(drag.mode==='inspection'){inspection.move(x,y);drag.x=x;drag.y=y;invalidate();return;}
+    if(drag.mode==='spatialDraw'){drag.x=x;drag.y=y;invalidate();return;}
     const preferences=getPreferences();
     if(drag.mode==='componentGizmo'){componentTools.drag(x,y,event,width,height);drag.x=x;drag.y=y;invalidate();return;}
     if(drag.mode==='paint'){const steps=Math.min(256,Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(4,paintOptions(view).radius/2)))),batch=new Set();for(let i=1;i<=steps;i++)paintAt(drag.x+dx*i/steps,drag.y+dy*i/steps,batch);if(batch.size)onPaint('sample',[...batch]);}
@@ -474,6 +493,11 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
     if(magnifier&&event.button===2){event.preventDefault();closeMagnifier();return;}
     if (!drag || event.pointerId!==drag.pointerId || event.button!==drag.button) return;
     let selection = null,coveragePlaneChanged=false;
+    if(drag.mode==='inspection'||drag.mode==='spatialDraw'){
+      if(drag.mode==='spatialDraw'&&drag.moved)inspection.drawVolume(regionRect(),width,height);
+      const target=inspection.end(),spatial=drag.mode==='spatialDraw'||target==='spatial';view.spatialDrawing=false;
+      const ids=spatial?spatialSelectionIds(scene,view):null;release();invalidate();onSelect(ids||{inspection:true},false,{spatial});onChange();return;
+    }
     if(drag.mode==='componentGizmo'){release();invalidate();componentTools.end().then(()=>{onSelect({componentSocketId:scene.selectedComponentSocketId});onChange();}).catch(error=>{scene.componentMessage=error.message;reportError(error,'COMPONENT');onSelect({componentSocketId:scene.selectedComponentSocketId});});return;}
     if(drag.mode==='paint')onPaint('finish');
     if(drag.mode==='select'&&drag.moved){

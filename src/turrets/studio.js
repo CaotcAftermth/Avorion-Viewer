@@ -33,7 +33,7 @@ export function createStudio(asset,scene,redraw){
  function target(t){const point=targetAt(t,{mode:settings.target,points:settings.points,period:settings.period,radius:settings.radius});return new THREE.Vector3(...point).applyMatrix4(socketFrame(socket.position,socket.rotation)).toArray();}
  function reset(){
   Object.assign(socket,previewSocket(settings));
-  runtime.cameraDirector=createCameraDirector();clock.restart();effects.reset(settings.family,settings.seed,settings);runtime.count=0;runtime.lastEvent=null;runtime.profile=resolveProfile(settings.family);runtime.pose={...createInstance(asset.id,'origin','studio'),...asset.editorPose,turretSize:asset.sourceSize||1};runtime.target=target(0);runtime.muzzles=muzzleFrames(asset,socket,runtime.pose);stepPose=null;
+  runtime.cameraDirector=createCameraDirector();clock.restart();effects.reset(settings.family,settings.seed,{...settings,turretSize:asset.sourceSize});runtime.count=0;runtime.lastEvent=null;runtime.profile=resolveProfile(settings.family);runtime.pose={...createInstance(asset.id,'origin','studio'),...asset.editorPose,turretSize:asset.sourceSize||1};runtime.target=target(0);runtime.muzzles=muzzleFrames(asset,socket,runtime.pose);stepPose=null;
   runtime.firing=resolveFiring(effects.profile,runtime.muzzles.length,settings);runtime.resource=new FiringResource(runtime.firing.resource);
   scheduler=new FiringScheduler([{id:'main',...runtime.firing}],event=>{
    let frames=runtime.muzzles;if(stepPose&&event.type==='shot'){const f=Math.max(0,Math.min(1,(event.time-stepTime)/stepDuration)),pose={...runtime.pose,yaw:stepPose.yaw+(runtime.pose.yaw-stepPose.yaw)*f,pitch:stepPose.pitch+(runtime.pose.pitch-stepPose.pitch)*f};frames=muzzleFrames(asset,socket,pose);}

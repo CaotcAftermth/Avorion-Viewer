@@ -4,6 +4,7 @@ import {makeModel} from '../block-model.js';
 import {liveBlocks} from '../ship-structure.js';
 import {secondaryColor} from '../block-colors.js';
 import {validateAnnotations} from './blueprint-annotations.js';
+import {COPLANAR_DEFAULTS,validateCoplanarSettings} from './coplanar-edges.js';
 
 export const IMAGE_FORMATS={png:'image/png',webp:'image/webp',jpeg:'image/jpeg'};
 export const BLUEPRINT_CAMERAS=['front','back','left','right','top','bottom','isometric','current'];
@@ -11,6 +12,7 @@ export function blueprintSettings(o={}){
   return o.blueprintSettings??{columnSplit:.5,rowSplit:.5,single:{rotation:0,scale:1},views:['front','right','top','isometric'].map(camera=>({camera,rotation:0,scale:1}))};
 }
 export function validateBlueprintSettings(o){
+  validateCoplanarSettings(o);
   const settings=blueprintSettings(o);
   for(const key of ['columnSplit','rowSplit'])if(!Number.isFinite(settings[key])||settings[key]<.2||settings[key]>.8)throw Error('Blueprint row and column sizes must be between 20% and 80%.');
   if(!Array.isArray(settings.views)||settings.views.length!==4||!settings.single)throw Error('Blueprint needs one single-view configuration and four multi-view configurations.');
@@ -31,7 +33,7 @@ export function imageDefaults(view,width=1200,height=800,type='viewport'){
     overlays:type==='viewport'&&d.showOverlays,gizmos:type==='viewport'&&d.showGizmo,selection:type==='viewport'&&d.outlineSelected,
     grid:type==='viewport'&&!!view.grid,labels:type==='viewport'&&d.showText,dimensions:type==='viewport'&&d.showModelDimensions,dimensionCage:true,
     projection:type==='blueprint'?'orthographic':'current',camera:type==='blueprint'?'isometric':'current',framing:type==='blueprint'?'fit':'contain',margin:.12,
-    blueprintStyle:'lines',blueprintLayout:'single',pageGrid:type==='blueprint',titleBlock:type==='blueprint',shipName:'',budget:768};
+    blueprintStyle:'lines',blueprintCoplanarAngle:COPLANAR_DEFAULTS.angle,blueprintCoplanarGap:COPLANAR_DEFAULTS.gap,blueprintLayout:'single',pageGrid:type==='blueprint',titleBlock:type==='blueprint',shipName:'',budget:768};
 }
 export function imageFilename(name,type,format){
   const stem=String(name||'ship').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/,'').slice(0,100)||'ship';
@@ -49,7 +51,7 @@ export function validateImageOptions(o,limits={maxTextureSize:4096,maxRenderbuff
   if(!['current','perspective','orthographic'].includes(o.projection??'current'))throw Error('Choose a valid camera projection.');
   if(!['contain','crop','fit'].includes(o.framing)||!['current','front','back','left','right','top','bottom','isometric'].includes(o.camera))throw Error('Choose valid camera and framing options.');
   if(!['single','multi'].includes(o.blueprintLayout??'single'))throw Error('Choose a valid blueprint layout.');
-  if(o.blueprintStyle!==undefined&&!['lines','shaded'].includes(o.blueprintStyle))throw Error('Choose a valid blueprint style.');
+  if(o.blueprintStyle!==undefined&&!['lines','coplanar','shaded'].includes(o.blueprintStyle))throw Error('Choose a valid blueprint style.');
   if(o.type==='blueprint'){validateBlueprintSettings(o);if(o.blueprintLayout==='multi')blueprintPanels(o);}
   const maxTarget=Math.min(4096,limits.maxTextureSize,limits.maxRenderbufferSize);
   // Include assembly, encoder copies, model data, MSAA, HDR, depth and effect targets.

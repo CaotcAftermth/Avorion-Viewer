@@ -1,5 +1,6 @@
 import {CALIBRATION_DEFAULTS,resolveCalibration} from './calibration.js';
 import {WEAPON_PROFILES} from './weapon-profiles.js';
+import {isTurretSize} from './core.js';
 export const VISUAL_FAMILIES=WEAPON_PROFILES.map(p=>p.id);
 export const CALIBRATION={...CALIBRATION_DEFAULTS,guidanceTurnRate:90,guidanceAcceleration:0,restartDebt:.05};
 export const UNIT_MAPPING={scale:1,status:'Unverified 1:1 native-distance to viewer-coordinate mapping'};
@@ -24,18 +25,22 @@ const simultaneous={TeslaGun:.15,LightningGun:.15,PlasmaGun:.25,ChainGun:.25,Rai
 const cooling={Bolter:['heat',7*1.1,5],Cannon:['heat',25,15],RailGun:['heat',27.5,10],RocketLauncher:['heat',20,15],PulseCannon:['heat',15*1.25,5*1.25],Laser:['charge',20,30],PlasmaGun:['charge',15,20],TeslaGun:['charge',15,20],LightningGun:['charge',15,20],RepairBeam:['charge',10,15]};
 export function effectProfile(id,seed=1,options={}){
  const registry=WEAPON_PROFILES.find(p=>p.id===id);if(!registry)return null;
+ // TurretGenerator.scale uses size * 2 for projectile size and beam width.
+ // Custom designs use the same 0.5-based sizes. Unknown legacy sizes retain
+ // the unscaled profile; flash dimensions already derive from projectile size.
+ const shotSizeFactor=isTurretSize(options.turretSize)?options.turretSize/.5:1;
  const random=seeded(seed),sample=([lo,hi])=>options.variation==='seeded'?lo+random()*(hi-lo):(lo+hi)/2,rand=(lo,hi)=>lo+random()*(hi-lo);
  const base={calibration:resolveCalibration(options.calibration,id),id,seed,name:registry.name,kind:projectiles[id]?'projectile':'beam',continuous:registry.continuous,interval:sample(registry.delayRange||[registry.interval,registry.interval]),source:registry.source,verification:'Source-confirmed parameters; source-derived scheduling; approximate procedural visuals',fidelity:{parameters:'source-confirmed',firing:'source-derived',appearance:'approximate',calibrated:false},mapping:UNIT_MAPPING.status,turnFactor:TURN_FACTORS[id],nativeDefaults:{shape:null,animationAcceleration:null},simultaneous:random()<(simultaneous[id]||0),shotsFired:1};
  if(['ChainGun','Bolter','RocketLauncher'].includes(id)&&random()<.05)base.shotsFired=[2,2,2,2,2,3,4][Math.floor(random()*7)];
  if(cooling[id]){const [mode,shooting,recovery]=cooling[id];base.resource={mode,shootingTime:shooting,recoveryTime:recovery,restartDebt:CALIBRATION.restartDebt};}
  if(projectiles[id]){
   const [speed,size,reach,shape,impact,line]=projectiles[id],velocity=nativeDistance(sample(speed)),range=nativeDistance(sample(reach));
-  Object.assign(base,{velocity,range,size:nativeDistance(sample(size)),lifetime:range/velocity,shape,impact,line,color:hsv(id==='PlasmaGun'?rand(0,360):id==='PulseCannon'?rand(180,290):rand(10,60),.7,1),emissive:shape!=='rocket',explosionRadius:impact==='dust'?nativeDistance(35):base.calibration.explosionRadius,timedDeath:id==='AntiFighter',deathExplosion:id==='AntiFighter'});
+  Object.assign(base,{velocity,range,size:nativeDistance(sample(size))*shotSizeFactor,lifetime:range/velocity,shape,impact,line,color:hsv(id==='PlasmaGun'?rand(0,360):id==='PulseCannon'?rand(180,290):rand(10,60),.7,1),emissive:shape!=='rocket',explosionRadius:impact==='dust'?nativeDistance(35):base.calibration.explosionRadius,timedDeath:id==='AntiFighter',deathExplosion:id==='AntiFighter'});
   if(id==='RocketLauncher'){base.seeker=random()<1/8;base.delayWeaponCount=random()<.5?1:2;base.generatedPositionCount=random()<.5?1:2;base.guidance={turnRate:CALIBRATION.guidanceTurnRate,acceleration:CALIBRATION.guidanceAcceleration};if(options.guidance&&options.guidance!=='generated')base.seeker=options.guidance==='guided';}
   return base;
  }
  const [reach,shape,width,aura,speed,acceleration,shapeSize,line]=beams[id],hue=rand(0,360);
- Object.assign(base,{range:nativeDistance(sample(reach)),shape,width:nativeDistance(width),aura:nativeDistance(aura),animationSpeed:speed,animationAcceleration:acceleration,shapeSize,line,inner:hsv(hue+rand(-120,120),.3,rand(.7,.8)),outer:hsv(hue,1,rand(.1,.3)),innerAlpha:1,outerAlpha:1,impact:id==='RailGun'?'physical':'energy',visualLifetime:options.beamLifetime??base.calibration.discreteLifetime});
+ Object.assign(base,{range:nativeDistance(sample(reach)),shape,width:nativeDistance(width)*shotSizeFactor,aura:nativeDistance(aura),animationSpeed:speed,animationAcceleration:acceleration,shapeSize,line,inner:hsv(hue+rand(-120,120),.3,rand(.7,.8)),outer:hsv(hue,1,rand(.1,.3)),innerAlpha:1,outerAlpha:1,impact:id==='RailGun'?'physical':'energy',visualLifetime:options.beamLifetime??base.calibration.discreteLifetime});
  if(id==='RailGun'||id==='LightningGun'){const warm=id==='RailGun'&&random()<.5,range=warm?[10,60]:[180,260];base.colorBranch=warm?'warm':'blue';base.inner=hsv(rand(...range),rand(.1,.5),1);base.outer=hsv(rand(...range),rand(.5,1),rand(.1,.5));}
  if(MATERIAL_BEAMS.includes(id)){base.materialColor=options.materialColor||[.6,.6,.6];base.inner=base.materialColor.map(v=>v*.5);base.innerAlpha=.5;base.outer=[.1,.1,.1];}
  if(id==='RepairBeam'){base.repairMode=options.repairMode&&options.repairMode!=='generated'?options.repairMode:random()<.125?'dual':random()<.5?'shield':'hull';const modes=base.repairMode==='dual'?['shield','hull']:[base.repairMode];base.layers=modes.map((mode,i)=>({role:mode,shape:'swirly',shapeSize:2,offset:base.repairMode==='dual'?(i===0?.1:-.1):0,inner:mode==='shield'?[.2,.4,.9]:[1,1,1],outer:mode==='shield'?[.1,.2,.4]:[0,.5,0],outerAlpha:mode==='shield'?1:.5}));Object.assign(base,{inner:base.layers[0].inner,outer:base.layers[0].outer});}

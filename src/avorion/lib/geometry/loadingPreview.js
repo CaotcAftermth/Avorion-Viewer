@@ -8,6 +8,7 @@ uniform sampler2DArray uAlbedo,uAux;
 uniform float uTileScale,uExposure,uCull,uDepthPass,uMaskPass,uXray,uDisplayMode,uShadeSelected,uEmissionPass;
 uniform vec3 uLightDir,uLightColor,uAmbientFill,uSelectColor;
 varying vec3 vTexturePosition,vWorldNormal;
+varying vec3 vWorldPos;
 flat in vec4 vColor,vSecondary,vLayers,vParams,vSurface;
 varying vec2 vFaceUV;
 flat in float vSeamFace;
