@@ -7,7 +7,7 @@ import {triangleNormal,validateMesh} from './mesh.js';
 import initManifold from '../vendor/manifold/manifold.js';
 let pending;
 export function manifoldModule(){return pending??=initManifold().then(m=>{m.setup();return m;});}
-export async function unionSolids(parts,progress,tolerance=0,cleanup=true,{scale=1,precisionScale=1,fillCavities=false,maxTriangles=2000000,measure}={}){
+export async function unionSolids(parts,progress,tolerance=0,cleanup=true,{scale=1,precisionScale=1,fillCavities=true,maxTriangles=2000000,measure}={}){
  const start=measure&&performance.now();
  const m=await manifoldModule(),live=new Set();
  const stage=(label,data={})=>measure?.(label,{...data,wasmCapacityBytes:(m.HEAPU8?.buffer||m.HEAP8?.buffer||m.wasmMemory?.buffer)?.byteLength??null});

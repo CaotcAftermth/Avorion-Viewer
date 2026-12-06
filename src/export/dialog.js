@@ -25,7 +25,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
 
  const controls=d.querySelector('.export-controls'),status=d.querySelector('.export-status'),summary=d.querySelector('.export-summary'),download=d.querySelector('.export-download'),prepare=d.querySelector('.export-prepare'),cancel=d.querySelector('.export-cancel'),progress=d.querySelector('progress');ringForProgress(progress,{anchor:status});
 
- const STORE=context.entityName?'avorion-viewer.turret-mesh-export-settings.v1':'avorion-viewer.export-settings.v1',SAVED_KEYS=['format','mode','scope','placement','colors','sizing','longest','cleanup','includeTransparent','budget','tolerance','excludeThin','fillCavities'];
+ const STORE=context.entityName?'avorion-viewer.turret-mesh-export-settings.v1':'avorion-viewer.export-settings.v1',SAVED_KEYS=['format','mode','scope','placement','colors','sizing','longest','cleanup','includeTransparent','includeTurrets','budget','tolerance','excludeThin'];
  // Goal presets fill the form. A goal stays highlighted only while every value it sets still matches.
  const GOALS={
   blender:{label:'Blender / game asset',hint:'GLB, editable grouped mesh, real scale (1 unit = 1 m).',values:{format:'glb',mode:'grouped',scope:'all',sizing:'native',placement:'centered',cleanup:true,excludeThin:true,includeTransparent:true}},
@@ -38,7 +38,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  const pick=o=>Object.fromEntries(SAVED_KEYS.filter(k=>k in o).map(k=>[k,o[k]]));
  let stored=loadStore()||{byFormat:{},advanced:false};
  // Factory settings; Size follows the chosen format (FORMAT_DEFAULTS).
- const FACTORY={mode:'grouped',scope:'all',placement:'centered',colors:'working',sizing:'native',longest:100,cleanup:true,includeTransparent:true,budget:1024,tolerance:0,excludeThin:true,fillCavities:false};
+ const FACTORY={mode:'grouped',scope:'all',placement:'centered',colors:'working',sizing:'native',longest:100,cleanup:true,includeTransparent:true,includeTurrets:true,budget:1024,tolerance:0,excludeThin:true,fillCavities:true};
  const factoryValue=key=>({...FACTORY,...FORMAT_DEFAULTS[options.format]})[key];
  const fields={},rows={},options={format:'glb',...FACTORY,regionId:scene.regions?.[0]?.id||'',excludedIds:[]};let worker,result,preview,busy=false,snapshot,autoTimer;
  if(stored.lastFormat&&EXPORT_FORMATS[stored.lastFormat])Object.assign(options,{format:stored.lastFormat},pick(stored.byFormat[stored.lastFormat]||{}));else Object.assign(options,GOALS.blender.values);
@@ -69,25 +69,25 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  const advanced=el('details');advanced.className='export-advanced';advanced.append(el('summary','Advanced'));advanced.open=!!stored.advanced;advanced.ontoggle=()=>{stored.advanced=advanced.open;try{localStorage.setItem(STORE,JSON.stringify(stored));}catch{}};controls.append(advanced);
  field('placement','Placement',[['centered','Centered on origin'],['native','Native imported position'],['displayed','Displayed position']],'select',advanced);field('colors','Color source',[['working','Current working colors'],['imported','Imported colors']],'select',advanced);
  field('cleanup','Repair winding / clean faces',null,'checkbox',advanced).title='Correct per-block winding and remove degenerate or duplicate faces. Repair collapsed output triangles while preserving surfaces, then validate the result.';field('includeTransparent','Include transparent components',null,'checkbox',advanced);
- field('fillCavities','Fill sealed cavities',null,'checkbox',advanced).title='Shell only. Fill enclosed air pockets; preserve openings to outside air.';
+ field('includeTurrets','Include mounted turrets',null,'checkbox',advanced).title='Include attached turrets in this 3D model export. Turn off to export the ship and components without turrets. Does not detach or hide them in the working model.';rows.includeTurrets.hidden=!!context.entityName;
  field('excludeThin','Exclude zero / thin blocks',null,'checkbox',advanced).title=`Skip blocks with any dimension below ${thinBlockThreshold(scene)} native units, matching the viewport toggle. Does not change the model.`;
  field('tolerance','Solid tolerance (mm)',null,'number',advanced);fields.tolerance.title='Shell only. 0 disables extra simplification. Positive values allow this maximum surface deviation before float32 output (up to 1% of longest dimension).';
  field('budget','Working memory budget (MiB)',null,'number',advanced);
  if(context.entityName){rows.scope.hidden=true;rows.regionId.hidden=true;fields.sizing.setAttribute('aria-label','Model dimensions');rows.sizing.querySelector('span').textContent='Model dimensions';}
- const note=el('p','Shell mode unions closed solids to remove internal surfaces and overlaps. Separate disconnected solids stay separate. Sealed cavities can optionally be filled; openings are preserved; no invented supports or thickness.');note.className='export-note';advanced.append(note);
+ const note=el('p','Printable exterior shell unions blocks and fills sealed interior cavities to create a solid model. Openings to outside air and disconnected pieces are preserved. Set print walls and infill in your slicer. No supports are added.');note.className='export-note';advanced.append(note);
  advanced.append(el('p','Basic visual export preserves geometry and primary colors. Shader textures, secondary-color blending, glow sprites, and animated effects are not baked. Both color channels remain in source metadata.'));
  if(context.entityName){const output=el('details');output.className='export-group';output.open=true;output.append(el('summary','Output'));for(const child of [...controls.children])if(child!==advanced)output.append(child);controls.prepend(output);}
  const resetExcluded=el('button','Restore excluded problem blocks');resetExcluded.type='button';resetExcluded.hidden=true;resetExcluded.onclick=()=>{options.excludedIds=[];resetExcluded.hidden=true;changed();};controls.append(resetExcluded);
 
  // Write options back into every input, then show only the controls that apply.
  function sync(){for(const [key,input]of Object.entries(fields)){if(input.type==='checkbox')input.checked=!!options[key];else input.value=options[key];}formats.querySelectorAll('input').forEach(n=>n.checked=n.value===options.format);resetExcluded.hidden=!options.excludedIds.length;applies();}
- function applies(){const shell=options.mode==='shell';rows.regionId.hidden=!!context.entityName||options.scope!=='region';rows.longest.hidden=options.sizing!=='size';rows.fillCavities.hidden=!shell;rows.tolerance.hidden=!shell;note.hidden=!shell;rows.colors.hidden=options.format==='stl';
+ function applies(){const shell=options.mode==='shell';rows.regionId.hidden=!!context.entityName||options.scope!=='region';rows.longest.hidden=options.sizing!=='size';rows.tolerance.hidden=!shell;note.hidden=!shell;rows.colors.hidden=options.format==='stl';
   const goal=goalFor();goals.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.goal===goal)));goalHint.textContent=goal==='custom'?'Custom settings. Pick a goal above to reset them.':GOALS[goal].hint;}
  const autoPrepare=()=>!['stl','3mf'].includes(options.format)&&options.mode!=='shell';
  function schedule(){clearTimeout(autoTimer);if(autoPrepare()&&imageHost.hidden&&extraPanels.every(p=>p.host.hidden)&&d.open)autoTimer=setTimeout(()=>{if(!busy&&!result&&imageHost.hidden)prepare.click();},400);}
  function changed(){invalidate();save();schedule();}
 
- function disabledReasons(){if(context.entityName){prepare.hidden=autoPrepare();download.textContent='Export '+options.format.toUpperCase();}fields.tolerance.max=options.longest*.01;fields.mode.title=options.format==='stl'?'Visual STL preserves block surfaces and overlaps; printable shell unions and validates solids.':'';fields.fillCavities.disabled=busy||options.mode!=='shell';fields.regionId.title=scene.regions?.length?'':'Create a region before exporting a named region.';download.title=download.disabled?(autoPrepare()?'Preparing the mesh. Download unlocks when it is ready.':'Prepare an export and pass required validation to download.'):'';}
+ function disabledReasons(){if(context.entityName){prepare.hidden=autoPrepare();download.textContent='Export '+options.format.toUpperCase();}fields.tolerance.max=options.longest*.01;fields.mode.title=options.format==='stl'?'Visual STL preserves block surfaces and overlaps; printable shell unions and validates solids.':'';fields.tolerance.disabled=busy||options.mode!=='shell';fields.regionId.title=scene.regions?.length?'':'Create a region before exporting a named region.';download.title=download.disabled?(autoPrepare()?'Preparing the mesh. Download unlocks when it is ready.':'Prepare an export and pass required validation to download.'):'';}
 
  function setBusy(value){busy=value;controls.querySelectorAll('input,select,button').forEach(n=>n.disabled=value);prepare.disabled=value;prepare.title=value?'Wait for processing, or cancel it first.':'';cancel.hidden=!value;progress.hidden=!value;if(!value){fields.regionId.disabled=options.scope!=='region';fields.tolerance.disabled=options.mode!=='shell';fields.mode.disabled=false;}disabledReasons();}
 

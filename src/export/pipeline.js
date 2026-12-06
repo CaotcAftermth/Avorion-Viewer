@@ -45,7 +45,7 @@ export async function prepareExport(snapshot,options,progress=()=>{},measure){
   }
   if(i%128===0)progress(5+25*i/blocks.length,'Building block geometry…');
  }
- if(options.mode!=='detailed'){geometries.length=0;if(options.mode==='shell'){geometries.push(await unionSolids(parts,progress,tolerance,options.cleanup,{scale:factor,precisionScale:['glb','gltf'].includes(options.format)?.001:1,fillCavities:options.fillCavities,maxTriangles:Math.floor(budget/600),measure}));objects.push({name:'Printable_shell',geometry:0,material:0,translation:[0,0,0],sourceIds:[]});warnings.push('Solid union removes internal surfaces. '+(options.fillCavities?'Sealed cavities are filled.':'Cavities are preserved.')+' Disconnected solids remain disconnected. Material boundaries are not retained in the printable shell. Source-block attribution after union is unavailable.');}
+ if(options.mode!=='detailed'){geometries.length=0;if(options.mode==='shell'){geometries.push(await unionSolids(parts,progress,tolerance,options.cleanup,{scale:factor,precisionScale:['glb','gltf'].includes(options.format)?.001:1,fillCavities:options.fillCavities??true,maxTriangles:Math.floor(budget/600),measure}));objects.push({name:'Printable_shell',geometry:0,material:0,translation:[0,0,0],sourceIds:[]});warnings.push('Solid union removes internal surfaces. '+(options.fillCavities!==false?'Sealed cavities are filled.':'Cavities are preserved.')+' Disconnected solids remain disconnected. Material boundaries are not retained in the printable shell. Source-block attribution after union is unavailable.');}
  else for(const group of groups.values()){
   // Keep each block's topology. Welding equal positions across independent
   // blocks creates artificial non-manifold edges at shared faces and contacts.

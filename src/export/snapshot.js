@@ -2,7 +2,7 @@ import {posedTurretBlocks,posedComponentBlocks} from '../turrets/posed-blocks.js
 import {liveBlocks,viewportHiddenIds,isThinBlock,thinBlockThreshold} from '../ship-structure.js';
 import {secondaryColor} from '../block-colors.js';
 export const EXPORT_FORMATS={stl:'Binary triangle mesh · millimeters by convention', '3mf':'Print package · explicit millimeters and base materials',glb:'Single editable scene · basic PBR colors',gltf:'ZIP of glTF scene, buffer, and metadata',obj:'ZIP of OBJ, MTL, and metadata'};
-export function captureExport(scene,view,{scope='all',regionId='',placement='centered',colors='working',excludeThin=false,excludedIds=[]}={}){
+export function captureExport(scene,view,{scope='all',regionId='',placement='centered',colors='working',excludeThin=false,excludedIds=[],includeTurrets=true}={}){
  if(!scene.loaded||!scene.model)throw Error('Load a model first.');
  const region=scope==='region'?scene.regions?.find(r=>r.id===regionId):null;
  if(scope==='region'&&!region)throw Error('Choose a named region.');
@@ -18,7 +18,7 @@ export function captureExport(scene,view,{scope='all',regionId='',placement='cen
   const position={...b.position};if(placement==='native')for(const a of ['x','y','z'])position[a]-=scene.model.placementOffset?.[a]||0;
   return {id:b.id,opacity:b.opacity,position,size:{...b.size},typeIndex:b.typeIndex,type:b.type,materialIndex:b.materialIndex,material:b.material,look:b.look,up:b.up,color:colors==='imported'&&b.el?b.el.getAttribute('color')||b.color:b.color,...(secondary===undefined?{}:{secondaryColor:secondary}),originalIndex:b.originalIndex,itemIndex:b.itemEl?.getAttribute('index')??null,parentIndex:b.itemEl?.getAttribute('parent')??null,parentId:b.parentId,regions:members.get(b.id)||[],unknownAttrs:{...b.unknownAttrs}};
  });
- for(const b of posedTurretBlocks(scene,(m,s)=>(!wanted||wanted.has(s.blockId)||scope==='selected'&&scene.selectedTurretIds?.has(m.id))&&!excluded.has(s.blockId)&&(scope!=='visible'||scene.visible&&!m.hidden&&!scene.hiddenIds?.has(s.blockId)))){
+ for(const b of includeTurrets?posedTurretBlocks(scene,(m,s)=>(!wanted||wanted.has(s.blockId)||scope==='selected'&&scene.selectedTurretIds?.has(m.id))&&!excluded.has(s.blockId)&&(scope!=='visible'||scene.visible&&!m.hidden&&!scene.hiddenIds?.has(s.blockId))):[]){
   if(placement==='native')for(const a of ['x','y','z'])b.position[a]-=scene.model.placementOffset?.[a]||0;
   blocks.push({...b,regions:members.get(b.parentId)||[]});
  }

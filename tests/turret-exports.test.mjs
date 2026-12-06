@@ -53,3 +53,14 @@ test('all model formats include baked turret poses and preserve snapshot isolati
  assert.throws(()=>captureExport(scene,{showThinBlocks:false},{scope:'visible'}),/no blocks/);
  assert.equal(captureExport(scene,{}, {scope:'all'}).blocks.length,5);
 });
+
+test('mounted turrets can be excluded from every model export scope without detaching them',async()=>{
+ const scene=fixture(),block=scene.model.blocks[0],mount=scene.model.turretMounts[0],before=JSON.stringify(scene.model.turretMounts);
+ scene.selectedIds.add(block.id);scene.selectedTurretIds=new Set([mount.id]);scene.regions=[{id:'r',name:'Turret base',ids:[block.id]}];
+ for(const scope of ['all','visible','selected','region']){
+  const snapshot=captureExport(scene,{showThinBlocks:true},{scope,regionId:'r',includeTurrets:false});assert.deepEqual(snapshot.blocks.map(b=>b.id),[block.id]);
+  for(const format of ['stl','3mf','glb','gltf','obj']){const result=await prepareExport(snapshot,{format,mode:'detailed',longest:20,budget:512,cleanup:true,includeTransparent:true});assert.equal(result.summary.Blocks,1);assert.ok(encodeExport(result).bytes.length>0);}
+ }
+ assert.equal(captureExport(scene,{}).blocks.length,5);assert.equal(JSON.stringify(scene.model.turretMounts),before);
+ scene.selectedIds.clear();assert.throws(()=>captureExport(scene,{}, {scope:'selected',includeTurrets:false}),/no blocks/);
+});

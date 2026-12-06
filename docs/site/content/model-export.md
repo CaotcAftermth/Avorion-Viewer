@@ -44,7 +44,9 @@ Mounted component geometry participates in supported mesh and image outputs.
 
 A shell can still contain separate disconnected solids. It does not add supports, thicken small details, or make separate pieces physically connected.
 
-**Fill sealed cavities** fills enclosed air pockets when enabled. Openings to outside air stay open. Shell conversion can lose material boundaries; inspect the color warning.
+**Printable exterior shell** fills enclosed air pockets and removes internal boundaries by default. Set wall thickness and infill in your slicer. Openings to outside air stay open. Shell conversion can lose material boundaries; inspect the color warning.
+
+
 
 Visual STL is useful when you need direct geometry. It is not proof of a printable solid. Its less restrictive download route does not repair a failed shell.
 
@@ -60,6 +62,8 @@ Visual STL is useful when you need direct geometry. It is not proof of a printab
 **Exclude zero / thin blocks** applies separately to every scope and is on by default. It excludes blocks with any dimension below 0.01 native units.
 
 Also check transparency inclusion and any explicit problem-block exclusions. A scope name alone does not override those filters.
+
+**Advanced > Include mounted turrets** is on by default. Turn it off to export the ship and mounted components without their attached turrets. This works with every 3D format and scope and does not detach turrets from the working model. The option does not appear when exporting a standalone library turret.
 
 ## Set size, units, and position
 

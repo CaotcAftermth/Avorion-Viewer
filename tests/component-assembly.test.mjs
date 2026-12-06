@@ -14,9 +14,16 @@ import {snapshotModel,restoreModel} from '../src/session-persistence.js';
 import {posedComponentBlocks,posedTurretBlocks} from '../src/turrets/posed-blocks.js';
 import {componentRayHit} from '../src/components/world-blocks.js';
 import {bakedBlocks} from '../src/components/bake.js';
+import {captureExport} from '../src/export/snapshot.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`);
 const addChild=scene=>{const socket=componentSockets(scene).find(s=>s.id===mountedComponentSocketId('parent','right'));assert.ok(socket);scene.model.componentSetup=assignComponent(scene,assemblyAsset(),socket);scene.model.componentSetup.mounts.at(-1).id='child';};
 const topTurret=scene=>sceneSockets(scene).find(s=>s.parentMountId==='parent'&&s.normal[1]>.99);
+
+test('excluding turrets retains mounted components and omits their attached turrets',()=>{
+ const scene=assemblyFixture();placeTurret(scene,demoProject().assets[0],topTurret(scene),1);
+ const included=captureExport(scene,{}),excluded=captureExport(scene,{}, {includeTurrets:false});
+ assert.ok(included.blocks.some(b=>b.id.startsWith('turret:')));assert.ok(excluded.blocks.some(b=>b.id.startsWith('component:')));assert.ok(excluded.blocks.every(b=>!b.id.startsWith('turret:')));assert.equal(scene.model.turretMounts.length,1);
+});
 test('mounted asset sockets expose usable child/grandchild targets and follow parent rotation',()=>{
  const scene=assemblyFixture();assert.equal(componentSockets(scene).some(s=>s.sourceSocketId==='primary'),false);addChild(scene);
  const childSocket=componentSockets(scene).find(s=>s.id===mountedComponentSocketId('child','right'));assert.ok(childSocket);scene.model.componentSetup=assignComponent(scene,assemblyAsset('grandchild'),childSocket);

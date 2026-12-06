@@ -19,7 +19,9 @@ const reference={
  empty:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945',
  // Re-audited after 233bf5b: 75% hangar openings and calibrated functional surface routes.
  // Loading the pre-calibration surface/effect/shading modules reproduces the old hash exactly.
- mixed:'f25b5984689bddce08fdd5f47043d6258391687cd030749a25e521eb717ff448',
+ // Shape-aware contact coverage changes only aEmission.w (1,602 values in
+ // this fixture); positions, normals, UVs, other attributes and indices match.
+ mixed:'06432591fddd908f2eb165e626b44f1e0fbdedfeb8774392bfc6274849d66165',
  glass16:'f0495ea32c6dd6ee4cdc73b11f3948790a1ac6959413a5fc90282db2354ee209',
  glass32:'68e0b8c5b2f8940d14db54099f02b1357579366aa1e68ba61c4ebfcfbba96137',
 };

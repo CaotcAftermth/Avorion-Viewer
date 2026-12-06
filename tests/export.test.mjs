@@ -131,9 +131,9 @@ test('Visual STL preserves original block surfaces; printable shell unions them'
  const shell=await prepare(blocks,{format:'stl',mode:'shell'});assert.equal(shell.summary['Mesh validation'],'Passed');assert.ok(shell.summary.Triangles<24);assert.equal(JSON.stringify(blocks),before);
 });
 
-test('sealed cavity filling is explicit and leaves outside openings intact',async()=>{
+test('solid exterior fills sealed cavities by default and preserves outside openings',async()=>{
  const blocks=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)if(x||y||z)blocks.push(block(`${x},${y},${z}`,x*2,{position:{x:x*2,y:y*2,z:z*2}}));
- const hollow=await prepare(blocks,{mode:'shell'}),filled=await prepare(blocks,{mode:'shell',fillCavities:true});
+ const hollow=await prepare(blocks,{mode:'shell',fillCavities:false}),filled=await prepare(blocks,{mode:'shell'});
  assert.equal(hollow.downloadable,true);assert.equal(filled.downloadable,true);close(hollow.reports[0].volume,26*8*hollow.factor**3);close(filled.reports[0].volume,27*8*filled.factor**3);
  const open=await prepare(blocks.filter(b=>b.id!=='0,0,-1'),{mode:'shell',fillCavities:true});close(open.reports[0].volume,25*8*open.factor**3);
 });

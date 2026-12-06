@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.1.15';
+export const APP_VERSION = '1.1.17';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,8 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.1.17',date:'2026-12-05',title:'Wedge contact seam correction',changes:['Correct internal-face coverage for wedges and other block shapes, including faces covered by multiple neighbors. Removes repeated dark stripes on the verified Tachi sloping-hull close-up while preserving exposed edges, gaps, source geometry and material tuning.']},
+ {version:'1.1.16',date:'2026-12-05',title:'Hull contact seams',changes:['Reduce dotted dark contact seams on sloping hulls with a conservative slope-scaled depth offset, including wedge and partial contacts. Model geometry, XML coordinates and material tuning are preserved.']},
  {version:'1.1.15',date:'2026-12-02',title:'Expanded interface translations',changes:[
   'Expanded German, Spanish, French, Japanese, Polish, Brazilian Portuguese, Russian and Simplified Chinese translations across editors, dialogs, tools and status messages.',
   'Translate dynamically added interface text and messages, and refresh visible text when switching languages.',

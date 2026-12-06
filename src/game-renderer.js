@@ -96,19 +96,22 @@ function configureDepth(material,slopeBias=false){
   // Instanced batches share materials; wrapping twice redeclares shader uniforms.
   if(depthConfigured.has(material))return;depthConfigured.add(material);
   const beforeCompile=material.onBeforeCompile;
+  const programKey=material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey=()=>programKey()+'|contact-depth-v2:'+Number(slopeBias);
   material.onBeforeCompile=shader=>{
     beforeCompile.call(material,shader);
     shader.uniforms.uUseLogDepth=useLogDepth;
-    // Every block is its own box, so the faces where two blocks touch end a
-    // fraction of a pixel under the neighbouring outer surface and z-fight
-    // through it along every seam while rotating. A slope-scaled bias on faces
-    // fully covered by neighbours keeps them behind; outer surfaces are not biased.
+    // Touching/near-coplanar blocks can expose edge-on internal faces through
+    // the hull after depth quantization. A one-pixel slope offset favors the
+    // less grazing exterior surface, including wedge/partial contacts that
+    // cannot safely be classified as wholly buried. Known buried faces retain
+    // their stronger bias. Positions, paint, textures and exported XML stay intact.
     shader.fragmentShader='uniform float uUseLogDepth;\n'+shader.fragmentShader.replace('#include <logdepthbuf_fragment>',`
       float fragmentDepth=gl_FragCoord.z;
       if(uUseLogDepth>.5){
         ${THREE.ShaderChunk.logdepthbuf_fragment.replace('gl_FragDepth =','fragmentDepth =')}
       }
-      ${slopeBias?'fragmentDepth+=vSeamFace*8.*fwidth(fragmentDepth);':''}
+      ${slopeBias?'fragmentDepth+=(1.+vSeamFace*8.)*fwidth(fragmentDepth);':''}
       gl_FragDepth=fragmentDepth;
     `);
   };

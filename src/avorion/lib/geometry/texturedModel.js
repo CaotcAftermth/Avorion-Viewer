@@ -3,6 +3,7 @@ import {createShipNameImage} from './shipName.js';
 import {CanonicalRendererError,resourceFailure} from '../../../renderer-layout.js';
 import {wedgeTypes,wedgeBoundsWriter,endpointBoundsWriter,isWedgeInstance,hasCanonicalEndpoints,hasDiscreteOrientation,instanceOrientation,encodeOrientationSeams,decodeSeams,placeWedgeVertex,expandWedgeShading,setWedgeCreaseAxes} from './wedgeInstances.js';
 import {boxTypes,supportsBoxInstances,isCanonicalBox,setBoxFaceAxes,placeBoxVertex,boxInstanceBounds} from './boxInstances.js';
+import {boundaryTriangles,faceCovered} from './contactCoverage.js';
 // ---------------------------------------------------------------------------
 // Textured model builder. Shares repeated opaque geometry in bounded spatial
 // batches, with merged fallbacks. Attributes carry everything the shader needs:
@@ -48,15 +49,21 @@ function parseColor(av, fallback) {
  * by touching neighbours. Those faces can never be seen, so they are pushed
  * back in depth and cannot z-fight through the neighbour's outer surface.
  * Partly covered faces stay unbiased: their exposed part is outer hull. Only
- * blocks for which `covers` holds (solid, opaque boxes) can cover a face; a
- * wedge or a window touching a face's plane still leaves part of it visible.
+ * blocks for which `covers` holds can cover a face. With `surface`, actual
+ * boundary triangles determine coverage, including unions of wedge faces.
  */
-export function seamSides(blocks, covers = () => true) {
+export function seamSides(blocks, covers = () => true, surface = null) {
     const masks = new Map(blocks.map(b => [b.id, 0]));
     const solid = blocks.filter(b => b.size.x > 0 && b.size.y > 0 && b.size.z > 0), count = solid.length;
     // Per block: lower x,y,z then upper x,y,z.
     const box = new Float64Array(count * 6), covered = new Float64Array(count * 6), bits = new Int32Array(count);
     const solidBox = Uint8Array.from(solid, b => covers(b) ? 1 : 0);
+    const faces = new Map();
+    const facesOf = n => {
+        if(!faces.has(n)) faces.set(n,boundaryTriangles(solid[n],surface(solid[n]).positions));
+        return faces.get(n);
+    };
+    const neighbors = surface ? Array.from({length:count*6},()=>[]) : null;
     solid.forEach((b, n) => ["x", "y", "z"].forEach((a, i) => {
         box[n * 6 + i] = b.position[a] - b.size[a] / 2;
         box[n * 6 + 3 + i] = b.position[a] + b.size[a] / 2;
@@ -95,6 +102,10 @@ export function seamSides(blocks, covers = () => true) {
             if (du <= 1e-4 || dv <= 1e-4) return;
             if (solidBox[other]) covered[n * 6 + axis * 2 + 1] += du * dv;
             if (solidBox[n]) covered[other * 6 + axis * 2] += du * dv;
+            if(neighbors) {
+                if(solidBox[other]) neighbors[n*6+axis*2+1].push(other);
+                if(solidBox[n]) neighbors[other*6+axis*2].push(n);
+            }
         };
         // Match each upper face against lower faces in the same plane.
         for (let n = 0; n < count; n++) {
@@ -108,10 +119,14 @@ export function seamSides(blocks, covers = () => true) {
                 for (const cell of cells) for (const other of plane.cells.get(cell) ?? []) touch(n, other);
             }
         }
-        // Valid plans never overlap, so summed contact areas measure coverage.
         for (let n = 0; n < count; n++) {
             const area = (box[n * 6 + 3 + u] - box[n * 6 + u]) * (box[n * 6 + 3 + v] - box[n * 6 + v]);
-            for (const side of [axis * 2, axis * 2 + 1]) if (covered[n * 6 + side] >= area * 0.999) bits[n] |= 1 << side;
+            for (const side of [axis * 2, axis * 2 + 1]) {
+                const contacts=neighbors?.[n*6+side];
+                const complete=contacts ? contacts.length>0 && faceCovered(facesOf(n)[side],contacts.flatMap(other=>facesOf(other)[side^1]))
+                    : covered[n*6+side]>=area*.999;
+                if(complete) bits[n]|=1<<side;
+            }
         }
     }
     solid.forEach((b, n) => masks.set(b.id, bits[n]));
@@ -261,9 +276,9 @@ export function buildTexturedModel(model, profile, params) {
     const wedgePrecision = {}, endpointBoxPrecision = {};
     const classificationStart = params.measure && performance.now();
     const opaque = [], twoSided = [], translucent = [], instanceGroups = new Map(), instancePlans = [];
-    const coverIds=new Set(live.filter((b,i)=>{const spec=resolved[i].spec,kind=getBlockDefinition(b.typeIndex).geometryKind;
-      return (kind==='box'||kind==='placeholder')&&b.typeIndex!==10&&!spec.translucent&&!spec.cutout&&!(supportsOpacity(b)&&blockOpacity(b)<1);}).map(b=>b.id));
-    const seams=seamSides(live,b=>coverIds.has(b.id));
+    const coverIds=new Set(live.filter((b,i)=>{const spec=resolved[i].spec;
+      return b.typeIndex!==10&&!spec.translucent&&!spec.cutout&&!(supportsOpacity(b)&&blockOpacity(b)<1);}).map(b=>b.id));
+    const seams=seamSides(live,b=>coverIds.has(b.id),b=>blockSurfaceGeometry(b,profile));
     const span=model.bounds?.size||{x:1,y:1,z:1},cell=Math.max(1,Math.max(span.x,span.y,span.z)/Math.max(1,Math.cbrt(live.length/1024)));
 
     live.forEach((b, i) => {

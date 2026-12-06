@@ -1,0 +1,11 @@
+# 1.1.17 — Wedge contact seam correction
+
+The 1.1.16 depth-offset mitigation left repeated dark stripes on Tachi's orange sloping hull at close, grazing perspective angles. Internal-face coverage recognized only solid box neighbors. The panel is assembled from complementary wedges, so buried end faces remained unflagged and could compete with the outer surface in the depth buffer.
+
+Contact coverage now uses the actual boundary triangles of opaque neighbors. Polygon subtraction tests their union, allowing multiple wedges to cover a face together. A single wedge or overlapping copies cannot falsely cover an exposed face. Transparent and cutout blocks are excluded. The existing spatial index, six-bit contact mask and depth correction are retained. No vertices are moved, faces deleted, XML rounded, or paint, texture, lighting or emission settings changed.
+
+`node tests/hull-seams.check.mjs` compares the prior box-only behavior with the correction on the bundled Tachi XML at three close perspective angles. The orange-panel measurement regions contained 1,033 / 963 / 1,106 dark outlier pixels before the correction and 0 / 0 / 0 afterward. The live viewport after full shader preparation also measured 0. A deliberate 0.02-unit opening stays visible and source block data stays unchanged. These are Edge/SwiftShader checks; physical GPU behavior has not been independently verified.
+
+Unit regression checks cover complementary wedge coverage, partially exposed faces, overlapping neighbors, transparent neighbors, small authored contact offsets and deliberate gaps. The mixed-geometry buffer audit changed only 1,602 contact-mask values in `aEmission.w`; all other attribute values and indices match the prior builder. This does not claim that every possible line in every model has the same cause.
+
+Validation: all 738 unit tests passed and the production build completed with 42 manual pages. The close-up was also checked in Material mode with the local game textures loaded. Browser captures and logs are in `test-results/`. A 10,000-box contact-coverage check took approximately 218 ms versus 39 ms for the prior rectangle check on this machine; coverage is computed during model construction, not per frame.
