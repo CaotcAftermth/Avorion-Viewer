@@ -14,6 +14,7 @@ export const PREFERENCE_SECTIONS = [
     ] },
     { label: 'Display', fields: [
       {key:'devMode',label:'Developer Mode',type:'checkbox',default:false,description:'Show developer tools in the Help menu.'},
+      {key:'showStartupNotifications',label:'Startup Notifications',type:'checkbox',default:true,description:'Show brief community announcements when the app opens.'},
       { key: 'showStatusBar', label: 'Status Bar', type: 'checkbox', default: true, description: 'Show contextual hints and the layout save status.' },
       { key: 'showTooltips', label: 'Tooltips', type: 'checkbox', default: true, description: 'Show hints when hovering over controls.' },
       { key: 'showCornerHandles', label: 'Always Show Corner Handles', type: 'checkbox', default: false, description: 'Keep area split and join grips visible without hovering.' }

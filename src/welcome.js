@@ -43,6 +43,15 @@ export function createWelcome({preferences,wireInputStyles,openModel,openProject
   const logo=document.querySelector('#topbar .brand svg');
   if(logo)dialog.querySelector('.welcome-emblem').append(logo.cloneNode(true));
   document.body.append(dialog);
+  const discordLink=document.querySelector('#topbar .community-links a[aria-label="Discord"]');
+  let discordHighlightTimer;
+  const highlightDiscord=()=>{
+    if(!discordLink)return;
+    clearTimeout(discordHighlightTimer);
+    discordLink.classList.add('discord-attention');
+    discordHighlightTimer=setTimeout(()=>discordLink.classList.remove('discord-attention'),20000);
+  };
+  dialog.addEventListener('close',highlightDiscord);
   let skyTask;
   const prepareSky=()=>{if(skyTask)return;skyTask=import('./welcomeSky.js').then(({paintWelcomeSky})=>paintWelcomeSky(dialog.querySelector('.welcome-nebula'),preferences.value,()=>dialog.open)).then(painted=>{if(painted)dialog.querySelector('.welcome-scene').classList.add('has-sky');else skyTask=null;}).catch(()=>{skyTask=null;});};
   const home=dialog.querySelector('[data-welcome-home]'),guide=dialog.querySelector('[data-welcome-guide]'),article=dialog.querySelector('article');
@@ -87,5 +96,5 @@ export function createWelcome({preferences,wireInputStyles,openModel,openProject
       article.innerHTML=await response.text();loaded=true;
     } catch { article.textContent='The guide could not be loaded. Go back and choose Read guide to retry.'; }
   };
-  return {open(){showHome();sync();if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>requestAnimationFrame(prepareSky));},close(){if(dialog.open)dialog.close();}};
+  return {highlightDiscord,open(){clearTimeout(discordHighlightTimer);discordLink?.classList.remove('discord-attention');showHome();sync();if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>requestAnimationFrame(prepareSky));},close(){if(dialog.open)dialog.close();}};
 }

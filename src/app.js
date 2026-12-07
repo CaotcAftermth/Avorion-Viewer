@@ -22,6 +22,7 @@ import {restoreEmbeddedTurrets} from './turrets/embedded.js';
 import {registerProjectAssets} from './attachments/project-library.js';
 import {loadTurretLibrary,addTurretAsset,openTurretProject} from './turrets/library.js';
 import {createWelcome} from './welcome.js';
+import {createStartupNotification} from './startup-notification.js';
 import {createStudio} from './turrets/studio.js';
 import {mountSimulationEditor} from './turrets/simulation-editor.js';
 import {assetWorkspaceLayout} from './turrets/asset-layout.js';
@@ -138,6 +139,8 @@ let hovered = null, maximized = null, focusMode = false, operation = null, rende
 const scene = { loaded: false, visible: true, selected: false, selectedId:null, selectedIds:new Set(), hiddenIds:new Set(), preview:false, revision:0, model:null, thinBlockThreshold:preferences.value.thinBlockThreshold };
 let savedProjectState=null,workspaceProfileName='';
 const welcome=embedded?null:createWelcome({preferences,wireInputStyles,openModel:importXml,openProject:()=>openSavePicker(),openTextures:loadTextures,feedback:showFeedback,openSettings:openPreferences,trackpadFallback});
+const startupNotification=embedded?null:createStartupNotification(preferences);
+document.querySelector('#welcome-dialog')?.addEventListener('close',()=>startupNotification?.start());
 if(welcome)document.querySelector('#topbar .brand').addEventListener('click',event=>{event.preventDefault();welcome.open();});
 let textureStatus='Neutral texture fallback · Load a local texture folder from File';
 installGlobalErrorCapture(window);
@@ -1109,6 +1112,7 @@ function renderViewport(body,node){
   if(assetDraft)node.view.zoomMax=1000;
   ensureViewportOptions(node.view);
   body.classList.add('viewport');if(!node.toolbar)body.classList.add('collapse-toolbar');if(node.sidebar)body.classList.add('sidebar-visible');body.style.setProperty('--sidebar-width',`${node.sidebarWidth}px`);
+  startupNotification?.mount();
   ensureCamera(node.view);
   body.innerHTML=`<canvas aria-label="${t('3D Avorion viewport')}" tabindex="0"></canvas><div class="viewport-meta"><div class="view-label">${displayViewLabel(node.view)}</div><div>${scene.loaded?`(1) ${t('Collection')} | <strong data-no-translate>${escape(scene.model?.fileName||BLOCK_GALLERY_NAME)}</strong>`:`${t('Collection')} | ${t('Empty scene')}`}</div></div><div class="viewport-statistics"></div><div class="viewport-footer"><span class="demo-badge">AVORION</span><span data-render-status hidden></span></div><div class="region-zoom-hint">${t('Zoom region · LMB in / MMB out · Esc cancel')}</div>`;
   if(assetDraft){const state=document.createElement('div');state.className='turret-preview-state';state.dataset.turretPreviewState='';state.textContent=scene.turretStudio?.previewLabel()||'';body.append(state);}
@@ -1491,7 +1495,7 @@ preferences.subscribe(()=>{
 requestedLanguage=preferences.value.language;await setLanguage(requestedLanguage);translateStatic();observeDom(document.body);
 if(textureLibrary.resolution!==requestedTextureResolution)await textureLibrary.setResolution(requestedTextureResolution);
 render();save();
-void Promise.resolve(assetPersistence.start()).then(async()=>{if(crashStorage)forgetCrashRecords(crashStorage,await crashesAtStart);if(!embedded&&!scene.loaded)welcome.open();});
+void Promise.resolve(assetPersistence.start()).then(async()=>{if(crashStorage)forgetCrashRecords(crashStorage,await crashesAtStart);if(!embedded&&!scene.loaded)welcome.open();else{welcome?.highlightDiscord();startupNotification?.start();}});
 window.addEventListener('pagehide',event=>{if(event.persisted)assetPersistence.flush();else{assetPersistence.stop();crashGuard.close();}});
 window.addEventListener('pageshow',event=>{if(event.persisted)crashGuard.resume();});
 // Failures visible while they happen: lost graphics context, allocation RangeErrors and

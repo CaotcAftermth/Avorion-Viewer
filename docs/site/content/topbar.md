@@ -25,7 +25,7 @@ Icons at the right of the topbar, before the project name, open these sites in a
 | --- | --- | --- |
 | **Sketchfab** | sketchfab.com | Host models and attach them to Steam Workshop items. See [Sketchfab & Steam Workshop](../sketchfab-workshop/). |
 | **GitHub** | github.com | Upload and access your models |
-| **Discord** | discord.com | Sign in to Discord |
+| **Discord** | [discord.gg/HEXpgbpCCU](https://discord.gg/HEXpgbpCCU) | Join the Avorion Shipyard community |
 
 ## Workspace tabs
 
