@@ -1,11 +1,11 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import http from 'node:http';
 import {viewerHandler} from './serve.mjs';
 await mkdir('docs/site/assets/controls',{recursive:true});
 const manifest={density:3,fixture:process.env.DOCS_EXAMPLE_XML||'docs/site/examples/tutorial-ship.xml',temporaryFixture:!process.env.DOCS_EXAMPLE_XML,entries:[]},annotations={};
 const handler=viewerHandler('.');const server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,75);let count=0;
 if(process.argv.includes('--finish')){Object.assign(manifest,JSON.parse(await readFile('docs/site/assets/control-captures.json','utf8')));Object.assign(annotations,JSON.parse(await readFile('docs/site/static/image-annotations.json','utf8')));count=Math.max(0,...manifest.entries.map(e=>Number(e.id?.match(/-(\d+)$/)?.[1]||0)));}
 try{

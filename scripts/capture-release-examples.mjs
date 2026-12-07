@@ -1,12 +1,12 @@
 // Current documentation ship: author-provided Tachi, with Workshop attribution in the manual.
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import http from 'node:http';
 import {viewerHandler} from './serve.mjs';
 await mkdir('docs/site/examples',{recursive:true});await mkdir('docs/site/assets',{recursive:true});
 const xml=await readFile('docs/site/examples/tachi.xml','utf8');
 const handler=viewerHandler('.');const server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
 const page=await browser.newPage({viewport:{width:1440,height:920},deviceScaleFactor:1.5});const root=`http://127.0.0.1:${server.address().port}`;
 await page.addInitScript(()=>localStorage.setItem('avorion-viewer.input-style-chosen.v1','1'));await page.goto(root);

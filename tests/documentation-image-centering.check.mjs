@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{for(const width of [1500,390])for(const deviceScaleFactor of [1,2]){
  const page=await browser.newPage({viewport:{width,height:950},deviceScaleFactor});await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/docs/site/public/sketchfab-workshop/');
  const images=page.locator('article figure img');assert.equal(await images.count(),4);

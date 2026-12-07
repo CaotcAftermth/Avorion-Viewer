@@ -8,7 +8,8 @@
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/startup-notification.check.mjs && node tests/welcome.check.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -19,8 +20,9 @@
   },
   "devDependencies": {
     "gltf-validator": "2.0.0-dev.3.10",
-    "miniflare": "5.20261101.0-beta",
+    "miniflare": "5.20261201.0-beta",
+    "playwright": "1.58.2",
     "three": "0.169.0",
-    "wrangler": "4.156.1"
+    "wrangler": "4.171.0"
   }
 }

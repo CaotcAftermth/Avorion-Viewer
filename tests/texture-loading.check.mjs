@@ -1,17 +1,18 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 import {viewerHandler} from '../scripts/serve.mjs';
 import {allTextureNames} from '../src/avorion/lib/textures/shadingMap.js';
-const root=process.env.AVORION_TEXTURE_DIR||'C:/Program Files (x86)/Steam/steamapps/common/Avorion/data/textures/blocks';
+const root=process.env.AVORION_TEXTURE_DIR||externalFixture("Avorion/data/textures/blocks");
 const available=await readdir(root),names=allTextureNames().map(n=>['png','bmp','jpg','jpeg','webp'].map(ext=>available.find(f=>f.toLowerCase()===n+'.'+ext)).find(Boolean)).filter(Boolean),allowed=new Set(names);
 const handler=viewerHandler('.'),server=http.createServer(async(req,res)=>{
  if(req.url==='/__texture-bench'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><button id="respond">Respond</button>');return;}
  if(req.url.startsWith('/__texture-bench/')){const name=decodeURIComponent(req.url.slice('/__texture-bench/'.length));if(!allowed.has(name)){res.writeHead(404);res.end();return;}try{res.end(await readFile(root+'/'+name));}catch{res.writeHead(404);res.end();}return;}
  if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);
 });await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/__texture-bench`);
  const result=await page.evaluate(async names=>{

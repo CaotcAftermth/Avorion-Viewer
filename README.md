@@ -4,6 +4,12 @@ View, inspect and repaint Avorion ship models in a browser, using a Blender-insp
 
 [Open the viewer](https://avorion-viewer.com) Â· [Getting started](docs/GETTING_STARTED.md) Â· [User guide](docs/USER_GUIDE.md)
 
+[![Validate](https://github.com/CaotcAftermth/Avorion-Viewer/actions/workflows/validate.yml/badge.svg)](https://github.com/CaotcAftermth/Avorion-Viewer/actions/workflows/validate.yml)
+
+[Manual](https://avorion-viewer.com/docs/) · [Shipyard Discord](https://discord.gg/HEXpgbpCCU) · [Releases](https://github.com/CaotcAftermth/Avorion-Viewer/releases)
+
+![Avorion Viewer workspace](docs/site/assets/workspace.png)
+
 ## Get started
 
 1. Use the welcome screen to choose Blender, Laptop or Trackpad controls, open the Quick Start Guide, or send feedback. Reopen it through **Help > Welcome**.
@@ -23,7 +29,14 @@ Models and textures are processed locally. Browser storage restores saved assets
 
 ## Run locally
 
-Requires Node.js 22 or newer and a browser with WebGL2.
+Requires Node.js 22 or newer, Python 3.12, and a browser with WebGL2. The development server and production build also build the Sphinx manual.
+
+```sh
+python -m venv .venv-docs
+# Windows:
+.venv-docs/Scripts/python.exe -m pip install -r docs/site/requirements.txt
+# macOS/Linux: .venv-docs/bin/python -m pip install -r docs/site/requirements.txt
+```
 
 ```sh
 npm ci
@@ -81,3 +94,7 @@ Third-party license files remain with their bundled libraries. Avorion game asse
 GitHub Actions runs tests, builds `dist/`, and deploys GitHub Pages on pushes to `main`. Repository **Settings > Pages** must use **GitHub Actions** as its source. The public site uses Cloudflare DNS pointing to GitHub Pages.
 
 `src/version.js` supplies the displayed application version. Keep the package version synchronized; `tests/version.test.mjs` checks it.
+
+## Contributing and maintenance
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [security reporting](SECURITY.md), and the [engineering documentation index](docs/ENGINEERING.md). CI runs unit tests, browser smoke checks, dependency audit, and build once; Pages deploys the verified artifact from the same workflow.

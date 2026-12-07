@@ -1,8 +1,9 @@
+import {externalFixture} from './external-fixture.mjs';
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try {
  const page=await browser.newPage();await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/index.html?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);
  const decoded=await page.evaluate(async()=>{
@@ -10,7 +11,7 @@ try {
   for(let i=0;i<frames;i++){const {image}=await decoder.decode({frameIndex:i});if(image.displayWidth!==320||image.displayHeight!==180)throw Error('GIF dimensions');duration+=image.duration;image.close();}decoder.close();
   const video=document.createElement('video');video.muted=true;video.src='/test-results/phase4.webm';await new Promise((r,j)=>{video.onloadedmetadata=r;video.onerror=j;});const webm={width:video.videoWidth,height:video.videoHeight,duration:video.duration};await new Promise((r,j)=>{video.onseeked=r;video.onerror=j;video.currentTime=.2;});const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;canvas.getContext('2d').drawImage(video,0,0);video.removeAttribute('src');video.load();return {gif:{frames,duration},webm};
  });assert.deepEqual(decoded.gif,{frames:6,duration:250000});assert.deepEqual(decoded.webm,{width:320,height:180,duration:.25});console.log('Decoded containers',JSON.stringify(decoded));
- const xml=await readFile('C:/Users/joshu/Downloads/Avorion Viewer/Test ships/turrets/Craft 2_turret2.xml','utf8');
+ const xml=await readFile(externalFixture("Downloads/Avorion Viewer/Test ships/turrets/Craft 2_turret2.xml"),'utf8');
  for(const family of ['ChainGun','Laser','RailGun','RocketLauncher']){
   const result=await page.evaluate(async({xml,family})=>{const {importTurretXml}=await import('/src/turrets/core.js'),{exportShowcase}=await import('/src/turrets/showcase-export.js'),{unzipSync}=await import('/src/vendor/fflate.js');const asset=importTurretXml(xml,'custom.xml','custom');asset.simulation={family,mode:'both',target:'orbit',guidance:'guided',showcase:{camera:'orbit',sequence:false,duration:18}};const api=await window.assetWorkspace.configure(asset);api.seek(1);api.seek(.1);await new Promise(r=>setTimeout(r,100));const before=JSON.stringify(api.snapshot());const output=await exportShowcase(api.studio,{format:'sequence',width:160,height:90,fps:30,duration:.1,start:.1,transparent:true});const files=unzipSync(new Uint8Array(await output.blob.arrayBuffer()));const diff=(a,b,path='')=>Object.keys({...a,...b}).flatMap(k=>JSON.stringify(a?.[k])===JSON.stringify(b?.[k])?[]:a?.[k]&&b?.[k]&&typeof a[k]==='object'&&typeof b[k]==='object'?diff(a[k],b[k],path+'.'+k):[[path+'.'+k,a?.[k],b?.[k]]]);return {diff:diff(JSON.parse(before).editorLayout,api.snapshot().editorLayout),frames:Object.keys(files).filter(n=>n.endsWith('.png')),unchanged:before===JSON.stringify(api.snapshot()),changed:Object.keys(api.snapshot()).filter(k=>JSON.stringify(JSON.parse(before)[k])!==JSON.stringify(api.snapshot()[k])),source:api.snapshot().sourceXml===xml};},{xml,family});assert.equal(result.frames.length,3);assert.ok(result.unchanged&&result.source,JSON.stringify(result));console.log('Native import, moving target, cinematic export, preservation:',family);
  }

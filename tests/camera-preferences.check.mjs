@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1400,height:950}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);await page.evaluate(async()=>{const {demoProject}=await import('/src/turrets/core.js');window.first=demoProject().assets[0];window.editor=await assetWorkspace.configure(first);});
  const open=()=>page.getByRole('button',{name:'Camera Settings',exact:true}).click();await open();await page.getByLabel('Edit preset',{exact:true}).selectOption('rear-right');const x=page.getByLabel('Position X',{exact:true});await x.click();await x.fill('3');await x.press('Enter');await page.getByLabel('Attach camera to',{exact:true}).selectOption('barrel');const saved=await page.evaluate(()=>structuredClone(editor.studio.settings.cameraPresets));

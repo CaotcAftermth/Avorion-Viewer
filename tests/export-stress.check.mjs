@@ -1,10 +1,11 @@
+import {externalFixture} from './external-fixture.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{const page=await browser.newPage();await page.goto('http://127.0.0.1:5173/');const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const visual=process.argv.includes('--visual'),mode=process.argv.includes('--shell')?'shell':'grouped',tolerance=Number(process.env.EXPORT_TOLERANCE||0);
-const xml=await readFile('C:/Users/joshu/AppData/Roaming/Avorion/ships/Ship Stress Test.xml','utf8');
+const xml=await readFile(externalFixture("ships/Ship Stress Test.xml"),'utf8');
 const result=await page.evaluate(async ({xml,mode,tolerance,visual})=>{
  const {parseAvorionXml}=await import('/src/block-model.js'),{captureExport}=await import('/src/export/snapshot.js');const model=parseAvorionXml(xml,'Ship Stress Test.xml',xml.length),before=new XMLSerializer().serializeToString(model.doc),snapshot=captureExport({loaded:true,visible:true,model,selectedIds:new Set(),hiddenIds:new Set(),regions:[]},{},{scope:'all',excludeThin:true});
  let ticks=0,last=performance.now(),maxInterval=0;const heartbeat=setInterval(()=>{const now=performance.now();maxInterval=Math.max(maxInterval,now-last);last=now;ticks++;},25),start=performance.now();

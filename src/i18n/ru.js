@@ -1,6 +1,9 @@
 // Русский interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Startup Notifications": "Уведомления при запуске",
+  "Show brief community announcements when the app opens.": "Показывать краткие объявления сообщества при запуске приложения.",
+
   "Developer Mode": "Режим разработчика",
   "Show developer tools in the Help menu.": "Показывать инструменты разработчика в меню справки.",
   "Automatic (Canonical)": "Автоматически (Canonical)",

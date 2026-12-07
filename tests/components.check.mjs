@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const xml='<ship><plan><item index="0"><block lx="-1" ly="0" lz="-1" ux="1" uy="2" uz="1" index="2" material="0" look="1" up="3" color="ff336699"/></item></plan></ship>';
 try{
  const page=await browser.newPage({viewport:{width:1200,height:1000}});await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/src/');

@@ -1,10 +1,10 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 const dir=resolve('test-results/plume-reference');
 await writeFile(dir+'/inspect.html','<video muted src="reference.mp4"></video>');
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{const page=await browser.newPage();await page.goto(pathToFileURL(dir+'/inspect.html').href);
 await page.waitForFunction(()=>document.querySelector('video').readyState>=2);
 const result=await page.evaluate(async()=>{const v=document.querySelector('video'),duration=v.duration,w=v.videoWidth,h=v.videoHeight;const times=[16,17,18,19,20,21,22,23,40,41,42,43,44,45,46,47],c=document.createElement('canvas');c.width=1280;c.height=4*344;const ctx=c.getContext('2d');

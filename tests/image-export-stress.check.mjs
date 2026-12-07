@@ -1,9 +1,10 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const base=process.env.VIEWER_TEST_URL||'http://127.0.0.1:5183';
-const xml=await readFile(process.env.IMAGE_STRESS_SHIP||'C:/Users/joshu/AppData/Roaming/Avorion/ships/Ship Stress Test.xml','utf8');
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const xml=await readFile(process.env.IMAGE_STRESS_SHIP||externalFixture("ships/Ship Stress Test.xml"),'utf8');
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});await page.goto(base+'/tests/image-export.html');
  const result=await page.evaluate(async xml=>{

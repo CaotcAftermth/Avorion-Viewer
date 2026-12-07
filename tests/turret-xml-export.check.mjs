@@ -1,9 +1,9 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const block='<item index="7" parent="-1"><block index="2" material="0" look="1" up="3" lx="-1" ly="0" lz="-1" ux="1" uy="1" uz="2" color="ffa0a0a0" custom="keep"/></item>',longBlock=block.replaceAll('lx=','lowerX=').replaceAll('ly=','lowerY=').replaceAll('lz=','lowerZ=').replaceAll('ux=','upperX=').replaceAll('uy=','upperY=').replaceAll('uz=','upperZ=');
 const xml=`<turret size="2" coaxial="true" shot_color="42" customRoot="keep"><version major="1" minor="2"/><base px="1" py="0" pz="-1"><plan>${block}</plan></base><body px="0" py="1" pz="0"><plan>${block}</plan></body><barrel px="0" py="2" pz="3"><plan>${longBlock}</plan></barrel><muzzlePosition x=".25" y=".5" z="4" customMuzzle="keep"/><customNode value="untouched"/></turret>`;
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1500,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);
  const results=await page.evaluate(async xml=>{

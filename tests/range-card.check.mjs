@@ -1,7 +1,7 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {serveWorkspace} from './local-route.mjs';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{const page=await browser.newPage({viewport:{width:900,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});await serveWorkspace(page);await page.route('http://127.0.0.1:5173/range-card-check',route=>route.fulfill({contentType:'text/html',body:'<body style="margin:0"></body>'}));await page.goto('http://127.0.0.1:5173/range-card-check');
 const result=await page.evaluate(async()=>{
 function fixture(){

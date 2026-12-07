@@ -1,5 +1,5 @@
 // Reproducible documentation fixture and captures. No third-party ship assets.
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import http from 'node:http';
 import {viewerHandler} from './serve.mjs';
@@ -12,7 +12,7 @@ block(0,1.35,-2,4,1.3,5);block(0,2.4,-3,2.7,.8,2,'ff354a59');block(0,2.4,-1.7,2.
 const xml=`<?xml version="1.0"?><ship name="Tutorial Courier"><plan>${items.join('')}</plan></ship>`;
 await writeFile('docs/site/examples/tutorial-ship.xml',xml);
 const handler=viewerHandler('.');const server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
 const page=await browser.newPage({viewport:{width:1440,height:920},deviceScaleFactor:3});const root=`http://127.0.0.1:${server.address().port}`;
 await page.addInitScript(()=>localStorage.setItem('avorion-viewer.input-style-chosen.v1','1'));await page.goto(root);

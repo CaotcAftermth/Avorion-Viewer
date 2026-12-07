@@ -21,3 +21,6 @@ Thumbs.db
 
 .venv-docs/
 docs/site/.sphinx-source/
+
+# Independent Discord infrastructure checkout (not viewer source)
+.shipyard-work/avorion-shipyard/

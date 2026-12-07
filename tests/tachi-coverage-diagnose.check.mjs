@@ -1,9 +1,10 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';
 import {serveWorkspace} from './local-route.mjs';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{const page=await browser.newPage({viewport:{width:1000,height:1000}});page.on('console',m=>console.log(m.text().slice(0,300)));page.on('pageerror',e=>console.log('PAGEERROR',e.message));await serveWorkspace(page);await page.route('http://127.0.0.1:5173/diagnose',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"></body>'}));await page.goto('http://127.0.0.1:5173/diagnose');
-const project=await readFile(process.env.TACHI_PROJECT||'C:/Users/joshu/Downloads/Tachi.avproject','utf8');
+const project=await readFile(process.env.TACHI_PROJECT||externalFixture("Downloads/Tachi.avproject"),'utf8');
 const cached=process.env.TACHI_REUSE?JSON.parse(await readFile('test-results/tachi-coverage-result.json','utf8')):null;
 const report=await page.evaluate(async ({text,cached})=>{
  const {restoreProject}=await import('/src/project-files.js'),{sceneSockets}=await import('/src/turrets/sockets.js'),{createCoverageEngine}=await import('/src/turrets/coverage-engine.js'),{polarSampling,polarSlice}=await import('/src/turrets/coverage-polar.js'),{selectedTurretField}=await import('/src/turrets/coverage-surface.js'),THREE=await import('/src/vendor/three.module.js');

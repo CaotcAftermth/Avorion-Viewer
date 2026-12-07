@@ -1,8 +1,9 @@
+import {externalFixture} from './external-fixture.mjs';
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/');await page.locator('#welcome-dialog[open]').waitFor();await page.getByRole('button',{name:'Close welcome',exact:true}).click();
  const help=async()=>page.getByRole('button',{name:'Help',exact:true}).click();await help();assert.equal(await page.getByRole('menuitem',{name:'Performance Diagnostics…',exact:true}).count(),0);await page.keyboard.press('Escape');
@@ -15,7 +16,7 @@ try{
  await assets.locator('input[type=file]').first().setInputFiles({name:'Mining Laser Turret (Small).xml',mimeType:'text/xml',buffer:Buffer.from(xml)});const duplicate=page.getByRole('dialog',{name:'Already in your Asset Library',exact:true});await duplicate.waitFor();assert.match(await duplicate.textContent(),/Tools/);await duplicate.getByRole('link').click();await assets.locator('[data-asset-id="proof-miner"]').waitFor({state:'visible'});await assets.locator('[data-asset-id="proof-miner"]').locator('..').getByRole('button',{name:/^Remove /}).click();const remove=page.getByRole('dialog',{name:'Remove mounted turret asset',exact:true});await remove.waitFor();await remove.getByRole('button',{name:'Keep asset',exact:true}).click();assert.equal(await page.evaluate(()=>assetLib.turretLibrary.assets.some(a=>a.id==='proof-miner')),true);await assets.locator('[data-asset-id="proof-miner"]').locator('..').getByRole('button',{name:/^Remove /}).click();await remove.getByRole('button',{name:'Remove from library',exact:true}).click();await page.waitForFunction(()=>!assetLib.turretLibrary.assets.some(a=>a.id==='proof-miner'));assert.ok(await page.evaluate(()=>libraryScene.model.turretMounts[0].asset.blocks.length>0));
  await page.evaluate(()=>{libraryController.dispose();document.querySelector('#asset-proof').remove();});
  // Exercise the supplied project through the real application file picker.
- await page.getByRole('button',{name:'File',exact:true}).click();const chooser=page.waitForEvent('filechooser');await page.getByRole('menuitem',{name:'Open Project…',exact:true}).click();await (await chooser).setFiles('C:/Users/joshu/Downloads/Tagawa Rose.avproject');await page.waitForFunction(()=>document.querySelector('.ship-name')?.textContent.includes('Tagawa'),null,{timeout:90000});
+ await page.getByRole('button',{name:'File',exact:true}).click();const chooser=page.waitForEvent('filechooser');await page.getByRole('menuitem',{name:'Open Project…',exact:true}).click();await (await chooser).setFiles(externalFixture("Downloads/Tagawa Rose.avproject"));await page.waitForFunction(()=>document.querySelector('.ship-name')?.textContent.includes('Tagawa'),null,{timeout:90000});
  await page.waitForFunction(()=>[...document.querySelectorAll('[data-render-status]')].some(el=>/Canonical/.test(el.textContent)),null,{timeout:90000});
  // Directly reproduce the formerly unsafe inactive-profile mount as well.
  await page.evaluate(async()=>{const {demoProject}=await import('/src/turrets/core.js'),{createStudio,mountStudio}=await import('/src/turrets/studio.js');const asset=demoProject().assets[0],scene={model:{blocks:asset.blocks},selectedIds:new Set()},runtime=createStudio(asset,scene,()=>{});runtime.dispose();runtime.dispose();const host=document.createElement('div');document.body.append(host);mountStudio(host,runtime);host.remove();});

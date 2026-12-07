@@ -1,6 +1,9 @@
 // 中文（简体） interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Startup Notifications": "启动通知",
+  "Show brief community announcements when the app opens.": "打开应用时显示简短的社区公告。",
+
   "Developer Mode": "开发者模式",
   "Show developer tools in the Help menu.": "在帮助菜单中显示开发者工具。",
   "Automatic (Canonical)": "自动（Canonical）",

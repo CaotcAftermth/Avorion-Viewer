@@ -1,7 +1,8 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';import {serveWorkspace} from './local-route.mjs';
-const browser=await chromium.launch({headless:true,channel:'msedge'});try{const page=await browser.newPage();page.on('console',m=>console.log(m.text()));await serveWorkspace(page);await page.route('http://127.0.0.1:5173/pool-check',r=>r.fulfill({body:'<body></body>',contentType:'text/html'}));await page.goto('http://127.0.0.1:5173/pool-check');
-const text=await readFile(process.env.COVERAGE_BENCH_PROJECT||'C:/Users/joshu/Downloads/Tagawa Rose Test Project (1).avproject','utf8'),expectedCount=JSON.parse(text).model.turretMounts.length;
+const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();page.on('console',m=>console.log(m.text()));await serveWorkspace(page);await page.route('http://127.0.0.1:5173/pool-check',r=>r.fulfill({body:'<body></body>',contentType:'text/html'}));await page.goto('http://127.0.0.1:5173/pool-check');
+const text=await readFile(process.env.COVERAGE_BENCH_PROJECT||externalFixture("Downloads/Tagawa Rose Test Project (1).avproject"),'utf8'),expectedCount=JSON.parse(text).model.turretMounts.length;
 const report=await page.evaluate(async text=>{
  const {restoreProject}=await import('/src/project-files.js'),{sceneSockets}=await import('/src/turrets/sockets.js'),{coverageOptions}=await import('/src/turrets/coverage-sampling.js'),{createCoverageEngine}=await import('/src/turrets/coverage-engine.js'),{signature}=await import('/src/turrets/coverage-polar.js'),{coverageTypes}=await import('/src/turrets/coverage-groups.js');
  const scene=restoreProject(JSON.parse(text)),options=coverageOptions(scene),input={blocks:scene.model.blocks.map(({el,itemEl,...b})=>b),mounts:scene.model.turretMounts,sockets:sceneSockets(scene),rules:options},engine=createCoverageEngine(input),worker=new Worker('/src/turrets/coverage.worker.js',{type:'module'}),out=[];

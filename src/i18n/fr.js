@@ -1,6 +1,9 @@
 // Français interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Startup Notifications": "Notifications au démarrage",
+  "Show brief community announcements when the app opens.": "Afficher de brèves annonces de la communauté à l’ouverture de l’application.",
+
   "Developer Mode": "Mode développeur",
   "Show developer tools in the Help menu.": "Afficher les outils de développement dans le menu Aide.",
   "Automatic (Canonical)": "Automatique (Canonical)",

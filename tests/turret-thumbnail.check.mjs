@@ -1,10 +1,11 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:5173/');
- const xml=await readFile('C:/Users/joshu/.codex/attachments/0b550090-428b-47cc-b4c4-261c708a8d20/Pasted text.txt','utf8');
+ const xml=await readFile(externalFixture("turret-thumbnail/Pasted text.txt"),'utf8');
  const results=await page.evaluate(async xml=>{
   const {thumbnail}=await import('/src/turrets/thumbnail.js'),{importTurretXml}=await import('/src/turrets/core.js'),{makeBlock}=await import('/src/block-model.js');
   const native=importTurretXml(xml,'DX4','dx4'),out=[];const panel=document.createElement('div');panel.id='thumbnail-proof';panel.style.cssText='position:fixed;inset:0;background:#303030;z-index:99999;display:flex;align-items:center;flex-wrap:wrap;gap:10px';document.body.append(panel);

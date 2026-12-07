@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      development:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directory: /docs/site
+    schedule:
+      interval: monthly
+    groups:
+      documentation:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /production/showcase
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1

@@ -1,8 +1,9 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {serveWorkspace} from './local-route.mjs';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{const page=await browser.newPage();await serveWorkspace(page);await page.route('http://127.0.0.1:5173/multi-types',r=>r.fulfill({body:'<body></body>',contentType:'text/html'}));await page.goto('http://127.0.0.1:5173/multi-types');
 const report=await page.evaluate(async text=>{
  const {restoreProject}=await import('/src/project-files.js'),{ensureCoverage}=await import('/src/turrets/coverage-state.js'),{syncCoverage,pickCoverage,clearCoverageFocus}=await import('/src/turrets/coverage-render.js'),{drawTypeLegend,pickCoverageType,coverageTypes,activeCoverageType}=await import('/src/turrets/coverage-types.js'),{filterResult}=await import('/src/turrets/coverage-sampling.js'),THREE=await import('/src/vendor/three.module.js');
@@ -17,5 +18,5 @@ const report=await page.evaluate(async text=>{
  const hit=pickCoverage(new THREE.Raycaster(point.clone().add(new THREE.Vector3(0,100,0)),new THREE.Vector3(0,-1,0)),scene);if(!hit?.turretId)throw Error('Combined ring could not be picked');scene.coverageInspection=hit;s=await wait();const requests=s.requests;clearCoverageFocus(scene);s=await wait();if(s.raw!==combined||s.requests!==requests||activeCoverageType(scene,s.result).ids.length!==4)throw Error('Combined selection not restored from cache');
  click(1,true);s=await wait();if(s.raw!==first||s.requests!==requests)throw Error('Single type did not reuse cache');
  return {selectedRings:drawn.size,combinedDeadSpace:true,restoredCombinedSelection:true,reusedCachedSingleType:true,workers:s.raw.workers};
-},await readFile('C:/Users/joshu/Downloads/Tachi.avproject','utf8'));assert.equal(report.selectedRings,4);assert.equal(report.workers,2);console.log(report);
+},await readFile(externalFixture("Downloads/Tachi.avproject"),'utf8'));assert.equal(report.selectedRings,4);assert.equal(report.workers,2);console.log(report);
 }finally{await browser.close();}

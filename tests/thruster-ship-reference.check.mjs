@@ -1,4 +1,5 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 const root=resolve('.'),server=createServer(async(req,res)=>{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   if(/^\/__native\/[a-zA-Z0-9_-]+\.(png|bmp|jpg)$/.test(pathname)){
-    try{res.setHeader('Content-Type','image/'+extname(pathname).slice(1));res.end(await readFile('C:/Program Files (x86)/Steam/steamapps/common/Avorion/AvorionGame/data/textures/blocks/'+pathname.split('/').pop()));}catch{res.writeHead(404).end();}return;
+    try{res.setHeader('Content-Type','image/'+extname(pathname).slice(1));res.end(await readFile(externalFixture("Avorion/AvorionGame/data/textures/blocks/")+pathname.split('/').pop()));}catch{res.writeHead(404).end();}return;
   }
   const file=resolve(root,'.'+pathname);
   if(!file.startsWith(root+sep)||!/^\/(src|tests)\//.test(pathname)){res.writeHead(404).end();return;}
@@ -17,12 +18,12 @@ const root=resolve('.'),server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base=`http://127.0.0.1:${server.address().port}`;
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text());});
  await page.goto(base+'/tests/image-export.html');
- const xml=await readFile('C:/Users/joshu/AppData/Roaming/Avorion/ships/Tagawa Rose.xml','utf8');
- const files=await (await import('node:fs/promises')).readdir('C:/Program Files (x86)/Steam/steamapps/common/Avorion/AvorionGame/data/textures/blocks');
+ const xml=await readFile(externalFixture("ships/Tagawa Rose.xml"),'utf8');
+ const files=await (await import('node:fs/promises')).readdir(externalFixture("Avorion/AvorionGame/data/textures/blocks"));
  const result=await page.evaluate(async({xml,files})=>{
   const {parseAvorionXml,makeModel}=await import('/src/block-model.js'),{drawGame,textureLibrary,releaseGameModel}=await import('/src/game-renderer.js'),{area}=await import('/src/layout.js'),{FACTORY_PREFERENCES}=await import('/src/preferences.js');
   const source=parseAvorionXml(xml,'Tagawa Rose.xml',xml.length),center={x:6.29,y:-23.2,z:13.776};

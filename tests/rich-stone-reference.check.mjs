@@ -1,14 +1,15 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {viewerHandler} from '../scripts/serve.mjs';
 const before=await readFile(process.env.STONE_REFERENCE_BEFORE||'test-results/stone-emission/pre-rich-shader.glsl','utf8').catch(e=>{if(e.code==='ENOENT')return null;throw e;});
 const beforeLoader=process.env.STONE_REFERENCE_BEFORE?null:await readFile('test-results/stone-emission/pre-rich-textureLibrary.js','utf8').catch(e=>{if(e.code==='ENOENT')return null;throw e;});
-const root=process.env.AVORION_TEXTURE_DIR||'C:/Program Files (x86)/Steam/steamapps/common/Avorion/data/textures/blocks';
+const root=process.env.AVORION_TEXTURE_DIR||externalFixture("Avorion/data/textures/blocks");
 const textures=await Promise.all(['rock.png','melted-rock.png','rock_n.bmp','melted-rock_n.bmp'].map(async name=>({name,data:(await readFile(root+'/'+name)).toString('base64')})));
 const handler=viewerHandler('.'),server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const rows=[];
  for(const old of before?[true,false]:[false]){

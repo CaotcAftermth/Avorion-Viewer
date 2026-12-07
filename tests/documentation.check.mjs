@@ -1,4 +1,4 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -6,7 +6,7 @@ import {viewerHandler} from '../scripts/serve.mjs';
 import {buildDocs} from '../scripts/build-docs.mjs';
 await buildDocs('docs/site/public');await mkdir('test-results/documentation',{recursive:true});
 const handler=viewerHandler('.');const server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));const root=`http://127.0.0.1:${server.address().port}`;
  for(const id of ['', 'window-system/','editor-viewport/','areas/','image-export/','studio/','timelines/','turret-export/','coverage/','assets/','textures/','colors/','splash-screen/']){

@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1100,height:850}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);
  await page.evaluate(async()=>{window.linkCalls=0;window.loadedFiles=[];window.showDirectoryPicker=async()=>{window.linkCalls++;throw new DOMException('Protected folder','SecurityError');};const {mountAssetLibrary}=await import('/src/asset-library.js');window.mountProof=()=>{document.querySelector('#folder-proof')?.remove();const host=document.createElement('section');host.id='folder-proof';host.style.cssText='position:fixed;inset:20px;background:#333;padding:20px;overflow:auto;z-index:99999';document.body.append(host);mountAssetLibrary(host,{loadTextures:async files=>window.loadedFiles=files.map(f=>f.name)});};mountProof();});

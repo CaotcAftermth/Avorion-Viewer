@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1500,height:1100}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message);});await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);
  await page.evaluate(async()=>{const {importTurretXml}=await import('/src/turrets/core.js');const block='<plan><item index="0" parent="-1"><block index="2" lx="-.5" ly="0" lz="-.5" ux=".5" uy=".5" uz=".5" color="ffdda454"/></item></plan>',xml=`<turret size="1" coaxial="false"><base px="0" py="0" pz="0">${block}</base><body px="0" py=".5" pz="0">${block}</body><barrel px="0" py="1" pz="1">${block}</barrel><muzzlePosition x="0" y="0" z="1"/></turret>`;window.editor=await assetWorkspace.configure(importTurretXml(xml,'Shared turret.xml','shared'));editor.studio.asset.editorPose={yaw:70,pitch:30};editor.studio.restart();});

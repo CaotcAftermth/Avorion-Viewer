@@ -1,3 +1,4 @@
+import {externalFixture} from './external-fixture.mjs';
 // Reproduce a saved export using its immutable metadata, then inspect actual
 // serialized coordinates with export-surface.check.py in Blender.
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import {unzipSync,strFromU8} from 'fflate';
 import {triangleNormal,validateMesh} from '../src/export/mesh.js';
 import {validateBytes} from 'gltf-validator';
 
-const metadataFile=process.argv[2]||'C:/Users/joshu/Downloads/TachiExportTest/Tachi-obj/metadata.json';
+const metadataFile=process.argv[2]||externalFixture("Downloads/TachiExportTest/Tachi-obj/metadata.json");
 const saved=readFileSync(metadataFile,'utf8'),metadata=JSON.parse(saved),snapshot={...metadata.source,blocks:metadata.blocks};
 const snapshotBefore=JSON.stringify(snapshot);
 const directory='test-results/tachi-corrected';mkdirSync(directory,{recursive:true});
