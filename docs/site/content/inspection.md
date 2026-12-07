@@ -18,7 +18,7 @@ Use **View > Section View** in a viewport header to choose an X, Y, or Z cut. Op
 
 Enable the section, choose an axis, and adjust **Section position**. **Flip visible side** keeps the opposite half. **Section slab** keeps a slice centered on the position, with the chosen **Slab thickness**. Coordinates use native model units.
 
-The viewport shows the cut plane and a square handle. Drag the handle to move the section. Turn off **Show section guides** to hide the guide. **Fill cut surfaces** and **Cut surface color** control the cut appearance. Separate blocks retain their contours, including overlapping blocks.
+The viewport shows the cut plane and a square handle. Drag the handle to move the section. Turn off **Show section guides** to hide the guide. **Fill cut surfaces** uses each block's paint and base material texture, projected onto the cutting plane. Missing textures fall back to the block's paint color. **Hatch cut surfaces**, **Hatch strength**, and **Hatch spacing (pixels)** identify the artificial cut; **Cut edge and guide color** controls the outline. Separate blocks retain their contours, including overlapping blocks. Hangar cuts follow the actual shell geometry, preserving the interior passage instead of filling it. Blueprint exports retain line drawing without filled caps.
 
 Click exposed geometry to inspect interior blocks. Images and blueprints use the active section. Blueprint line drawings show section contours. Model Projects remember section settings independently of saved camera views.
 

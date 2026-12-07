@@ -4,6 +4,8 @@ import {defaultOrientationProfile} from './avorion/lib/avorion/orientation.js';
 import {liveBlocks,viewportHiddenIds} from './ship-structure.js';
 import {visibleTurretBlocks,visibleComponentBlocks} from './turrets/posed-blocks.js';
 import {sectionPlanes,sectionOptions} from './section-view.js';
+import {textureLibrary} from './avorion/lib/textures/textureLibrary.js';
+import {resolveTextureNames} from './avorion/lib/textures/shadingMap.js';
 import {blockWorldBounds} from './spatial-selection.js';
 
 // Build a section from the actual triangles. Separate loops preserve openings in
@@ -56,24 +58,47 @@ export function sectionLoops(positions,plane,tolerance=1e-6){
 export function createSectionGeometry(){
  const group=new THREE.Group(),profile=defaultOrientationProfile();
  let previous=[];
+ const textures=new Map();
+ function surfaceMaterial(name,options){
+  let map=textures.get(name);const image=textureLibrary.images.get(name);
+  if(!map&&image){
+   map=image.data?new THREE.DataTexture(image.data,image.width,image.height):new THREE.Texture(image);
+   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.needsUpdate=true;textures.set(name,map);
+  }
+  const material=new THREE.MeshBasicMaterial({map:map||null,vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.sectionHatchStrength={value:options.hatch?options.hatchStrength:0};
+   shader.uniforms.sectionHatchSpacing={value:options.hatchSpacing};
+   shader.fragmentShader='uniform float sectionHatchStrength;\nuniform float sectionHatchSpacing;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float stripe=mod(gl_FragCoord.x+gl_FragCoord.y,sectionHatchSpacing);
+    float hatch=1.-smoothstep(1.,2.,stripe);
+    diffuseColor.rgb*=.88*(1.-hatch*sectionHatchStrength);`);
+  };
+  return material;
+ }
  function clear(){
   for(const child of group.children){child.geometry.dispose();child.material.dispose();}
   group.clear();
+  for(const texture of textures.values())texture.dispose();textures.clear();
  }
  return {group,dispose:clear,update(scene,view,configure){
   const options=sectionOptions(view),planes=sectionPlanes(view);
   group.visible=!!planes.length&&scene.visible;
   if(!group.visible)return;
   const pose=JSON.stringify([...new Set(scene.blockTransforms?.values()||[])].map(m=>m.elements));
-  const hidden=viewportHiddenIds(scene,view),signature=[scene.model,scene.revision,scene.appearanceRevision,pose,JSON.stringify(options),[...hidden].join(','),!!view.display?.blueprint];
+  const hidden=viewportHiddenIds(scene,view),signature=[scene.model,scene.revision,scene.appearanceRevision,pose,JSON.stringify(options),textureLibrary.revision,JSON.stringify(scene.textureAssignment),[...hidden].join(','),!!view.display?.blueprint];
   if(signature.every((value,i)=>value===previous[i]))return;
   previous=signature;
   clear();
   const blocks=[...liveBlocks(scene).filter(b=>!hidden.has(b.id)),...visibleTurretBlocks(scene),...visibleComponentBlocks(scene)];
   for(const plane of planes){
    const axis=plane.normal.toArray().findIndex(value=>Math.abs(value)>.5);
-   const axes=[0,1,2].filter(i=>i!==axis),vertices=[],edges=[],triangleIds=[];
+   const axes=[0,1,2].filter(i=>i!==axis),edges=[],batches=new Map();
    for(const block of blocks){
+    const name=resolveTextureNames(block.typeIndex,block.materialIndex,scene.textureAssignment).albedo||'';
+    if(!batches.has(name))batches.set(name,{vertices:[],colors:[],uvs:[],triangleIds:[]});
+    const {vertices,colors,uvs,triangleIds}=batches.get(name);
+    const color=new THREE.Color(/^([a-f0-9]{8})$/i.test(block.color)?'#'+block.color.slice(2):'#a0a0a0');
     const bounds=blockWorldBounds(block,scene.blockTransforms);
     const distance=plane.distanceToPoint(bounds.getCenter(new THREE.Vector3()));
     const radius=bounds.getSize(new THREE.Vector3()).getComponent(axis)/2;
@@ -106,22 +131,25 @@ export function createSectionGeometry(){
        point.setComponent(axes[0],points[index].x);
        point.setComponent(axes[1],points[index].y);
        vertices.push(...point.toArray());
+       colors.push(color.r,color.g,color.b);
+       uvs.push(points[index].x/2,points[index].y/2);
       }
      }
     });
    }
    const others=planes.filter(p=>p!==plane);
-   const add=(positions,material,line)=>{
+   const add=(positions,material,line,batch)=>{
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    if(batch){geometry.setAttribute('color',new THREE.Float32BufferAttribute(batch.colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(batch.uvs,2));}
     material.clippingPlanes=others;
     configure(material);
     const object=line?new THREE.LineSegments(geometry,material):new THREE.Mesh(geometry,material);
-    if(!line)object.userData.sectionIds=triangleIds;
+    if(!line)object.userData.sectionIds=batch.triangleIds;
     object.renderOrder=line?3:1;
     group.add(object);
    };
-   if(options.fill&&!view.display?.blueprint)add(vertices,new THREE.MeshBasicMaterial({color:options.color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),false);
+   if(options.fill&&!view.display?.blueprint)for(const [name,batch] of batches)if(batch.vertices.length)add(batch.vertices,surfaceMaterial(name,options),false,batch);
    add(edges,new THREE.LineBasicMaterial({color:options.color}),true);
   }
  }};

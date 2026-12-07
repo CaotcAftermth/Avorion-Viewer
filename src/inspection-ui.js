@@ -21,7 +21,10 @@ export function mountSectionControls(host,scene,view,changed){
  field(panel,'Section slab','checkbox',s.slab,slab=>update({slab}));
  const thickness=field(panel,'Slab thickness','number',s.thickness,value=>update({thickness:value}));thickness.min='.000001';thickness.disabled=!s.slab;
  field(panel,'Fill cut surfaces','checkbox',s.fill,fill=>update({fill}));
- field(panel,'Cut surface color','color',s.color,color=>update({color}));
+ field(panel,'Hatch cut surfaces','checkbox',s.hatch,hatch=>update({hatch}));
+ const strength=field(panel,'Hatch strength','number',s.hatchStrength,hatchStrength=>update({hatchStrength}));strength.min='0';strength.max='1';strength.step='.05';
+ const spacing=field(panel,'Hatch spacing (pixels)','number',s.hatchSpacing,hatchSpacing=>update({hatchSpacing}));spacing.min='4';spacing.max='40';
+ field(panel,'Cut edge and guide color','color',s.color,color=>update({color}));
  field(panel,'Show section guides','checkbox',s.guides,guides=>update({guides}));
  propertyAction(panel,'Center section on model',()=>{const bounds=spatialModelBounds(scene);update({position:(bounds.min[s.axis]+bounds.max[s.axis])/2});},!scene.loaded);
  propertyNote(panel,'Positions and thickness use native model units. Drag the section handle in the viewport to move the cut.');

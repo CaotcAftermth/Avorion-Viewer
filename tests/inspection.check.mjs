@@ -56,12 +56,12 @@ try{
   for(const type of ['viewport','blueprint']){
    const options={...imageDefaults(view),type,format:'png',width:512,height:512,camera:'current',framing:'fit',background:'transparent',overlays:false,gizmos:false,grid:false,labels:false,dimensions:false,titleBlock:false,blueprintStyle:'lines'};
    const output=await exportImage(snapshot,options),bitmap=await createImageBitmap(output.blob),target=document.createElement('canvas');target.width=target.height=512;const context=target.getContext('2d');context.drawImage(bitmap,0,0);bitmap.close();
-   const pixels=context.getImageData(0,0,512,512).data;let opaque=0,orange=0,bright=0;for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>128){opaque++;if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>150)bright++;}if(pixels[i]>150&&pixels[i+1]>40&&pixels[i+1]<200&&pixels[i+2]<70&&pixels[i+3]>128)orange++;}
-   result.push({type,opaque,orange,bright,bytes:Array.from(new Uint8Array(await output.blob.arrayBuffer()))});
+   const pixels=context.getImageData(0,0,512,512).data;let opaque=0,blue=0,bright=0;for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>128){opaque++;if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>150)bright++;}if(pixels[i+2]>pixels[i]*1.3&&pixels[i+2]>pixels[i+1]&&pixels[i+3]>128)blue++;}
+   result.push({type,opaque,blue,bright,bytes:Array.from(new Uint8Array(await output.blob.arrayBuffer()))});
   }
   return result;
  });
  for(const result of exports){assert.ok(result.opaque>100,result.type);await writeFile(`test-results/section-export-${result.type}.png`,new Uint8Array(result.bytes));}
- assert.ok(exports[0].orange>100,'cut surface appears in exported image');assert.ok(exports[1].bright>100&&exports[1].bright<exports[0].opaque/10,'blueprint uses line drawing');
+ assert.ok(exports[0].blue>100,'cut surface appears in exported image');assert.ok(exports[1].bright>100&&exports[1].bright<exports[0].opaque/10,'blueprint uses line drawing');
  assert.deepEqual(errors,[]);console.log('PASS section cut surfaces in PNG export and line-drawing blueprint export');
 }finally{await browser.close();}

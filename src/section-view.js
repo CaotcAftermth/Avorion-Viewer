@@ -5,6 +5,7 @@ export function sectionOptions(view){
  return {enabled:value.enabled===true,axis:['x','y','z'].includes(value.axis)?value.axis:'x',
   position:Number.isFinite(value.position)?value.position:0,flip:value.flip===true,
   slab:value.slab===true,thickness:Number.isFinite(value.thickness)&&value.thickness>0?value.thickness:1,
+  hatch:value.hatch!==false,hatchStrength:Number.isFinite(value.hatchStrength)?Math.max(0,Math.min(1,value.hatchStrength)):.75,hatchSpacing:Number.isFinite(value.hatchSpacing)?Math.max(4,Math.min(40,value.hatchSpacing)):25,
   color:/^#[\da-f]{6}$/i.test(value.color)?value.color:'#e9a15b',fill:value.fill!==false,guides:value.guides!==false};
 }
 export function sectionPlanes(view){

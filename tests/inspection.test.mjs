@@ -4,6 +4,7 @@ import * as THREE from '../src/vendor/three.module.js';
 import {makeBlock,makeModel} from '../src/block-model.js';
 import {sectionOptions,sectionPlanes,sectionContains} from '../src/section-view.js';
 import {sectionLoops,createSectionGeometry} from '../src/section-geometry.js';
+import {textureLibrary} from '../src/avorion/lib/textures/textureLibrary.js';
 import {spatialOptions,fitSpatialVolume,spatialSelectionIds} from '../src/spatial-selection.js';
 import {blockSurfaceGeometry} from '../src/avorion/lib/geometry/blockSurface.js';
 import {defaultOrientationProfile} from '../src/avorion/lib/avorion/orientation.js';
@@ -47,6 +48,26 @@ test('cut surfaces preserve the opening through a hollow hangar block',()=>{
  const positions=cut.group.children[0].geometry.attributes.position;let area=0;
  for(let i=0;i<positions.count;i+=3){const a=new THREE.Vector3().fromBufferAttribute(positions,i),b=new THREE.Vector3().fromBufferAttribute(positions,i+1),c=new THREE.Vector3().fromBufferAttribute(positions,i+2);area+=b.sub(a).cross(c.sub(a)).length()/2;}
  assert.ok(Math.abs(area-1.75)<1e-6);cut.dispose();
+});
+
+test('section caps batch by material texture, retain paint and refresh loaded maps',()=>{
+ const cut=createSectionGeometry(),view={sectionView:{enabled:true,axis:'z'}},blocks=[makeBlock({id:'blue',color:'ff336699'}),makeBlock({id:'red',color:'ffcc3322',position:{x:3,y:1,z:0}})];
+ const scene={loaded:true,visible:true,model:makeModel(blocks)};
+ cut.update(scene,view,()=>{});
+ const mesh=cut.group.children.find(c=>c.isMesh),name='plates0';
+ assert.equal(mesh.material.map,null);assert.deepEqual(new Set(mesh.userData.sectionIds),new Set(['blue','red']));
+ const colors=mesh.geometry.getAttribute('color');assert.notEqual(colors.getX(0),colors.getX(colors.count-1));
+ assert.equal(mesh.geometry.getAttribute('uv').count,colors.count);
+ const oldImage=textureLibrary.images.get(name),oldRevision=textureLibrary.revision;
+ try{
+  textureLibrary.images.set(name,{data:new Uint8Array([255,255,255,255]),width:1,height:1});textureLibrary.revision++;
+  cut.update(scene,view,()=>{});const material=cut.group.children.find(c=>c.isMesh).material;
+  assert.ok(material.map?.isDataTexture);assert.equal(material.map.wrapS,THREE.RepeatWrapping);
+  const shader={uniforms:{},fragmentShader:'#include <color_fragment>'};material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.sectionHatchStrength.value,.75);assert.equal(shader.uniforms.sectionHatchSpacing.value,25);assert.match(shader.fragmentShader,/gl_FragCoord/);
+  view.sectionView.hatch=false;cut.update(scene,view,()=>{});
+  const unhatched={uniforms:{},fragmentShader:'#include <color_fragment>'};cut.group.children.find(c=>c.isMesh).material.onBeforeCompile(unhatched);assert.equal(unhatched.uniforms.sectionHatchStrength.value,0);
+ }finally{if(oldImage)textureLibrary.images.set(name,oldImage);else textureLibrary.images.delete(name);textureLibrary.revision=oldRevision;cut.dispose();}
 });
 
 test('inspection settings survive session and portable project round trips independently of camera saving',()=>{

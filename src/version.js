@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.1.18';
+export const APP_VERSION = '1.1.19';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,7 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.1.19',date:'2026-12-06',title:'Textured section cuts',changes:['Section cut surfaces now use block paint and projected base material textures, with diagonal hatching and thin contour outlines. Hangar openings and modeled interiors remain intact.','Section settings include a hatch toggle, strength, and pixel spacing. Defaults are 0.75 strength and 25-pixel spacing. Blueprint exports retain line drawing.','Right-click now opens the selection radial menu in Paint Mode when the Select tool is equipped. Paint brushes retain the magnifier.']},
  {version:'1.1.18',date:'2026-12-06',title:'Shipyard Discord release',changes:['Join the Avorion Shipyard community through the Discord link in the top right of the app. The icon highlights for 20 seconds after closing Welcome or restoring a session.','New startup announcements appear at the top of the viewport. Disable them in Preferences or customize their message, duration, and appearance in notifications.json.']},
  {version:'1.1.17',date:'2026-12-05',title:'Wedge contact seam correction',changes:['Correct internal-face coverage for wedges and other block shapes, including faces covered by multiple neighbors. Removes repeated dark stripes on the verified Tachi sloping-hull close-up while preserving exposed edges, gaps, source geometry and material tuning.']},
  {version:'1.1.16',date:'2026-12-05',title:'Hull contact seams',changes:['Reduce dotted dark contact seams on sloping hulls with a conservative slope-scaled depth offset, including wedge and partial contacts. Model geometry, XML coordinates and material tuning are preserved.']},
