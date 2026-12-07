@@ -1,9 +1,10 @@
+import {externalFixture} from './external-fixture.mjs';
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const xml=await readFile('C:/Users/joshu/Downloads/Avorion Viewer/Test ships/turrets/Craft 2_turret2.xml','utf8');
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const xml=await readFile(externalFixture("Downloads/Avorion Viewer/Test ships/turrets/Craft 2_turret2.xml"),'utf8');
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/index.html?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);
  const imported=await page.evaluate(async xml=>{const {importTurretXml}=await import('/src/turrets/core.js');const a=importTurretXml(xml,'Craft 2_turret2.xml','native');window.testAsset=a;return {blocks:a.blocks.length,muzzles:a.muzzlePositions.length};},xml);assert.ok(imported.blocks>=250);assert.ok(imported.muzzles>=3);

@@ -1,9 +1,10 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {externalFixture} from './external-fixture.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';import {execFile} from 'node:child_process';import {promisify} from 'node:util';import assert from 'node:assert/strict';
 import {serveWorkspace} from './local-route.mjs';
-const run=promisify(execFile),project=await readFile(process.env.COVERAGE_BENCH_PROJECT||'C:/Users/joshu/Downloads/Tagawa Rose Test Project (1).avproject','utf8'),reports=[];let reference;
+const run=promisify(execFile),project=await readFile(process.env.COVERAGE_BENCH_PROJECT||externalFixture("Downloads/Tagawa Rose Test Project (1).avproject"),'utf8'),reports=[];let reference;
 for(const count of [1,2]){
- const browser=await chromium.launch({headless:true,channel:'msedge'});try{
+ const browser=await chromium.launch({headless:true});try{
  const cdp=await browser.newBrowserCDPSession();const rss=async()=>{const {processInfo}=await cdp.send('SystemInfo.getProcessInfo');const ids=processInfo.map(p=>Number(p.id)).filter(Number.isFinite);const {stdout}=await run('powershell.exe',['-NoProfile','-Command',`Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum | Select-Object -ExpandProperty Sum`],{windowsHide:true});return Number(stdout.trim())/1048576;};
  const page=await browser.newPage();await serveWorkspace(page);await page.route('http://127.0.0.1:5173/bench',r=>r.fulfill({body:'<body></body>',contentType:'text/html'}));await page.goto('http://127.0.0.1:5173/bench');
  await page.evaluate(async text=>{const {restoreProject}=await import('/src/project-files.js'),{sceneSockets}=await import('/src/turrets/sockets.js');const s=restoreProject(JSON.parse(text));globalThis.input={blocks:s.model.blocks.map(({el,itemEl,...b})=>b),mounts:s.model.turretMounts,sockets:sceneSockets(s),rules:s.weaponCoverage||{}};},project);

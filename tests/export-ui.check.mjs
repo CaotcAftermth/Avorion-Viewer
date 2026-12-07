@@ -1,7 +1,7 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const b=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const b=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const errors=[],requests=[];try{
 const p=await b.newPage({viewport:{width:1300,height:1000}});p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>requests.push(r.url()));p.setDefaultTimeout(30000);await p.addInitScript(()=>localStorage.setItem('avorion-viewer.input-style-chosen.v1','1'));await p.goto('http://127.0.0.1:5173/');
 await p.getByRole('button',{name:'File',exact:true}).click();const chosen=p.waitForEvent('filechooser');await p.getByRole('menuitem',{name:'Import Avorion XML…',exact:true}).click();await (await chosen).setFiles({name:'export-fixture.xml',mimeType:'text/xml',buffer:Buffer.from('<ship><plan><item index="0" parent="-1"><block lx="0" ly="0" lz="0" ux="2" uy="4" uz="8" index="122" material="0" look="1" up="3" color="ff336699" secondaryColor="00000000"/></item><item index="1" parent="0"><block lx="1" ly="0" lz="0" ux="3" uy="4" uz="8" index="170" material="0" look="1" up="3" color="ffabcdef"/></item></plan></ship>')});

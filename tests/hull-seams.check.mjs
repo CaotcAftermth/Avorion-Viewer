@@ -1,11 +1,11 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 // Exercise actual Tachi XML, camera projection, builder and fragment-depth
 // shader. No texture artwork or outlines can conceal the repeated seams.
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const results={};
 await mkdir('test-results',{recursive:true});
 try {

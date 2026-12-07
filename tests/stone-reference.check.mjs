@@ -1,4 +1,4 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import http from 'node:http';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ const textureRoot=process.env.AVORION_TEXTURE_DIR||'C:/Program Files (x86)/Steam
 const textures=await Promise.all(['rock.png','melted-rock.png'].map(async name=>({name,data:(await readFile(textureRoot+'/'+name)).toString('base64')})));
 const handler=viewerHandler('.'),server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const rows=[],samples=[];
  for(const old of before?[true,false]:[false]){

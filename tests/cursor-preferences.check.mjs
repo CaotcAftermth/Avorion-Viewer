@@ -1,7 +1,7 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {serveWorkspace} from './local-route.mjs';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{const page=await browser.newPage({viewport:{width:1000,height:650}});await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/');await page.waitForSelector('.property-tabs');await page.evaluate(async()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const {mountCursorTargets}=await import('/src/cursor-preferences.js'),{createPreferencesStore}=await import('/src/preferences.js');const host=document.createElement('section');host.style.cssText='position:fixed;inset:20px;z-index:99999;background:#303030;padding:16px';const title=document.createElement('h3');title.textContent='Adjust Target Location';host.append(title);document.body.append(host);const store=createPreferencesStore({getItem:()=>null,setItem(){}}),update=mountCursorTargets(host,store);store.subscribe(update);window.cursorStore=store;});
 await page.getByLabel('Cursor Selection',{exact:true}).selectOption('select');
 const set=async(label,value)=>{const input=page.getByLabel(label,{exact:true});await input.fill(String(value));await input.dispatchEvent('input');};await set('Distance from Center',20);await set('Azimuth',0);

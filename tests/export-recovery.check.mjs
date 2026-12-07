@@ -1,6 +1,6 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1300,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:5173/');
  await page.evaluate(async()=>{const {makeBlock,makeModel}=await import('/src/block-model.js'),{openExportDialog}=await import('/src/export/dialog.js');const blocks=[makeBlock({id:'solid',position:{x:0,y:0,z:0}}),makeBlock({id:'adjacent',position:{x:2,y:0,z:0}}),makeBlock({id:'flat',size:{x:0,y:2,z:2}}),makeBlock({id:'unknown',typeIndex:99999}),makeBlock({id:'hangar',typeIndex:10,position:{x:4,y:0,z:0}})];window.exportTestScene={loaded:true,visible:true,model:makeModel(blocks),selectedIds:new Set(),hiddenIds:new Set(),regions:[]};window.exportTestBefore=JSON.stringify(blocks);openExportDialog(window.exportTestScene,{showThinBlocks:true},()=>{});});

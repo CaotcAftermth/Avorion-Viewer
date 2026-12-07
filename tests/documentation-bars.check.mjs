@@ -1,8 +1,8 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const config=JSON.parse(await readFile('docs/site/static/image-annotations.json','utf8'));await mkdir('test-results/documentation',{recursive:true});
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{for(const density of [1,1.5,2]){const page=await browser.newPage({viewport:{width:1500,height:950},deviceScaleFactor:density});
  for(const [route,key]of [['topbar','topbar-menus'],['workspaces','workspace-tabs'],['status-bar','status-bar']]){
   await page.goto('http://127.0.0.1:5173/docs/'+route+'/');await page.locator('article .annotated-image .image-focus').first().waitFor();

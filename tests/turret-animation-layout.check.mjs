@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/?editor=turret');await page.waitForFunction(()=>window.assetWorkspace);await page.evaluate(async()=>{const {demoProject}=await import('/src/turrets/core.js');window.editor=await assetWorkspace.configure(demoProject().assets[0]);editor.studio.seek(1);editor.studio.settings.exportContext={category:'Animation'};editor.exportTurret();});const d=page.getByRole('dialog',{name:'Export Turret',exact:true});await d.waitFor();assert.equal(await d.locator('.export-tabs button').last().textContent(),'Rescale/Export Turret');
  await d.getByLabel('Resolution',{exact:true}).selectOption('custom');for(const [label,value] of [['Export width','256'],['Export height','128']]){await d.getByLabel(label,{exact:true}).fill(value);await d.getByLabel(label,{exact:true}).dispatchEvent('change');}await d.getByRole('button',{name:'Preview output frame',exact:true}).click();await d.locator('.animation-export-preview img').waitFor({state:'visible'});assert.match(await d.locator('.animation-export-preview figcaption').textContent(),/0.00 s/);assert.equal(await page.evaluate(()=>editor.studio.clock.time),1);

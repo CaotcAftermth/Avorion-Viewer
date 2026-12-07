@@ -1,7 +1,7 @@
 import {serveWorkspace} from '../tests/local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const records=[];
 try {
  const turretXml=await readFile('docs/site/examples/mining-laser-turret-small.xml','utf8');

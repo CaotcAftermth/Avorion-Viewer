@@ -1,4 +1,4 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 const before=await readFile('test-results/stone-emission/pre-rift-glow.json','utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
 import http from 'node:http';
@@ -6,7 +6,7 @@ import {viewerHandler} from '../scripts/serve.mjs';
 const textureRoot=process.env.AVORION_TEXTURE_DIR||'C:/Program Files (x86)/Steam/steamapps/common/Avorion/data/textures/blocks';
 const textures=await Promise.all(['rock.png','melted-rock.png'].map(async name=>({name,data:(await readFile(textureRoot+'/'+name)).toString('base64')})));
 const handler=viewerHandler('.');const server=http.createServer((req,res)=>{if(req.headers.origin===`http://127.0.0.1:${server.address().port}`)req.headers.origin='http://127.0.0.1:5173';req.headers.host='127.0.0.1:5173';handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});await mkdir('test-results/stone-emission',{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});await mkdir('test-results/stone-emission',{recursive:true});
 try{
 const rows=[];
 for(const old of before?[true,false]:[false]){const page=await browser.newPage();if(old)for(const [path,source]of Object.entries(before))await page.route('**/'+path,route=>route.fulfill({contentType:'text/javascript',body:source}));

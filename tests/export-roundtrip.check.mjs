@@ -1,11 +1,12 @@
+import {externalFixture} from './external-fixture.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage();await page.goto('http://127.0.0.1:5173/');
  const errors=[];page.on('pageerror',e=>errors.push(e.message));const results=[];
- const file=process.argv.includes('--tachi')?'Tachi.xml':'Ship Stress Test.xml',xml=await readFile('C:/Users/joshu/AppData/Roaming/Avorion/ships/'+file,'utf8');
+ const file=process.argv.includes('--tachi')?'Tachi.xml':'Ship Stress Test.xml',xml=await readFile(externalFixture("ships/")+file,'utf8');
  const mode=process.argv.includes('--grouped')?'grouped':'shell';
  const formats=process.argv.includes('--tachi')||mode==='grouped'?['3mf','glb']:['stl','3mf','glb','gltf','obj'];
  for(const format of formats){

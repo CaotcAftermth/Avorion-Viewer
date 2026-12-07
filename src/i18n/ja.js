@@ -1,6 +1,9 @@
 // 日本語 interface strings, keyed by the English source text.
 // Missing keys fall back to English. Placeholders {0} and inline <code>/<br> markup must be kept.
 export default {
+  "Startup Notifications": "起動時の通知",
+  "Show brief community announcements when the app opens.": "アプリの起動時にコミュニティのお知らせを短く表示します。",
+
   "Developer Mode": "開発者モード",
   "Show developer tools in the Help menu.": "ヘルプメニューに開発者ツールを表示します。",
   "Automatic (Canonical)": "自動（Canonical）",

@@ -1,7 +1,7 @@
 import {serveWorkspace} from './local-route.mjs';
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1000,height:700}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await serveWorkspace(page);
  const html=inner=>`<!doctype html><link rel="stylesheet" href="/src/styles.css"><div class="property-content" style="position:fixed;right:0;top:30px;width:160px"><label class="field-row">Value<input id="value" type="number" min="-10000" max="10000" step="1" value="0" aria-label="Value"></label></div>${inner?'':'<iframe src="/drag-proof-inner" style="position:absolute;left:40px;top:250px;width:700px;height:300px"></iframe>'}<script type="module">

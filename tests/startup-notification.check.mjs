@@ -1,4 +1,4 @@
-import {chromium} from 'file:///C:/Users/joshu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {mkdir} from 'node:fs/promises';
@@ -7,7 +7,7 @@ const handler=viewerHandler(process.cwd());
 const server=http.createServer((req,res)=>{req.headers.host='127.0.0.1:5173';if(req.headers.origin)req.headers.origin='http://127.0.0.1:5173';handler(req,res);});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base=`http://127.0.0.1:${server.address().port}`;
-const browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try {
   const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
   await page.route('**/src/notifications.json',async route=>{
@@ -17,10 +17,12 @@ try {
     await route.fulfill({response,json:config});
   });
   page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.install();
   await page.goto(base);
   const splash=page.locator('#welcome-dialog'),notice=page.locator('.startup-notification');
   await splash.waitFor({state:'visible'}).catch(error=>{console.error(errors);throw error;});
   assert.equal(await notice.count(),0);
+  await page.clock.pauseAt(new Date());
   await splash.locator('[data-enter]').click();
   await notice.waitFor({state:'visible'});
   assert.match(await notice.innerText(),/Discord icon in the top right/);
@@ -34,7 +36,8 @@ try {
   assert.ok(box.y>=viewport.y&&box.y<viewport.y+30);
   await mkdir('test-results',{recursive:true});
   await page.screenshot({path:'test-results/startup-notification.png'});
-  await page.waitForTimeout(3500);assert.ok(await notice.isVisible());
+  await page.clock.runFor(3500);assert.ok(await notice.isVisible());
+  await page.clock.runFor(1500);
   await notice.waitFor({state:'detached',timeout:2500});
   await page.getByRole('button',{name:'Open Welcome',exact:true}).click();
   await splash.locator('[data-enter]').click();

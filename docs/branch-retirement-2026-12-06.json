@@ -1,0 +1,13 @@
+{
+  "cleanup/upload-security-review": "e336316a559126aa925502566e14ac503338dd4a",
+  "feat/touchscreen-gestures": "ad25ef57dc5241906d8e8abddb0d55f593cd18af",
+  "feat/trackpad-controls": "b75f6bd7a349471be7b2a50bf0e620f8e7b97920",
+  "feat/welcome-splash": "775b9913e2f599efa455028a7d8385dd67af2e00",
+  "fix/color-opacity-test-expectations": "f79a6bf60543a99e6a9796614944f501cb27ecfb",
+  "fix/feedback-verification-status": "569d91a6b5d4a7c8b0bccd2e0a03a594bc1cd03a",
+  "fix/pages-install-dependencies": "17468125898fb35961e96d897f910495f14ac3de",
+  "fix/retired-prototype-tests": "71bd67fdec13d15fe97602b5943cf4422a1bdf80",
+  "fix/site-title": "d665fa8433d063c707b5b84065f1c7858d0dc1b2",
+  "fix/splash-guide-footer": "93684699a0be553e53a45447e862729fc997a90b",
+  "fix/startup-input-placement": "096501d7dea22f5e6f5d702d79714462922a4e70"
+}
