@@ -17,12 +17,14 @@ try {
     await route.fulfill({response,json:config});
   });
   page.on('pageerror',e=>errors.push(e.message));
-  await page.clock.install();
+  // Freeze before navigation using fixed future virtual time, avoiding drift
+  // between the runner clock and browser clock when CI is under load.
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-01-02T00:00:00Z'));
   await page.goto(base);
   const splash=page.locator('#welcome-dialog'),notice=page.locator('.startup-notification');
   await splash.waitFor({state:'visible'}).catch(error=>{console.error(errors);throw error;});
   assert.equal(await notice.count(),0);
-  await page.clock.pauseAt(new Date());
   await splash.locator('[data-enter]').click();
   await notice.waitFor({state:'visible'});
   assert.match(await notice.innerText(),/Discord icon in the top right/);
