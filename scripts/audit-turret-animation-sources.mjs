@@ -1,9 +1,10 @@
+import {externalFixture} from '../tests/external-fixture.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
 // Read-only source audit. Expressions are preserved, not evaluated as Lua.
-const root = process.argv[2] || 'C:/Program Files (x86)/Steam/steamapps/common/Avorion';
+const root = process.argv[2] || externalFixture("Avorion");
 const output = path.resolve('docs/turret-animation-evidence.json');
 const sources = new Map();
 function read(relative) {

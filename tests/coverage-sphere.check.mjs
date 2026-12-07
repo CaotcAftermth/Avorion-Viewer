@@ -1,6 +1,6 @@
 import {externalFixture} from './external-fixture.mjs';
 import {chromium} from 'playwright';import {readFile,writeFile,readdir} from 'node:fs/promises';import {serveWorkspace} from './local-route.mjs';import assert from 'node:assert/strict';
-const out="test-results/coverage-sphere",root='C:/Program Files (x86)/Steam/steamapps/common/Avorion/AvorionGame/data/textures/blocks';
+const out="test-results/coverage-sphere",root=externalFixture("Avorion/AvorionGame/data/textures/blocks");
 const textures=await Promise.all((await readdir(root)).filter(n=>n.endsWith('.png')).map(async name=>({name,data:(await readFile(root+'/'+name)).toString('base64')})));
 const browser=await chromium.launch({headless:true});try{const p=await browser.newPage({viewport:{width:900,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await serveWorkspace(p);await p.route('http://127.0.0.1:5173/sphere-proof',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"></body>'}));await p.goto('http://127.0.0.1:5173/sphere-proof');
 const result=await p.evaluate(async({text,textures})=>{

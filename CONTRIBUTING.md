@@ -13,3 +13,5 @@ Report reproducible bugs through GitHub Issues. Use [Discord](https://discord.gg
 Publish user documentation in `docs/site/content/`; use [the engineering index](docs/ENGINEERING.md) for design history and evidence. Preserve existing documentation URLs.
 
 Optional private-fixture checks read `AVORION_FIXTURE_DIR`, never a contributor's home folder. Preserve the relative paths listed in `tests/external-fixtures.json` inside that directory. Fixtures remain private and are not downloaded by tests. A missing variable produces an explicit setup error.
+
+Optional game-texture checks expect an `Avorion/` directory beneath `AVORION_FIXTURE_DIR`, matching your legally installed game layout. Do not commit it.

@@ -5,7 +5,7 @@ import http from 'node:http';
 import assert from 'node:assert/strict';
 import {viewerHandler} from '../scripts/serve.mjs';
 import {allTextureNames} from '../src/avorion/lib/textures/shadingMap.js';
-const root=process.env.AVORION_TEXTURE_DIR||'C:/Program Files (x86)/Steam/steamapps/common/Avorion/data/textures/blocks';
+const root=process.env.AVORION_TEXTURE_DIR||externalFixture("Avorion/data/textures/blocks");
 const available=await readdir(root),names=allTextureNames().map(n=>['png','bmp','jpg','jpeg','webp'].map(ext=>available.find(f=>f.toLowerCase()===n+'.'+ext)).find(Boolean)).filter(Boolean),allowed=new Set(names);
 const handler=viewerHandler('.'),server=http.createServer(async(req,res)=>{
  if(req.url==='/__model'){res.end(await readFile(process.env.TAGAWA_MODEL||externalFixture("Downloads/Avorion Viewer/Test ships/Tagawa Rose.xml")));return;}
