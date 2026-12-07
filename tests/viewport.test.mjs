@@ -176,6 +176,13 @@ test('viewport pointer lifecycle, modifiers, cancellation, and cursor removal', 
     const remapped=setup({...FACTORY_PREFERENCES,keymap_orbitDrag:'Mouse2'});
     remapped.pointer('pointerdown',{button:2});remapped.pointer('pointermove',{button:2,clientX:160});remapped.pointer('pointerup',{button:2});remapped.pointer('contextmenu',{button:2});assert.equal(remapped.menus,0);remapped.renderer.dispose();
   });
+  await t.test('Paint Mode Select opens the RMB context menu without a magnifier',()=>{
+    const h=setup();h.node.view.interactionMode='paint';h.node.view.paint={tool:'select'};
+    h.pointer('pointerdown',{button:2});
+    assert.equal(h.renderer.navigating,false);
+    h.pointer('pointerup',{button:2});h.pointer('contextmenu',{button:2});
+    assert.equal(h.menus,1);h.renderer.dispose();
+  });
   await t.test('cube corner click snaps, while dragging the same region orbits',()=>{
     const h=setup();h.canvas.closest=()=>({dataset:{cubeRegion:'top-front-right'}});
     h.pointer('pointerdown');h.pointer('pointerup');

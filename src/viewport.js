@@ -390,7 +390,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
   function down(event, forcedMode, capture=true) {
     if(forcedMode&&socketEditor.locked){event.preventDefault();return;}
     if(!forcedMode&&socketEditor.down(event,...position(event))){event.preventDefault();return;}
-    if(!forcedMode&&view.interactionMode==='paint'&&event.button===2&&!drag&&!regionMode){suppressContext=true;startMagnifier(event);return;}
+    if(!forcedMode&&view.interactionMode==='paint'&&paintOptions(view).tool!=='select'&&event.button===2&&!drag&&!regionMode){suppressContext=true;startMagnifier(event);return;}
     if(magnifier){event.preventDefault();return;}
     if(event.button===2)suppressContext=!!(drag||regionMode);
     if (matchesBinding('cancelMouse',event,getPreferences(),'Mouse'+event.button) && (drag||regionMode)) {event.preventDefault();cancel();return;}
