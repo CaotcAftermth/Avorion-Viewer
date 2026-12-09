@@ -2,6 +2,8 @@ import {turretLibrary,loadTurretLibrary} from './turrets/library.js';
 import {componentLibrary,loadComponentLibrary} from './components/library.js';
 import {mountAttachmentLibrary,ASSET_KINDS,assetSearch} from './attachment-library.js';
 import {matchesBinding} from './keymaps.js';
+import {fleet} from './fleet/state.js';
+import {fleetImportToggle} from './fleet/library.js';
 
 // A non-blocking dialog keeps the viewport available as a native drag target.
 export function openQuickAssetLibrary({scene,preferences,kind='turrets',changed,closed}){
@@ -23,17 +25,19 @@ export function openQuickAssetLibrary({scene,preferences,kind='turrets',changed,
   body.scrollLeft+=delta*(event.deltaMode===1?16:event.deltaMode===2?body.clientWidth:1);
  },{passive:false,signal:events.signal});
  const node={id:'quick-assets',assetKind:kind},library=mountAttachmentLibrary(body,node,scene,changed);
+ const thin=fleetImportToggle(node);thin.hidden=node.assetKind!=='fleet';
  header.insertBefore(assetSearch('',query=>library.search(query)),dismiss);
  for(const [value,label] of ASSET_KINDS){
   const button=document.createElement('button');button.type='button';button.textContent=label;
-  button.setAttribute('aria-pressed',String(value===node.assetKind));button.classList.toggle('active',value===node.assetKind);
-  button.onclick=()=>{library.show(value);for(const b of tabs.children){const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}};
+  button.dataset.assetKind=value;button.setAttribute('aria-pressed',String(value===node.assetKind));button.classList.toggle('active',value===node.assetKind);
+  button.onclick=()=>{library.show(value);thin.hidden=value!=='fleet';for(const b of tabs.querySelectorAll("[data-asset-kind]")){const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}};
   tabs.append(button);
  }
+ tabs.append(thin);
  let disposed=false,resizeFrame=0;
  function fitWidth(){
   resizeFrame=0;if(disposed)return;
-  const count=Math.max(turretLibrary.assets.length,componentLibrary.assets.length)+1;
+  const count=Math.max(turretLibrary.assets.length,componentLibrary.assets.length,fleet.assets.length)+1;
   const rowWidth=count*145+(count-1)*8+18;
   host.style.width=Math.min(window.innerWidth-32,Math.max(340,rowWidth))+'px';
  }

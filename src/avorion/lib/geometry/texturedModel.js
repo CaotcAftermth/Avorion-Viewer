@@ -480,17 +480,17 @@ export function buildTexturedModel(model, profile, params) {
         meshes.push(mesh);
         group.add(mesh);
         // keep ranges per mesh so selection can address the right attribute
-        for (const [id, list] of builder.ranges) {
+        for (const [id, list] of params.displayOnly&&!params.retainRanges?[]:builder.ranges) {
             const acc = ranges.get(id) ?? [];
             for (const [s, c] of list)
                 acc.push([s, c]);
             ranges.set(id, acc);
         }
-        mesh.userData.ranges = builder.ranges;for(const id of builder.ranges.keys())owners.set(id,mesh);
+        mesh.userData.ranges = params.displayOnly&&!params.retainRanges?new Map():builder.ranges;for(const id of mesh.userData.ranges.keys())owners.set(id,mesh);
         const pickStart = params.measure && performance.now();
-        installBlockRaycast(mesh,pickTree);
+        if(!params.displayOnly)installBlockRaycast(mesh,pickTree);else mesh.raycast=()=>{};
         if(params.measure)pickingMs += performance.now()-pickStart;
-        if(!instanced)mesh.userData.pose = new BlockPose(g, builder.ranges);
+        if(!instanced&&!params.displayOnly)mesh.userData.pose = new BlockPose(g, builder.ranges);
         if (isT) {
             const position = g.getAttribute("position"), centers = [];
             for (let i = 0; i < position.count; i += 3)
@@ -524,7 +524,7 @@ export function buildTexturedModel(model, profile, params) {
             pickingMs,finalizationMs:performance.now()-finalizationStart});
     }
     let selected = new Set(), hidden = new Set(), hovered = new Set(), regioned = new Set();
-    const lights = collectBlockLights(live, profile);
+    const lights = params.displayOnly?[]:collectBlockLights(live, profile);
     const rebuildSpill = () => {
         spill?.dispose();
         spill = lights.length ? buildSpillGrid(lights, spillRadius, hidden) : null;

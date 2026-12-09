@@ -6,7 +6,7 @@ Avorion Viewer opens Avorion ship XML in your browser. Use it to inspect constru
 
 **User Interface** explains the window system and shared controls. **Editors** describes each editor's header, regions, tools and settings. **Model Project**, **Workspace Profile**, **Export** and **Textures** describe the files and resources used across editors.
 
-Menu paths use **File > Open Project…** notation. Shortcuts describe the default keymap; custom bindings and browser-reserved keys can differ. Images show specific saved examples, not a required layout. Open a figure to inspect its full-resolution capture in a modal. Click outside it, press Escape, or use Close to return to the page. Animations have explicit Play/Stop controls, and interactive illustrations are optional.
+Menu paths use **File > Open…** notation. Shortcuts describe the default keymap; custom bindings and browser-reserved keys can differ. Images show specific saved examples, not a required layout. Open a figure to inspect its full-resolution capture in a modal. Click outside it, press Escape, or use Close to return to the page. Animations have explicit Play/Stop controls, and interactive illustrations are optional.
 
 ## First model
 

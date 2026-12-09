@@ -12,6 +12,7 @@
 .export-tabs{display:flex;gap:8px;padding:8px 16px;border-bottom:1px solid #333;}.export-tabs button[aria-pressed=true]{background:#385f83;}.export-dialog [hidden]{display:none!important;}.image-export .dialog-actions{display:flex;gap:8px;padding:12px 16px;}.image-export-preview img{width:100%;height:auto;max-height:65vh;object-fit:contain;background:repeating-conic-gradient(#333 0% 25%,#555 0% 50%) 0 / 20px 20px;}.image-export-preview p{font-size:12px;color:#aaa;}.image-export .export-body{max-height:calc(96vh - 250px);}.image-export input[type=text]{width:52%;}.image-export progress{margin:0 16px;width:calc(100% - 32px);}
 
 .image-export-preview{position:sticky;top:0;align-self:start;min-width:0;background:var(--header);padding:8px;}
+.fleet-animation-export video{width:100%;max-height:55vh;background:#191d23}.fleet-export-content .panel-note{font-size:11px;line-height:1.5}
 .image-export-preview img{max-height:calc(96vh - 380px);}
 @media(max-width:680px){.image-export-preview{grid-row:1;z-index:1;}.image-export-preview img{max-height:24vh;}.image-export-preview p{margin:4px 0;}}
 .blueprint-dialog{width:min(1050px,96vw);max-height:94vh;padding:0;border-radius:6px;overflow:hidden;}

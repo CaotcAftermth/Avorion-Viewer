@@ -38,7 +38,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
  const pick=o=>Object.fromEntries(SAVED_KEYS.filter(k=>k in o).map(k=>[k,o[k]]));
  let stored=loadStore()||{byFormat:{},advanced:false};
  // Factory settings; Size follows the chosen format (FORMAT_DEFAULTS).
- const FACTORY={mode:'grouped',scope:'all',placement:'centered',colors:'working',sizing:'native',longest:100,cleanup:true,includeTransparent:true,includeTurrets:true,budget:1024,tolerance:0,excludeThin:true,fillCavities:true};
+ const FACTORY={mode:'grouped',scope:'all',placement:'centered',colors:'working',sizing:'native',longest:100,cleanup:true,includeTransparent:true,includeTurrets:true,budget:1025,tolerance:0,excludeThin:true,fillCavities:true};
  const factoryValue=key=>({...FACTORY,...FORMAT_DEFAULTS[options.format]})[key];
  const fields={},rows={},options={format:'glb',...FACTORY,regionId:scene.regions?.[0]?.id||'',excludedIds:[]};let worker,result,preview,busy=false,snapshot,autoTimer;
  if(stored.lastFormat&&EXPORT_FORMATS[stored.lastFormat])Object.assign(options,{format:stored.lastFormat},pick(stored.byFormat[stored.lastFormat]||{}));else Object.assign(options,GOALS.blender.values);
@@ -54,7 +54,7 @@ export function openExportDialog(scene,view,onHighlight,context={}){
 
  function field(key,label,choices,type='select',parent=controls){
   const row=el('label');row.className='export-field';row.append(el('span',label));const input=el(type==='select'?'select':'input');input.setAttribute('aria-label',label);
-  if(type==='select')for(const [id,text]of choices)input.add(new Option(text,id));else{input.type=type;if(type==='number'){input.min=key==='budget'?64:key==='tolerance'?0:.001;input.max=key==='budget'?4096:1000000;input.step=key==='budget'?64:key==='tolerance'?.00001:'any';}}
+  if(type==='select')for(const [id,text]of choices)input.add(new Option(text,id));else{input.type=type;if(type==='number'){input.min=key==='budget'?64:key==='tolerance'?0:.001;input.max=key==='budget'?4096:1000000;input.step=key==='budget'?1:key==='tolerance'?.00001:'any';}}
   input.onchange=()=>{options[key]=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;changed();};fields[key]=input;rows[key]=row;row.append(input);
   if(Object.hasOwn(FACTORY,key))attachRestoreDefault(input,{label,defaultValue:()=>factoryValue(key),read:()=>options[key],restore:value=>{options[key]=value;sync();changed();},parent:row});
   parent.append(row);return input;

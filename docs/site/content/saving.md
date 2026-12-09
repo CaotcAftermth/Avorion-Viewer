@@ -4,7 +4,7 @@
 
 ## Update a revised source model
 
-Use **File > Replace Source XML…** to preview a revised source without immediately discarding supported edits. Save a project copy first. Review block correspondence, paint conflicts and unmatched edits before applying. Scaling, origin changes and hierarchy changes can affect matching. Kept mounts retain their size; review any clearance warnings after replacement.
+Use **File > Model > Replace Source XML…** to preview a revised source without immediately discarding supported edits. Save a project copy first. Review block correspondence, paint conflicts and unmatched edits before applying. Scaling, origin changes and hierarchy changes can affect matching. Kept mounts retain their size; review any clearance warnings after replacement.
 
 ## Choose a file to keep
 
@@ -12,9 +12,10 @@ There is no single command that downloads every app setting and every kind of wo
 
 | Work to keep | Save route | What the result contains |
 |---|---|---|
-| Editable model | **File > Save Project…**, or **Ctrl+S** | `.avproject` with source, paint, regions, and mounted turrets |
-| Game XML with paint | **File > Export Avorion XML…** | Imported XML structure with working paint changes |
-| Workspace layout, interface, and shaders | **File > Export Workspace Profile…** | `.avprofile` that can be applied to any model |
+| Editable model | **File > Save**, or **Ctrl+S** | `.avproject` with source, paint, regions, and mounted turrets |
+| Fleet arrangement | **File > Save** in Fleet mode, or **File > Save As… > Fleet Scene…** | `.avfleet` with shared model data, placed copies, layout, and viewport settings |
+| Game XML with paint | **File > Model > Export Avorion XML…** | Imported XML structure with working paint changes |
+| Workspace layout, interface, and shaders | **File > Save As… > Workspace Profile…** | `.avprofile` that can be applied to any model |
 | Turret asset edits, Studio settings, camera keys | **Export Model Project** or **Save asset** in the turret workspace | Portable turret project or updated local library asset |
 | Component attachment point and asset sockets | **Save asset** in the component workspace | Updated local component asset |
 | Reusable component library | Components > **Library Files > Export Shown Components (.json)** | Component pack for reuse |
@@ -27,7 +28,7 @@ There is no single command that downloads every app setting and every kind of wo
 ## Export Avorion XML
 
 1. Finish or cancel the active paint stroke.
-2. Select **File > Export Avorion XML…**.
+2. Select **File > Model > Export Avorion XML…**.
 3. Keep the downloaded XML with a useful name.
 4. Keep the original XML separately.
 

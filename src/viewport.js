@@ -1,3 +1,4 @@
+import {syncNavigationChrome} from './viewport-navigation-chrome.js';
 import {tf} from './i18n.js';
 import {createInspectionGizmos} from './inspection-gizmos.js';
 import {spatialSelectionIds} from './spatial-selection.js';
@@ -293,26 +294,7 @@ export function mountViewport(canvas, area, scene, onChange, onSelect, getPrefer
         updatePerformanceText();
       }
     }
-    if (projection) projection.setAttribute('aria-pressed', String(view.projection === 'perspective'));
-    body.querySelector('.view-cube')?.updateView(view);
-    const b = basis(view);
-    body.querySelectorAll('[data-axis]').forEach(button => {
-      const vector = JSON.parse(button.dataset.axis);
-      button.style.left = `${38 + dot(vector,b.right)*27 - 10}px`;
-      button.style.top = `${38 - dot(vector,b.up)*27 - 10}px`;
-      button.style.zIndex = String(100 + Math.round(dot(vector,b.back)*50));
-      button.style.opacity = dot(vector,b.back) < -0.01 ? '0.55' : '1';
-    });
-    // Each half-line runs from the center to its ball's edge and is depth sorted by its midpoint,
-    // so front balls cover lines behind them and back lines sit under everything nearer.
-    body.querySelectorAll('[data-axis-line]').forEach(line => {
-      const vector = JSON.parse(line.dataset.axisLine), depth = dot(vector,b.back);
-      const dx = dot(vector,b.right)*27, dy = -dot(vector,b.up)*27, length = Math.max(0, Math.hypot(dx,dy) - 10.5);
-      line.style.width = `${length}px`;
-      line.style.transform = `rotate(${Math.atan2(dy,dx)}rad)`;
-      line.style.zIndex = String(100 + Math.round(depth*25));
-      line.style.opacity = depth < -0.01 ? '0.55' : '1';
-    });
+    syncNavigationChrome(body,view);
     if(scene.model&&scene.visible&&scene.loaded&&!simplified(scene,preferences)){
       const hidden=engineEffectHiddenIds(scene,view,preferences.shaderThinEnginePlumes!==false);
       if(liveBlocks(scene).some(b=>!hidden.has(b.id)&&[3,7,10,13,61,62,63,64,65].includes(b.typeIndex)))invalidate();

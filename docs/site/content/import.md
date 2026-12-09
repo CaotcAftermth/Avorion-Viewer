@@ -27,7 +27,7 @@ Textures are optional. Without them, the viewer uses plain colors and fallback s
 5. Wait for the model to appear.
 6. Press **Home** if the model is outside the view.
 
-You can also drop a ship XML file onto the viewport. Use **File > Import Avorion XML…** to replace the current model.
+You can also drop a ship XML file onto the viewport. Use **File > Open…** to replace the current model.
 
 An import error leaves the current model unchanged. Read the error, then use **Choose another file…** if necessary.
 

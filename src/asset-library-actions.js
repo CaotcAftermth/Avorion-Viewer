@@ -30,7 +30,7 @@ export function assetLibraryContextMenu(host,{kind,path,assets,imports,navigate,
   if(e.target.closest('input,textarea'))return;
   e.preventDefault();e.stopPropagation();
   const card=e.target.closest('.turret-asset-card'),folder=card?.classList.contains('asset-folder-card')?card.dataset.folder:null,asset=card?.assetActions;
-  const noun=kind==='turrets'?'turret':'component',items=[];
+  const noun=kind==='turrets'?'turret':kind==='fleet'?'Fleet model':'component',items=[];
   const create=target=>addFolder(kind,target,assets,navigate,fail);
   if(folder){
    items.push({label:'Open folder',action:()=>navigate(folder)},{label:'Add subfolder…',action:()=>create(folder)},
@@ -40,12 +40,14 @@ export function assetLibraryContextMenu(host,{kind,path,assets,imports,navigate,
      saveAssetFolders(kind,folders.filter(p=>p!==folder).map(p=>liftFolder(p,folder)));navigate(path);
     }catch(e){fail(e);}}});
   }else if(asset){
-   items.push({label:'Open '+noun,action:asset.open},{label:'Rename '+noun+'…',action:asset.rename});
+   if(asset.open)items.push({label:'Open '+noun,action:asset.open});
+   items.push({label:'Rename '+noun+'…',action:asset.rename});
    if(card.dataset.folder)items.push({label:'Remove '+noun+' from folder (move up)',action:asset.up});
    items.push({label:'Remove '+noun,action:asset.remove});
   }
   if(items.length)items.push(null);
   items.push({label:'Add folder…',action:()=>create(path)},{label:'Import '+noun+' XML…',action:imports.files},{label:'Import folder…',action:imports.folder});
+  items.push(...(imports.extra||[]));
   host.dispatchEvent(new CustomEvent('asset-library-context-menu',{bubbles:true,detail:{x:e.clientX,y:e.clientY,title:folder?.split('/').at(-1)||card?.querySelector('.turret-asset-name')?.textContent||'Asset Library',items}}));
  };
 }

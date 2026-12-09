@@ -1,4 +1,10 @@
 import {viewportHeaderContrast} from './viewport-contrast.js';
+import {mountFleetViewport} from './fleet/viewport.js';
+import {mountFleetProperties,mountFleetTransform} from './fleet/controls.js';
+import {mountFleetOutliner} from './fleet/outliner.js';
+import {fleet,fleetHistory,selectFleet,removeFleetInstance,loadFleet,openFleetScene,setFleetDocumentName} from './fleet/state.js';
+import {FLEET_EXTENSION,captureFleetScene,restoreFleetScene} from './fleet/files.js';
+import {openFleetExport} from './fleet/export-dialog.js';
 import {openTurretExport} from './turrets/export-workspace.js';
 import {applyCameraPreferences,persistCameraPreferences} from './turrets/camera-preferences.js';
 import {withAuthoringEdit} from './turrets/authoring-ui.js';
@@ -36,6 +42,7 @@ import {mountHistory,beginPropertyEdit,endPropertyEdit} from './turrets/mounts.j
 import {enhanceNumericFields,numericEditing,cancelNumericEdit} from './numeric-field.js';
 import {mountCoverageControls} from './turrets/coverage-ui.js';
 import {mountAttachmentLibrary,ASSET_KINDS,assetSearch} from './attachment-library.js';
+import {fleetImportToggle} from './fleet/library.js';
 import {restoreComponentSetup} from './components/storage.js';
 import {mountComponentProperties} from './components/properties.js';
 import {mountComponentOutliner} from './components/outliner.js';
@@ -129,6 +136,12 @@ let preferencesWindow=null;
 let state = defaults(), storageAvailable = true;
 try { const raw = !embedded&&preferences.value.rememberLayout?localStorage.getItem(STORAGE):null; if(raw){const parsed=JSON.parse(raw);if(validateState(parsed))state=parsed;} } catch { storageAvailable=false; }
 for(const w of state.workspaces)for(const node of leaves(w.root))if(node.editor==='viewport')normalizeInteraction(node.view);
+if(!embedded)try{
+  if(!localStorage.getItem('avorion-viewer.fleet-workspace.v1')){
+    if(!state.workspaces.some(w=>w.id==='fleet'||w.name==='Fleet'))state.workspaces.push(defaults().workspaces.find(w=>w.id==='fleet'));
+    localStorage.setItem('avorion-viewer.fleet-workspace.v1','1');
+  }
+}catch{}
 let quickAssetLibrary=null,quickAssetKind='turrets';
 let lastViewportId=null;
 let frameLoadedViewport=()=>false;
@@ -156,7 +169,7 @@ async function crashRecoveryGate(record){
   addLog(choice==='clear'?'Crash recovery: scene cleared instead of restoring the last model.':choice==='lite'?'Crash recovery: restoring the last model without textures.':'Crash recovery: restoring the last model.','STORAGE','warning');
   return {model:choice!=='clear',textures:choice!=='lite'};
 }
-addLog(`Avorion Viewer ${APP_VERSION} ready. Layout changes are saved in this browser.`,'SYSTEM');addLog('No model loaded. Drop an Avorion .xml or use File > Import Avorion XML.','SCENE');
+addLog(`Avorion Viewer ${APP_VERSION} ready. Layout changes are saved in this browser.`,'SYSTEM');addLog('No model loaded. Drop an Avorion .xml or use File > Open….','SCENE');
 const assetPersistence=embedded?{changed(){},start(){},flush(){},stop(){}}:createSessionPersistence({scene,textures:textureLibrary,restored:(kind,restoreState={})=>{if(kind==='textures'){scene.revision++;/* rebuild: the restored model was built before its textures finished loading */textureStatus=`${textureLibrary.loadedCount} texture maps - restored locally`;if(textureLibrary.loadedCount)notify(`${textureLibrary.loadedCount} saved texture maps restored.`);}if(kind==='model'){prepareProjectFraming();if(!scene.project&&!scene.model?.colorOverrides?.size&&!scene.regions?.length&&!scene.model?.turretMounts?.length&&!scene.model?.componentSetup?.mounts?.length)savedProjectState=projectState();}if(!restoreState.texturesPending)render();log(`${kind==='model'?'Model':'Textures'} restored from this browser.`,'STORAGE');},onError:error=>{notify('Model/texture persistence unavailable. Current session still works.');reportError(error,'STORAGE');},gate:crashRecoveryGate});
 const workspace = () => state.workspaces.find(w => w.id === state.active);
 const currentArea = () => find(workspace().root, hovered) || leaves(workspace().root)[0];
@@ -382,6 +395,9 @@ function projectDirty(){
 }
 
 function updateProjectTitle(){
+  if(fleetDocumentActive()){
+    const title=$('.project-title');title.textContent=(fleet.document?.name||'Fleet Scene')+' · '+t('Local session');title.title=title.textContent;return;
+  }
   const name=scene.project?.name||scene.model?.fileName||t('Untitled');
   const status=' · '+t(projectDirty()?'Unsaved project changes':scene.project?'Project':'Local session');
   const title=$('.project-title');
@@ -423,6 +439,21 @@ function saveProject(copy=false){
   }catch(error){diagnosticFailure(operation,error);notify(error.message);reportError(error,'FILE');}
 }
 
+function fleetDocumentActive(){return !embedded&&captureViewport()?.view?.interactionMode==='fleet';}
+function saveDocument(){if(fleetDocumentActive())saveFleetDocument();else saveProject();}
+function saveFleetDocument(copy=false){
+  if(embedded||!fleet.ready)return;
+  try{
+    const current=fleet.document?.name;
+    const name=!current||copy?window.prompt('Fleet Scene name',current||'Fleet Scene')?.trim():current;
+    if(!name)return;
+    downloadSave(captureFleetScene(fleet,captureViewport()?.view,name),name,FLEET_EXTENSION);
+    void setFleetDocumentName(name);
+    updateProjectTitle();
+    notify(`Fleet Scene download started: ${documentFileName(name,FLEET_EXTENSION)}`);
+  }catch(error){notify(error.message);reportError(error,'FILE');}
+}
+
 function saveWorkspaceProfile(){
   const operation=diagnosticStart('export','workspace profile');
   try{
@@ -443,6 +474,17 @@ async function openSavedFile(file){
 async function restoreSavedFile(file,operation){
   const start=diagnosticClock(),record=await readSaveFile(file);
   diagnosticPhase('save read and parsed',operation,start,{fileBytes:file.size});
+  if(record?.format==='avorion-fleet-scene'){
+    const restored=restoreFleetScene(record);await loadFleet();
+    if(fleet.instances.length&&!window.confirm('Replace the current Fleet scene? Use Save first to keep a separate file of the current arrangement.'))return;
+    await openFleetScene(restored);
+    let target=state.workspaces.find(w=>w.id==='fleet');
+    if(!target){target=defaults().workspaces.find(w=>w.id==='fleet');state.workspaces.push(target);}
+    state.active=target.id;
+    const viewport=leaves(target.root).find(n=>n.editor==='viewport');
+    if(viewport){viewport.view={...viewport.view,...(restored.view||{}),interactionMode:'fleet'};lastViewportId=viewport.id;}
+    welcome?.close();commit(`Fleet Scene opened: ${restored.name}`);notify(`Fleet Scene opened: ${restored.name}`);return;
+  }
   if(record?.format==='avorion-model-project'&&record.kind==='turret'){
     const asset=restoreTurretProject(record);
     welcome?.close();
@@ -478,8 +520,8 @@ async function restoreSavedFile(file,operation){
   notify(failures.length||warnings.length?`Project opened with asset library warnings. See Info.`:`Project opened: ${restored.project.name}`);
 }
 
-function openSavePicker(extension=PROJECT_EXTENSION){
-  chooseFiles(extension,false,async files=>{if(files[0])await openSavedFile(files[0]);});
+function openSavePicker(extension=`.xml,${PROJECT_EXTENSION},${FLEET_EXTENSION},${PROFILE_EXTENSION}`){
+  chooseFiles(extension,false,async files=>{if(files[0]){if(/\.xml$/i.test(files[0].name))await openXmlFile(files[0]);else await openSavedFile(files[0]);}});
 }
 
 function replaceSourceXml(){
@@ -669,26 +711,28 @@ function renderTopbar(){
   const main=$('#main-menu');main.replaceChildren();
   const menus={
     File:()=>[
-      {section:'Open'},
-      ...(!embedded?[{label:'Open Project…',action:()=>openSavePicker()}]:[]),
-      {label:'Import Avorion XML…',action:importXml},
-      ...(!embedded?[{label:'Replace Source XML…',disabled:!scene.model?.sourceXml,disabledReason:'Open an XML model first.',action:replaceSourceXml}]:[]),
-      {label:'Asset folders…',action:openAssetFolders},
-      ...(!embedded?[null,{section:'Model Project'},
-        {label:'Save Project…',key:shortcut('saveLayout'),disabled:!scene.loaded,disabledReason:'Load a model first.',action:()=>saveProject()},
-        {label:'Save Project As…',disabled:!scene.loaded,disabledReason:'Load a model first.',action:()=>saveProject(true)},
-        {label:'Save Current Views with Project',disabled:!scene.loaded,disabledReason:'Load a model first.',action:rememberProjectViews},
-        null,{section:'Workspace Profile'},
-        {label:'Export Workspace Profile…',action:saveWorkspaceProfile},
-        {label:'Import Workspace Profile…',action:()=>openSavePicker(PROFILE_EXTENSION)}]:[]),
-      null,{section:'Export'},
-      {label:'Export Avorion XML…',disabled:!scene.model?.doc,disabledReason:'Import an Avorion XML model first. Generated block previews have no original XML to export.',action:saveXml},
-      {label:'Advanced Export…',disabled:!scene.loaded||!scene.model,disabledReason:'Load a model first.',action:()=>{renderers.forEach(r=>r.cancel?.());cancelPaintTask();const view=currentArea().editor==='viewport'?currentArea().view:leaves(workspace().root).find(n=>n.editor==='viewport')?.view;(scene.turretStudio?()=>scene.turretStudio.openExport():()=>openExportDialog(scene,view,ids=>selectStructure(ids),{preferences:preferences.value,canvas:[...document.querySelectorAll('.area[data-editor="viewport"]')].find(el=>find(workspace().root,el.dataset.areaId)?.view===view)?.querySelector('canvas')}))();}},
-      null,{section:'Textures'},
-      {label:'Load local texture folder…',action:loadTextures},
-      {label:'Unload textures',action:()=>{textureLibrary.clear();textureStatus='Neutral texture fallback';scene.revision++;render();notify('Textures unloaded.');}},
+      {label:'Open…',action:()=>openSavePicker()},
+      ...(!embedded?[
+        {label:'Save',key:shortcut('saveLayout'),disabled:fleetDocumentActive()?!fleet.ready:!scene.loaded,disabledReason:'Open a document first.',action:saveDocument},
+        {label:'Save As…',submenu:()=>[
+          {label:'Model Project…',disabled:!scene.loaded,action:()=>saveProject(true)},
+          {label:'Fleet Scene…',disabled:!fleet.ready,action:()=>saveFleetDocument(true)},
+          {label:'Workspace Profile…',action:saveWorkspaceProfile}
+        ]}
+      ]:[]),
       null,
-      {label:'Save workspace layout locally',disabled:!preferences.value.rememberLayout,disabledReason:'Enable workspace persistence in Preferences > Save & Load to save layouts.',action:()=>{saveNow();notify(storageAvailable?'Layout saved in this browser.':'Browser storage is unavailable.');}},
+      {label:'Model',submenu:()=>[
+        ...(!embedded?[{label:'Replace Source XML…',disabled:!scene.model?.sourceXml,action:replaceSourceXml},
+          {label:'Save Current Views with Project',disabled:!scene.loaded,action:rememberProjectViews}]:[]),
+        {label:'Export Avorion XML…',disabled:!scene.model?.doc,action:saveXml},
+        {label:'Advanced Export…',disabled:!scene.loaded||!scene.model,disabledReason:'Load a model first.',action:()=>{renderers.forEach(r=>r.cancel?.());cancelPaintTask();const view=currentArea().editor==='viewport'?currentArea().view:leaves(workspace().root).find(n=>n.editor==='viewport')?.view;(scene.turretStudio?()=>scene.turretStudio.openExport():()=>openExportDialog(scene,view,ids=>selectStructure(ids),{preferences:preferences.value,canvas:[...document.querySelectorAll('.area[data-editor="viewport"]')].find(el=>find(workspace().root,el.dataset.areaId)?.view===view)?.querySelector('canvas')}))();}}
+      ]},
+      {label:'Asset folders…',action:openAssetFolders},
+      {label:'Textures',submenu:()=>[
+        {label:'Load local texture folder…',action:loadTextures},
+        {label:'Unload textures',action:()=>{textureLibrary.clear();textureStatus='Neutral texture fallback';scene.revision++;render();notify('Textures unloaded.');}}
+      ]},
+      ...(!embedded?[{label:'Save workspace layout locally',disabled:!preferences.value.rememberLayout,disabledReason:'Enable workspace persistence in Preferences > Save & Load to save layouts.',action:()=>{saveNow();notify(storageAvailable?'Layout saved in this browser.':'Browser storage is unavailable.');}}]:[]),
       null,
       {label:'Clear scene',action:clearScene}
     ],
@@ -923,12 +967,12 @@ document.addEventListener('drop',async e=>{
   e.preventDefault();dragDepth=0;$('#drop-overlay').hidden=true;
   try{
     const files=await droppedFiles(e.dataTransfer);
-    const saved=files.find(f=>/\.(avproject|avprofile)$/i.test(f.name));
+    const saved=files.find(f=>/\.(avproject|avprofile|avfleet)$/i.test(f.name));
     const xml=files.find(f=>/\.xml$/i.test(f.name)),images=files.filter(f=>TEXTURE_FILE.test(f.name));
     if(images.length){notify('Loading local textures…');await loadAssetTextures(images);}
     if(saved)await openSavedFile(saved);
     else if(xml)await openXmlFile(xml);
-    if(!saved&&!xml&&!images.length)notify('Drop a Model Project, Workspace Profile, Avorion XML, or texture images.');
+    if(!saved&&!xml&&!images.length)notify('Drop a Model Project, Fleet Scene, Workspace Profile, Avorion XML, or texture images.');
   }catch(error){notify(error.message);reportError(error,'FILE');}
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -950,7 +994,7 @@ function render(){
   if(touchLayout)mountTrackpadLayout(screen,touchLayout,renderArea,renderNode,trackpadDrawers);
   else {const tree=renderNode(root);const size=minimum(root);tree.style.minWidth=`${size.width}px`;tree.style.minHeight=`${size.height}px`;screen.append(tree);}
 
-  for(const canvas of screen.querySelectorAll('[data-editor=viewport] canvas')){const node=find(workspace().root,canvas.closest('.area').dataset.areaId);renderers.push(mountViewport(canvas,node,scene,save,viewportSelection,()=>preferences.value,event=>viewportPie(event,node),(phase,data)=>viewportPaint(phase,data,node),(width,height)=>frameLoadedViewport(scene,node.view,width,height,preferences.value),()=>{if(hovered===node.id)refreshStatusHint();}));canvas.addEventListener('dblclick',()=>openGalleryBlock(node));}
+  for(const canvas of screen.querySelectorAll('[data-editor=viewport] canvas')){const node=find(workspace().root,canvas.closest('.area').dataset.areaId);if(node.view.interactionMode==='fleet')continue;renderers.push(mountViewport(canvas,node,scene,save,viewportSelection,()=>preferences.value,event=>viewportPie(event,node),(phase,data)=>viewportPaint(phase,data,node),(width,height)=>frameLoadedViewport(scene,node.view,width,height,preferences.value),()=>{if(hovered===node.id)refreshStatusHint();}));canvas.addEventListener('dblclick',()=>openGalleryBlock(node));}
   updateLogs();applyPreferences();restoreEditorScrollAfterLayout(screen);refreshStatusHint();
 }
 function renderNode(node){return renderWorkspaceNode(node,{renderArea,renderers,gesture,save,resizeDirection,modifierActive,preferences,areaMenu});}
@@ -958,14 +1002,14 @@ function headerFor(node){
   const header=document.createElement('header');header.className='area-header';
   const picker=button('Editor type',`${icon(editorIcon(node.editor))}<span class="chevron">⌄</span>`,()=>anchorMenu(picker,'Editor type',Object.entries(EDITORS).filter(([id])=>id!=='simulation'||embeddedAsset).map(([id,label])=>({label:`${id===node.editor?'✓  ':''}${label}`,action:()=>{node.editor=id;commit(`Editor changed to ${label}.`);}}))),'editor-switch');header.append(picker);
   if(node.editor==='viewport'){
-    const mode=document.createElement('select');mode.className='header-name';mode.setAttribute('aria-label','Interaction mode');for(const [id,label] of INTERACTION_MODES)mode.add(new Option(label,id));mode.value=interactionMode(node.view.interactionMode);mode.title='Tab switches Object and Paint modes. In Object Mode, use Select Sockets to pick sockets and mounted attachments. Paint applies the active brush color.';mode.onchange=()=>{renderers.find(r=>r.id===node.id)?.cancel();cancelPaintTask();node.view.interactionMode=mode.value;commit();};const modeControl=document.createElement('span');modeControl.className='viewport-mode-control';modeControl.dataset.mode=mode.value;
+    const mode=document.createElement('select');mode.className='header-name';mode.setAttribute('aria-label','Interaction mode');for(const [id,label] of INTERACTION_MODES)if(!embedded||id!=='fleet')mode.add(new Option(label,id));mode.value=interactionMode(node.view.interactionMode);mode.title='Tab cycles the available viewport modes. In Object Mode, use Select Sockets to pick sockets and mounted attachments. Paint applies the active brush color.';mode.onchange=()=>{renderers.find(r=>r.id===node.id)?.cancel();cancelPaintTask();node.view.interactionMode=mode.value;commit();};const modeControl=document.createElement('span');modeControl.className='viewport-mode-control';modeControl.dataset.mode=mode.value;
     const glyph=document.createElement('span');glyph.className='viewport-mode-icon';glyph.setAttribute('aria-hidden','true');
-    glyph.innerHTML=icon({object:'cube',paint:'paintBrush'}[mode.value]);
+    glyph.innerHTML=icon({object:'cube',paint:'paintBrush',fleet:'cube'}[mode.value]);
     modeControl.append(glyph,mode);header.append(modeControl);
     const divider=document.createElement('span');divider.className='header-divider';header.append(divider);
     const view=button('View menu','View',()=>anchorMenu(view,'View',[
       {label:'Frame all',key:shortcut('frame'),action:()=>frameArea(node)},
-      {label:'Frame selected',key:shortcut('selected'),disabled:!scene.selected||!scene.loaded,disabledReason:'Load a model and select visible blocks before framing the selection.',action:()=>navigate(node,{action:'selected'})},
+      {label:'Frame selected',key:shortcut('selected'),disabled:mode.value==='fleet'?!fleet.selectedId:!scene.selected||!scene.loaded,disabledReason:'Select a visible model before framing the selection.',action:()=>navigate(node,{action:'selected'})},
       {label:'Perspective / Orthographic',key:shortcut('projection'),action:()=>navigate(node,{action:'projection'})},
       {label:'Navigation',submenu:()=>navigationItems(node)},
       {label:'Zoom region…',key:shortcut('region'),action:()=>navigate(node,{action:'region'})},null,
@@ -988,7 +1032,7 @@ function headerFor(node){
       {label:'Select model',key:shortcut('selectAll'),disabled:!scene.loaded,disabledReason:'Load a model or the Block Gallery before selecting it.',action:()=>selectStructure(liveBlocks(scene).map(b=>b.id))},
       {label:'Deselect all',key:shortcut('deselectAll'),action:()=>selectStructure([])},
       {label:'Spatial selection…',disabled:!scene.loaded,action:()=>{fitSpatialVolume(scene,node.view);node.view.spatialDrawing=true;node.view.interactionMode='object';node.view.tool='select';openInspection(node,'spatial');}}
-    ]));select.className='header-optional';header.append(select);
+    ]));if(mode.value==='fleet')select.onclick=()=>anchorMenu(select,'Select',[{label:'Deselect ship',action:()=>selectFleet(null)},{label:'Remove selected ship',disabled:!fleet.selectedId,action:()=>removeFleetInstance()}]);select.className='header-optional';header.append(select);
     if(assetDraft&&scene.turretStudio)renderers.push(mountCameraSettings(header,scene.turretStudio,{view:node.view,size:()=>{const canvas=areaElement(node.id)?.querySelector('canvas');return {width:canvas?.clientWidth||1280,height:canvas?.clientHeight||720};}}));
     const spacer=document.createElement('span');spacer.className='spacer';header.append(spacer);
     const grid=button('Toggle grid',icon('grid'),()=>{node.view.grid=!node.view.grid;commit();},node.view.grid?'active':'');grid.setAttribute('aria-pressed',String(node.view.grid));header.append(grid);
@@ -996,8 +1040,9 @@ function headerFor(node){
     viewportHeader(header,node.view,()=>{save();renderers.find(r=>r.id===node.id)?.draw();});
     const sidebar=button('Toggle sidebar',icon('sidebar'),()=>{node.sidebar=!node.sidebar;commit();},node.sidebar?'active':'');sidebar.setAttribute('aria-pressed',String(node.sidebar));header.append(sidebar);
   }else if(node.editor==='outliner'){
-    header.insertAdjacentHTML('beforeend',`<span class="header-name">${assetDraft?'Turret structure':'Ship structure'}</span><span class="spacer"></span><input class="outliner-search" type="search" placeholder="Search" aria-label="Search blocks">`);
+    header.insertAdjacentHTML('beforeend',`<span class="header-name">${fleetWorkspace()?'Fleet scene':assetDraft?'Turret structure':'Ship structure'}</span><span class="spacer"></span><input class="outliner-search" type="search" placeholder="Search" aria-label="Search blocks">`);
     header.querySelector('input').maxLength=1000;
+    header.querySelector('input').setAttribute('aria-label',fleetWorkspace()?'Search fleet models':'Search blocks');
     header.querySelector('input').addEventListener('input',e=>{node.search=e.target.value;renderers.find(r=>r.outlinerId===node.id)?.search();save();});header.querySelector('input').value=node.search||'';
   }else if(node.editor==='properties'&&textureInspector){
     header.insertAdjacentHTML('beforeend','<span class="header-name">Texture properties</span><span class="spacer"></span>');
@@ -1043,12 +1088,13 @@ function headerFor(node){
   }
   if(node.editor==='assets'){
     const kinds=document.createElement('span');kinds.className='asset-kind-switch';kinds.setAttribute('role','group');kinds.setAttribute('aria-label','Asset type');
-    const current=node.assetKind==='components'?'components':'turrets';
+    const current=ASSET_KINDS.some(([kind])=>kind===node.assetKind)?node.assetKind:'turrets';
+    const thin=fleetImportToggle(node,save);thin.hidden=current!=='fleet';
     for(const [kind,label] of ASSET_KINDS){
-      const choice=button(`Show ${label.toLowerCase()} in the Asset Library`,escape(t(label)),()=>{node.assetKind=kind;for(const b of kinds.children){b.classList.toggle('active',b.dataset.kind===kind);b.setAttribute('aria-pressed',String(b.dataset.kind===kind));}renderers.find(r=>r.assetAreaId===node.id)?.show(kind);save();});
+      const choice=button(`Show ${label.toLowerCase()} in the Asset Library`,escape(t(label)),()=>{node.assetKind=kind;thin.hidden=kind!=='fleet';for(const b of kinds.querySelectorAll("[data-kind]")){b.classList.toggle('active',b.dataset.kind===kind);b.setAttribute('aria-pressed',String(b.dataset.kind===kind));}renderers.find(r=>r.assetAreaId===node.id)?.show(kind);save();});
       choice.dataset.kind=kind;choice.classList.toggle('active',kind===current);choice.setAttribute('aria-pressed',String(kind===current));kinds.append(choice);
     }
-    header.append(kinds,assetSearch(node.assetQuery,query=>{node.assetQuery=query;renderers.find(r=>r.assetAreaId===node.id)?.search(query);save();}));
+    kinds.append(thin);header.append(kinds,assetSearch(node.assetQuery,query=>{node.assetQuery=query;renderers.find(r=>r.assetAreaId===node.id)?.search(query);save();}));
   }
   const options=button('Area options','⋮',e=>areaMenu(e,node),'icon-button area-options');header.append(options);
   header.addEventListener('contextmenu',e=>{e.preventDefault();areaMenu(e,node);});
@@ -1068,7 +1114,10 @@ function renderArea(node){
     if(!preferenceEditors.has(node.id))preferenceEditors.set(node.id,{});
     const controller=mountPreferences(body,preferences,preferenceEditors.get(node.id),assetActions);controller.preferenceAreaId=node.id;renderers.push(controller);
   }
-  if(node.editor==='color')renderers.push(mountColorEditor(body,node,scene,{save,changed:refreshStructure,brushChanged:()=>{if(scene.paintBrush)rememberPaintColor(scene.paintBrush.colorId);refreshStructure();},select:ids=>selectStructure(ids),focus:ids=>focusStructure(ids),isolate:ids=>visibilityStructure(ids,'isolate'),addRegion:name=>{const region=addRegion(scene,name,[...scene.selectedIds]);refreshStructure();return region;},apply:(...args)=>{const count=paintPaletteColor(scene,...args);refreshStructure();return count;},undo:changePaintHistory}));
+  if(node.editor==='color'){
+    if(fleetWorkspace())body.textContent='Painting is disabled in Fleet mode.';
+    else renderers.push(mountColorEditor(body,node,scene,{save,changed:refreshStructure,brushChanged:()=>{if(scene.paintBrush)rememberPaintColor(scene.paintBrush.colorId);refreshStructure();},select:ids=>selectStructure(ids),focus:ids=>focusStructure(ids),isolate:ids=>visibilityStructure(ids,'isolate'),addRegion:name=>{const region=addRegion(scene,name,[...scene.selectedIds]);refreshStructure();return region;},apply:(...args)=>{const count=paintPaletteColor(scene,...args);refreshStructure();return count;},undo:changePaintHistory}));
+  }
   if(node.editor==='assets')renderers.push(mountAttachmentLibrary(body,node,scene,refreshStructure));
   if(node.editor==='info'){
     if(node.infoFilter==='performance')renderers.push(mountInfoPerformance(body,scene,()=>renderers.forEach(r=>r.draw?.())));
@@ -1109,6 +1158,8 @@ function textureBadge(){
   return badge;
 }
 function renderViewport(body,node){
+  const isFleet=node.view.interactionMode==='fleet';
+  if(isFleet&&!leaves(workspace().root).some(n=>n.editor==='viewport'&&n.view.interactionMode!=='fleet'))releaseGameModel();
   if(assetDraft)node.view.zoomMax=1000;
   ensureViewportOptions(node.view);
   body.classList.add('viewport');if(!node.toolbar)body.classList.add('collapse-toolbar');if(node.sidebar)body.classList.add('sidebar-visible');body.style.setProperty('--sidebar-width',`${node.sidebarWidth}px`);
@@ -1122,21 +1173,21 @@ function renderViewport(body,node){
     const unlock=button('Unlock preset camera','Unlock',()=>withAuthoringEdit(runtime,()=>{runtime.settings.lockPresetCamera=false;runtime.present();}));notice.append(unlock);body.append(notice);
     const sync=()=>notice.hidden=!runtime.cameraInputLocked();sync();const stop=runtime.observe(sync);renderers.push({dispose:stop});
   }
-  if(!scene.loaded)body.append(emptyState());
+  if(!scene.loaded&&!isFleet)body.append(emptyState());
   else{const badge=textureBadge();body.append(badge);}
   if(node.view.interactionMode==='paint'){body.classList.add('painting-tools');renderers.push(mountPaintToolbar(body,node,scene,{palette:()=>brushPalette,color:chooseBrushColor,visibility:(ids,action)=>visibilityStructure(ids,action,node.view),undo:changePaintHistory,cancel:()=>{renderers.find(r=>r.id===node.id)?.cancel();if(scene.paintBusy)cancelPaintTask();},change:()=>{save();refreshStructure();}}));}
   if(node.toolbar&&node.view.interactionMode!=='paint'){
     const toolbar=document.createElement('div');toolbar.className='viewport-toolbar';toolbar.role='toolbar';toolbar.setAttribute('aria-label','Viewport tools');
-    for(const [tool,label] of [['select','Select'],['sockets','Select Sockets'],['orbit','Orbit'],['pan','Pan']]){const b=button(label,icon(tool==='sockets'?'socket':tool),()=>{if(renderers.find(r=>r.id===node.id)?.socketEditing)return;node.view.tool=tool;if(tool==='select')routeAttachmentInspector(leaves(workspace().root),{type:'object'},attachmentInspectorId);commit();},node.view.tool===tool?'active':'');b.setAttribute('aria-pressed',String(node.view.tool===tool));toolbar.append(b);}
+    for(const [tool,label] of [['select','Select'],['sockets','Select Sockets'],['orbit','Orbit'],['pan','Pan']].filter(([id])=>!isFleet||id!=='sockets')){const b=button(label,icon(tool==='sockets'?'socket':tool),()=>{if(renderers.find(r=>r.id===node.id)?.socketEditing)return;node.view.tool=tool;if(tool==='select'&&!isFleet)routeAttachmentInspector(leaves(workspace().root),{type:'object'},attachmentInspectorId);commit();},node.view.tool===tool?'active':'');b.setAttribute('aria-pressed',String(node.view.tool===tool));toolbar.append(b);}
     toolbar.append(document.createElement('hr'),button('Frame all',icon('frame'),()=>frameArea(node)));body.append(toolbar);
-    const spatial=button('Spatial selection',icon('boxOutline'),()=>{if(!node.view.spatialSelection?.visible)fitSpatialVolume(scene,node.view);node.view.spatialDrawing=true;node.view.tool='select';openInspection(node,'spatial');},node.view.spatialDrawing?'active':'');spatial.disabled=!scene.loaded;toolbar.append(spatial);
+    const spatial=button('Spatial selection',icon('boxOutline'),()=>{if(!node.view.spatialSelection?.visible)fitSpatialVolume(scene,node.view);node.view.spatialDrawing=true;node.view.tool='select';openInspection(node,'spatial');},node.view.spatialDrawing?'active':'');spatial.disabled=!scene.loaded;if(!isFleet)toolbar.append(spatial);
   }
   const nav=document.createElement('div');nav.className='navigation';
   const axes=document.createElement('div');axes.className='axis-widget';axes.dataset.navDrag='orbit';axes.title='Drag to orbit · Click an axis to align';
   for(const [axis,name,vector] of [['z','top',[0,0,1]],['z','bottom',[0,0,-1]],['y','back',[0,1,0]],['y','front',[0,-1,0]],['x','right',[1,0,0]],['x','left',[-1,0,0]]]){
     const negative=vector.some(v=>v<0);
     const b=button(tf('{0} view',cubeViewName(name)),`${negative?'−':''}${axis.toUpperCase()}`,()=>{
-      if(viewLabel(node.view).toLowerCase().startsWith(`${name} `))navigate(node,{action:'opposite'});
+      if(viewLabel(isFleet?node.view.fleetCamera:node.view).toLowerCase().startsWith(`${name} `))navigate(node,{action:'opposite'});
       else setView(node,name);
     },`axis-${axis}${negative?' negative-axis':''}`);b.dataset.axis=JSON.stringify(vector);axes.append(b);
     // Half of the axis line, from the center out to this ball; the viewport sorts it by depth.
@@ -1151,9 +1202,8 @@ function renderViewport(body,node){
   if(node.sidebar){
     const sidebar=document.createElement('aside');sidebar.className='viewport-sidebar property-content';sidebar.style.width=`${node.sidebarWidth}px`;sidebar.setAttribute('aria-label','Viewport sidebar');
     sidebar.innerHTML=`<div class="region-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical" tabindex="0"></div><div class="sidebar-tabs"><span>Item / View</span></div>`;
-    const nativeTransform=mountNativeTransform(sidebar,scene);
-    mountEngineState(sidebar,node.view,preferences);
-    mountThrusterState(sidebar,preferences);
+    const nativeTransform=isFleet?{refresh(){}}:mountNativeTransform(sidebar,scene);
+    if(!isFleet){mountEngineState(sidebar,node.view,preferences);mountThrusterState(sidebar,preferences);}
     viewportViewPanel(sidebar,node.view,()=>{save();renderers.find(r=>r.id===node.id)?.draw();});
     const disposeRows=layoutPropertyRows(sidebar);
     renderers.push({draw:()=>nativeTransform.refresh(),sync:()=>nativeTransform.refresh(),dispose:disposeRows});
@@ -1164,6 +1214,7 @@ function renderViewport(body,node){
     body.append(sidebar);
     body.addEventListener('pointerdown',event=>{if(!node.sidebar||sidebar.contains(event.target))return;node.sidebar=false;commit();},{capture:true});
   }
+  if(isFleet)renderers.push(mountFleetViewport(body,node,{preferences:()=>preferences.value,changed:save,contextMenu:(e,title,items)=>menu(e.clientX,e.clientY,title,items)}));
 }
 function frameArea(node){navigate(node,{action:'frame'});}
 function setView(node,name){navigate(node,{action:'align',value:name});}
@@ -1172,8 +1223,13 @@ function navigate(node,command){
   if(command.interrupt!==false&&scene.turretStudio?.manualCamera()===false)return;
   const renderer=renderers.find(r=>r.id===node.id),canvas=areaElement(node.id)?.querySelector('canvas');
   if(!renderer||!canvas)return;
-  const view=ensureCamera(node.view),{width,height}=canvas.getBoundingClientRect();
+  const view=ensureCamera(node.view.interactionMode==='fleet'?node.view.fleetCamera:node.view),{width,height}=canvas.getBoundingClientRect();
   const {action,value,x,y}=command;
+  if(node.view.interactionMode==='fleet'){
+    if(action==='selected'){renderer.frameSelected();return;}
+    if(['frame','home','cube'].includes(action)){if(action==='home')homeCubeView(view);if(action==='cube')selectCubeView(view,value);renderer.frame();return;}
+    if(action==='region')return;
+  }
   if(action==='region'){renderers.forEach(r=>r.cancel?.());renderer.startRegion();return;}
   if(renderer.navigating)return;
   if(action==='align')alignView(view,value);
@@ -1220,7 +1276,11 @@ function navigationItems(node){
     item('Zoom region…',shortcut('region'),{action:'region'})
   ];
 }
+function fleetWorkspace(){return leaves(workspace().root).some(n=>n.editor==='viewport'&&n.view.interactionMode==='fleet');}
 function renderOutliner(body,node){
+  if(fleetWorkspace()){
+    renderers.push(mountFleetOutliner(body,node));return;
+  }
   renderers.push(mountShipStructure(body,node,scene,{getPreferences:()=>preferences.value,getView:structureView,select:selectStructure,visibility:visibilityStructure,focus:focusStructure,menu,save,reveal:(ids,kind)=>revealStructure(ids,{kind})}));
   renderers.push(mountTurretOutliner(body,scene,refreshStructure));
   renderers.push(mountComponentOutliner(body,scene,refreshStructure));
@@ -1235,6 +1295,7 @@ function openCapture(imageType){
 function syncSceneProperties(){document.querySelectorAll('.scene-properties').forEach(el=>el.refresh?.());}
 const PROPERTY_TABS=[['object','cube','Object properties'],['scene','scene','Scene properties'],['world','world','World sky'],['shaders','rendered','Shaders'],['turrets','turret','Turrets'],['components','component','Components'],['coverage','coverage','Weapon Coverage'],['workspace','properties','Workspace settings']];
 function mountPropertyTab(tab,content,node,searching=false){
+  if(tab==='fleet'){const viewport=leaves(workspace().root).find(n=>n.editor==='viewport'&&n.view.interactionMode==='fleet');const settings=mountFleetProperties(content,viewport?.id,{onExport:()=>{try{openFleetExport({fleet,view:viewport?.view,preferences:preferences.value,canvas:viewport&&areaElement(viewport.id)?.querySelector('canvas')});}catch(error){notify(error.message);reportError(error,'EXPORT');}}}),transform=mountFleetTransform(content);bodyFleetCleanup(node,()=>{settings.dispose();transform.dispose();});return;}
   const context=scene.attachmentContext,attachmentScene=scene;
   if(tab==='object')mountBlockInspector(content,scene,(change)=>{if(change?.appearance){refreshStructure();return;}scene.model={...makeModel(scene.model.blocks,scene.model.fileName),turretMounts:scene.model.turretMounts,componentSetup:scene.model.componentSetup,placementOffset:scene.model.placementOffset};scene.revision++;render();},{reveal:revealStructure,preferences,openVariant:editGalleryVariant});
   const showCoverageView=(direction,bounds)=>{const viewport=captureViewport();if(viewport){if(direction==='coverage'){viewport.view.target=nativeToView(bounds.center);viewport.view.zoom=3/Math.max(.1,bounds.radius);viewport.view.panX=viewport.view.panY=0;save();renderers.find(r=>r.id===viewport.id)?.draw();}else{viewport.view.projection='orthographic';setView(viewport,direction);}}};
@@ -1296,15 +1357,19 @@ function stepPropertySearch(node,direction){
 }
 let propertySearchTimer=0;
 function wireNumericProperties(content){const apply=()=>enhanceNumericFields(content,{typingOnClick:!!assetDraft,begin:input=>{pendingNumericRefresh=false;const label=input.getAttribute('aria-label');beginPropertyEdit(scene,assetDraft,{view:captureViewport()?.view,runtime:scene.turretStudio,viewEdit:['Camera yaw','Camera pitch','Camera scale'].includes(label),timelineEdit:label==='Seek time (seconds)'});},end:(cancel,changed)=>endPropertyEdit(scene,cancel,changed),refresh:()=>{if(pendingNumericRefresh){pendingNumericRefresh=false;refreshStructure();}else{assetPersistence.changed();renderers.forEach(r=>r.draw?.());}}});apply();new MutationObserver(apply).observe(content,{childList:true,subtree:true});}
+function bodyFleetCleanup(node,dispose){const attach=()=>{const body=areaElement(node.id)?.querySelector('.area-body');if(body)body.fleetCleanup=dispose;else dispose();};if(areaElement(node.id))attach();else queueMicrotask(attach);}
 function renderProperties(body,node){
+  body.fleetCleanup?.();body.fleetCleanup=null;
+  if(!body.fleetCleanupInstalled){body.fleetCleanupInstalled=true;renderers.push({dispose:()=>body.fleetCleanup?.()});}
   if(textureInspector){mountTextureAssignments(body,textureInspector);return;}
   if(assetDraft){if(!body.propertyDisposer){body.propertyDisposer=true;renderers.push({dispose:()=>body.propertyCleanup?.()});}mountAssetProperties(body,node,assetDraft,scene,()=>{if(scene.turretStudio)scene.turretStudio.present();else scene.blockTransforms=assetPoseTransforms(assetDraft);scene.appearanceRevision=(scene.appearanceRevision||0)+1;scene.appearanceDirty=new Set(scene.model.blocks.map(b=>b.id));refreshStructure();});layoutPropertyRows(body.querySelector('.property-content'));wireNumericProperties(body.querySelector('.property-content'));filterProperties(body,node);return;}
   const focused=body.contains(document.activeElement)?{label:document.activeElement.getAttribute('aria-label'),start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd}:null;
   const previous=body.querySelector('.property-content'),scroll=previous?{top:previous.scrollTop,left:previous.scrollLeft}:null;
   body.innerHTML='<div class="property-layout"><nav class="property-tabs" aria-label="Properties categories"></nav><div class="property-content"></div></div>';
-  const tab=node.propertyTab||'object',searching=searchTerms(node.propertySearch||'').length>0;
+  const tabs=fleetWorkspace()?[['fleet','fleet','Fleet properties'],...PROPERTY_TABS.filter(([id])=>['world','shaders','workspace'].includes(id))]:PROPERTY_TABS;
+  const tab=tabs.some(([id])=>id===node.propertyTab)?node.propertyTab:(fleetWorkspace()?'fleet':'object'),searching=searchTerms(node.propertySearch||'').length>0;
   const content=body.querySelector('.property-content');
-  for(const [name,ico,label] of PROPERTY_TABS){
+  for(const [name,ico,label] of tabs){
     const b=button(label,icon(ico),()=>{
       // While searching, a tab jumps to its results; otherwise it opens the tab.
       if(searching){content.querySelector(`.property-search-group[data-tab="${name}"]:not([hidden])`)?.scrollIntoView({block:'start',behavior:'smooth'});return;}
@@ -1314,7 +1379,7 @@ function renderProperties(body,node){
   }
   if(searching){
     content.classList.add('property-search-results');
-    for(const [name,ico,label] of PROPERTY_TABS){
+    for(const [name,ico,label] of tabs){
       const group=document.createElement('section');group.className='property-search-group';group.dataset.tab=name;group.dataset.label=label;
       const heading=document.createElement('h2');heading.className='property-search-heading';heading.innerHTML=icon(ico);const title=document.createElement('span');title.textContent=t(label);heading.append(title);
       // Opening a result group leaves search on that tab.
@@ -1433,6 +1498,13 @@ document.addEventListener('keydown',e=>{
     if(search){e.preventDefault();if(match('clearSearch')&&search.value){search.value='';active.propertySearch='';save();const body=areaElement(active.id)?.querySelector('.area-body');if(body)renderProperties(body,active);}search.focus();search.select();return;}
   }
   if(e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+  const fleetArea=currentArea();
+  if(fleetWorkspace()&&fleetArea.editor==='outliner'&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeFleetInstance();return;}
+  if(fleetArea.editor==='viewport'&&fleetArea.view.interactionMode==='fleet'){
+    const controller=renderers.find(r=>r.id===fleetArea.id);
+    if(controller?.key?.(e,match)){e.preventDefault();return;}
+    if(match('selectAll')||match('deselectAll')||e.key==='Delete')return;
+  }
   if(match('assetLibrary')&&!embedded&&!e.target.closest('button,[role=dialog]')){
     e.preventDefault();if(e.repeat||operation)return;
     const viewport=captureViewport();if(!viewport)return;
@@ -1442,12 +1514,13 @@ document.addEventListener('keydown',e=>{
       viewport.view.interactionMode='object';viewport.view.tool='sockets';commit();
     }
     quickAssetLibrary=openQuickAssetLibrary({
-      scene,preferences:()=>preferences.value,kind:quickAssetKind,changed:refreshStructure,
+      scene,preferences:()=>preferences.value,kind:viewport.view.interactionMode==='fleet'?'fleet':quickAssetKind,changed:refreshStructure,
       closed:(kind,cancelPlacement)=>{quickAssetKind=kind;quickAssetLibrary=null;if(cancelPlacement)renderers.forEach(r=>{if(r.navigating)r.cancel?.();});}
     });
     return;
   }
   if(match('undoPaint')||match('redoPaint')){e.preventDefault();const active=currentArea();
+    if(fleetWorkspace()){fleetHistory(match('redoPaint'));return;}
     // Component edits have their own history while component work is in focus.
     if(!embedded&&(active.editor==='properties'&&active.propertyTab==='components'||active.editor==='assets'&&active.assetKind==='components'||scene.selectedComponentMountId&&['viewport','outliner'].includes(active.editor)||active.editor==='viewport'&&socketToolActive(active.view||{})&&scene.selectedComponentSocketId)){componentHistory(scene,match('redoPaint')).catch(error=>{scene.componentMessage=error.message;}).finally(refreshStructure);return;}
     if(assetDraft&&!(active.editor==='viewport'&&active.view?.interactionMode==='paint')||socketToolActive(active.view||{})&&active.editor==='viewport'||active.editor==='properties'&&(['turrets','coverage'].includes(active.propertyTab)||!!assetDraft)||active.editor==='outliner'&&scene.selectedTurretId){mountHistory(scene,match('redoPaint'));refreshStructure();}else changePaintHistory(match('redoPaint'));return;}
@@ -1460,10 +1533,10 @@ document.addEventListener('keydown',e=>{
   }
   if(node.editor==='preferences'&&(match('searchPreferences')||match('clearSearch'))){e.preventDefault();renderers.find(r=>r.preferenceAreaId===node.id)?.focusSearch(match('clearSearch'));return;}
   if(match('maximize')||match('focus')){e.preventDefault();closeMenu();toggleMaximize(node.id,match('focus'));return;}
-  if(match('saveLayout')){e.preventDefault();if(scene.loaded&&!embedded)saveProject();else saveNow();return;}
+  if(match('saveLayout')){e.preventDefault();if(!embedded&&(scene.loaded||fleetDocumentActive()))saveDocument();else saveNow();return;}
   if(match('previousWorkspace')||match('nextWorkspace')){e.preventDefault();const i=state.workspaces.findIndex(w=>w.id===state.active);switchWorkspace(state.workspaces[(i+(match('nextWorkspace')?1:-1)+state.workspaces.length)%state.workspaces.length].id);return;}
   if(!$('#menu').hidden||node.editor!=='viewport')return;
-  if(match('toggleMode')&&!e.target.closest('button,[role=dialog]')){e.preventDefault();if(e.repeat)return;renderers.find(r=>r.id===node.id)?.cancel();cancelPaintTask();node.view.interactionMode=nextInteractionMode(node.view.interactionMode);commit();return;}
+  if(match('toggleMode')&&!e.target.closest('button,[role=dialog]')){e.preventDefault();if(e.repeat)return;renderers.find(r=>r.id===node.id)?.cancel();cancelPaintTask();node.view.interactionMode=nextInteractionMode(node.view.interactionMode);if(embedded&&node.view.interactionMode==='fleet')node.view.interactionMode='object';commit();return;}
   const command=navigationKey(e,preferences.value);
   if(command){e.preventDefault();navigate(node,command);return;}
   if(match('sidebar')){e.preventDefault();node.sidebar=!node.sidebar;commit();}
@@ -1495,7 +1568,7 @@ preferences.subscribe(()=>{
 requestedLanguage=preferences.value.language;await setLanguage(requestedLanguage);translateStatic();observeDom(document.body);
 if(textureLibrary.resolution!==requestedTextureResolution)await textureLibrary.setResolution(requestedTextureResolution);
 render();save();
-void Promise.resolve(assetPersistence.start()).then(async()=>{if(crashStorage)forgetCrashRecords(crashStorage,await crashesAtStart);if(!embedded&&!scene.loaded)welcome.open();else{welcome?.highlightDiscord();startupNotification?.start();}});
+void Promise.resolve(assetPersistence.start()).then(async()=>{if(crashStorage)forgetCrashRecords(crashStorage,await crashesAtStart);if(fleetDocumentActive())await loadFleet();updateProjectTitle();if(!embedded&&!scene.loaded&&!(fleetDocumentActive()&&fleet.document))welcome.open();else{welcome?.highlightDiscord();startupNotification?.start();}});
 window.addEventListener('pagehide',event=>{if(event.persisted)assetPersistence.flush();else{assetPersistence.stop();crashGuard.close();}});
 window.addEventListener('pageshow',event=>{if(event.persisted)crashGuard.resume();});
 // Failures visible while they happen: lost graphics context, allocation RangeErrors and

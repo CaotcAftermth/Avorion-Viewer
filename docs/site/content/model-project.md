@@ -4,7 +4,7 @@ A Model Project is an editable working file with the **.avproject** extension. I
 
 ## Save and open
 
-Use **File > Save Project…** or the default **Ctrl+S** binding. **Save Project As…** creates a named variant. Reopen it with **File > Open Project…**. Check the resulting download; browser session restoration is not a portable backup.
+Use **File > Save** or the default **Ctrl+S** binding. **File > Save As… > Model Project…** creates a named variant. Reopen it with **File > Open…**. Check the resulting download; browser session restoration is not a portable backup.
 
 ## Included work
 

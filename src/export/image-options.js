@@ -33,7 +33,7 @@ export function imageDefaults(view,width=1200,height=800,type='viewport'){
     overlays:type==='viewport'&&d.showOverlays,gizmos:type==='viewport'&&d.showGizmo,selection:type==='viewport'&&d.outlineSelected,
     grid:type==='viewport'&&!!view.grid,labels:type==='viewport'&&d.showText,dimensions:type==='viewport'&&d.showModelDimensions,dimensionCage:true,
     projection:type==='blueprint'?'orthographic':'current',camera:type==='blueprint'?'isometric':'current',framing:type==='blueprint'?'fit':'contain',margin:.12,
-    blueprintStyle:'lines',blueprintCoplanarAngle:COPLANAR_DEFAULTS.angle,blueprintCoplanarGap:COPLANAR_DEFAULTS.gap,blueprintLayout:'single',pageGrid:type==='blueprint',titleBlock:type==='blueprint',shipName:'',budget:768};
+    blueprintStyle:'lines',blueprintCoplanarAngle:COPLANAR_DEFAULTS.angle,blueprintCoplanarGap:COPLANAR_DEFAULTS.gap,blueprintLayout:'single',pageGrid:type==='blueprint',titleBlock:type==='blueprint',shipName:'',budget:1025};
 }
 export function imageFilename(name,type,format){
   const stem=String(name||'ship').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/,'').slice(0,100)||'ship';

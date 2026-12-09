@@ -1,6 +1,6 @@
 import {thumbnail} from './turrets/thumbnail.js';
 
-export function openAssetMoveDialog({assets,path,move}){
+export function openAssetMoveDialog({assets,path,move,renderThumbnail=thumbnail}){
  const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='asset-move-dialog';dialog.setAttribute('aria-label','Move from library');
  dialog.innerHTML='<header><h2>Move from library</h2><button type="button" class="icon-button" aria-label="Close move dialog">×</button></header><p class="asset-move-destination"></p><div class="asset-move-tools"><button type="button" data-all>Select all</button><button type="button" data-clear>Clear selection</button><span aria-live="polite" data-count></span></div><div class="asset-move-grid"></div><p role="status"></p><footer><button type="button" data-cancel>Cancel</button><button type="button" class="primary" data-move disabled>Move selected</button></footer>';
  dialog.querySelector('.asset-move-destination').textContent='Destination: '+path;
@@ -9,7 +9,7 @@ export function openAssetMoveDialog({assets,path,move}){
  function close(){if(busy)return;dialog.close();dialog.remove();if(previous?.isConnected)previous.focus();}
  for(const asset of assets.filter(a=>!a.folder)){
   const card=document.createElement('button');card.type='button';card.className='asset-move-card';card.setAttribute('aria-label',asset.name);card.setAttribute('aria-pressed','false');
-  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;try{thumbnail(canvas,asset);}catch{}
+  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;try{renderThumbnail(canvas,asset);}catch{}
   const name=document.createElement('span');name.textContent=asset.name;card.append(canvas,name);card.onclick=()=>{if(busy)return;selected.has(asset.id)?selected.delete(asset.id):selected.add(asset.id);sync();};cards.set(asset.id,card);grid.append(card);
  }
  if(!cards.size)status.textContent='No top-level assets to move.';

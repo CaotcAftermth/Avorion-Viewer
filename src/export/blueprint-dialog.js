@@ -7,7 +7,7 @@ import {mountViewCube,selectCubeView,rotatePoleView} from '../view-cube.js';
 import {COPLANAR_DEFAULTS,coplanarSettings} from './coplanar-edges.js';
 
 // Keep edits local until Apply. Both preview and final export use the same options.
-export function openBlueprintDialog(options,{renderPreview,sourceView,preferences={},onApply,onClose=()=>{}}){
+export function openBlueprintDialog(options,{renderPreview,sourceView,preferences={},entityName,onApply,onClose=()=>{}}){
   const draft=structuredClone(options);draft.blueprintSettings=structuredClone(blueprintSettings(draft));
   const settings=draft.blueprintSettings;
   for(const [i,view] of [settings.single,...settings.views].entries()){view.name??=(i===0?draft.camera:view.camera).replace(/^./,c=>c.toUpperCase());view.dimensions??=!!draft.dimensions;view.dimensionCage??=draft.dimensionCage!==false;}
@@ -118,8 +118,8 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
       rotation.previousElementSibling.textContent='Rotation (degrees)';scale.previousElementSibling.textContent='Model scale (%)';
       const dimensionsGroup=el('details');dimensionsGroup.className='blueprint-subsection';dimensionsGroup.append(el('summary','Dimensions'));group.append(dimensionsGroup);
       const cage=field(dimensionsGroup,'Dimension Cage','checkbox',view.dimensionCage,value=>view.dimensionCage=value);
-      cage.closest('label').classList.add('blueprint-subfield');cage.closest('label').hidden=!view.dimensions;
-      const dimensions=field(dimensionsGroup,'Ship dimensions','checkbox',view.dimensions,value=>{view.dimensions=value;cage.closest('label').hidden=!value;fontSize.disabled=!value;});
+      cage.closest('label').classList.add('blueprint-subfield');cage.closest('label').hidden=entityName==='fleet'||!view.dimensions;
+      const dimensions=field(dimensionsGroup,entityName==='fleet'?'Model dimensions':'Ship dimensions','checkbox',view.dimensions,value=>{view.dimensions=value;cage.closest('label').hidden=entityName==='fleet'||!value;fontSize.disabled=!value;});
       const fontSize=field(dimensionsGroup,'Dimensions font size','number',view.dimensionFontSize??12,value=>view.dimensionFontSize=value,{min:6,max:96});fontSize.disabled=!view.dimensions;
       fontSize.title='Font size relative to an 800-pixel view. Scales with export resolution.';
       dimensionsGroup.insertBefore(dimensions.closest('label'),cage.closest('label'));

@@ -7,6 +7,15 @@ test('default workspaces are valid and contain the four-editor layout', () => {
   assert.equal(validateState(state), true);
   assert.deepEqual(leaves(state.workspaces[0].root).map(n => n.editor), ['viewport','info','outliner','properties']);
 });
+
+test('Fleet workspace places assets below the viewport and Properties below the Outliner',()=>{
+ const state=defaults(),root=state.workspaces.find(w=>w.id==='fleet').root;
+ assert.equal(validateState(JSON.parse(JSON.stringify(state))),true);
+ assert.equal(root.axis,'x');assert.equal(root.first.axis,'y');assert.equal(root.second.axis,'y');
+ assert.equal(root.first.first.editor,'viewport');assert.equal(root.first.first.view.interactionMode,'fleet');
+ assert.equal(root.first.second.editor,'assets');assert.equal(root.first.second.assetKind,'fleet');
+ assert.equal(root.second.first.editor,'outliner');assert.equal(root.second.second.editor,'properties');assert.equal(root.second.second.propertyTab,'fleet');
+});
 test('splitting preserves original area and independently clones editor state', () => {
   const original = area(); original.view.yaw = 1.2; original.sidebar = true;
   const root = splitArea(original, original.id, 'x', .4);

@@ -10,18 +10,18 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   page.on('dialog',dialog=>dialog.accept(dialog.defaultValue()));
   await serveWorkspace(page);
-  await page.addInitScript(()=>{const key='avorion-viewer.preferences.v1',p=JSON.parse(localStorage.getItem(key)||'{}');p.devMode=true;localStorage.setItem(key,JSON.stringify(p));});
+  await page.addInitScript(()=>{const key='avorion-viewer.preferences.v1',p=JSON.parse(localStorage.getItem(key)||'{}');p.version=1;p.devMode=true;localStorage.setItem(key,JSON.stringify(p));});
   await page.goto('http://127.0.0.1:5173/');
   await page.getByRole('button',{name:'Close welcome'}).click();
   await page.evaluate(async()=>{window.readDiagnostics=(await import('/src/performance-diagnostics.js')).diagnosticReport;});
   const read=()=>page.evaluate(()=>window.readDiagnostics());
   async function menu(group,label){
     await page.getByRole('button',{name:group,exact:true}).click();
-    await page.getByRole('menuitem',{name:label,exact:true}).click();
+    await page.locator('#menu').getByText(label,{exact:true}).click();
   }
   async function upload(text){
     const chooser=page.waitForEvent('filechooser');
-    await menu('File','Import Avorion XML…');
+    await menu('File','Open…');
     await (await chooser).setFiles({name:'private-audit-fixture.xml',mimeType:'text/xml',buffer:Buffer.from(text)});
   }
   const panel=page.getByRole('dialog',{name:'Performance Diagnostics'});
@@ -38,7 +38,7 @@ try{
   assert.equal(afterImport.hull.attributeBytes/afterImport.hull.vertices,172);
   assert.ok(afterImport.memory.trackedBytesByCategory.cpuGeometryAttributes>=afterImport.hull.attributeBytes);
   assert.ok(Object.values(afterImport.rendering).some(view=>view.passes.scene?.calls>0));
-  await menu('File','Advanced Export…');
+  await menu('File','Model');await page.getByRole('menuitem',{name:'Advanced Export…',exact:true}).click();
   const exportPanel=page.getByRole('dialog',{name:'Advanced Export'});
   await exportPanel.getByRole('button',{name:'Prepare & Validate'}).click();
   await has('export preparation completed');
@@ -55,7 +55,7 @@ try{
   await has('processed mesh preview closed');
   assert.equal((await read()).memory.trackedBytesByCategory.preparedExportGeometry,0);
   assert.equal((await read()).memory.trackedBytesByCategory.retainedPreviewGeometry,0);
-  await menu('File','Advanced Export…');
+  await menu('File','Model');await page.getByRole('menuitem',{name:'Advanced Export…',exact:true}).click();
   await page.evaluate(()=>{document.querySelector('.export-prepare').click();document.querySelector('.export-cancel').click();});
   await has('export preparation cancelled');
   await exportPanel.getByLabel('Close export').click();

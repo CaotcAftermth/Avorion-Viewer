@@ -20,11 +20,39 @@
 
 An asset is a reusable imported design. A mounted copy is an instance of that design attached to a ship.
 
-Open an **Asset Library** editor, then choose **Turrets** or **Components** in its header. These are separate libraries.
+Open an **Asset Library** editor, then choose **Turrets**, **Components**, or **Fleet** in its header. These are separate libraries.
 
 Press **Space** over a suitable non-text editing area to open the **Quick Asset Library**. It leaves the viewport available for placement. Use its close button or **Escape** to close it. The mouse wheel scrolls along the asset row when it overflows.
 
 ## Import and organize assets
+
+### Fleet ships
+
+Use **File > Save** in Fleet mode, or **File > Save As… > Fleet Scene…**, to download an `.avfleet` scene. **File > Open…** recognizes Fleet scenes, Model Projects, Workspace Profiles, and Avorion XML. A Fleet Scene includes each used model once, mounted parts, placement transforms, visibility, layout, and viewport settings. Opening restores the arrangement without adding its contained models to the Fleet asset library. Textures continue to come from the receiving browser’s texture library.
+
+In the **Fleet** tab, choose **+**, then **Import XML files…**, **Import folder…**, or **From loaded model** to capture the visible model and its current paint. Enable **Exclude 0 thickness blocks on Fleet import** in the library header to omit blocks below **Preferences › Thin Block Threshold**, including mounted parts. This applies to new imports; existing assets and source models keep their blocks. Visible mounted components and posed turrets are captured as static parts. Fleet renders merged exterior meshes to reduce submitted triangles and draw calls while preserving native paint, texture coordinates, normals, transparency, and openings. Only completely covered faces at matching contact planes are removed; partial contacts and real gaps remain. This uses more geometry memory than instanced blocks on some ships. Prepared meshes are cached in this browser on first use and rebuilt when texture availability changes. Compact display records are retained for rebuilding and compatibility, without source XML, paint regions, or block editing history. Game textures use the shared texture library.
+
+Open the **Fleet** workspace for a viewport above the Asset Library on the left, with the scene Outliner above Properties on the right. Existing customized workspaces are preserved. Alternatively, choose **Fleet Mode** in any viewport. Open the **Fleet properties** tab in Properties and set **Layout** to Linear, Grid, Formation, or Turntable and choose the number of **Slots**. Reducing Slots reassigns models from removed slots into available ones and preserves their manual offsets and rotation. The minimum slot count equals the number of placed models; Undo restores the previous assignments. Grid adds a column count. Formation has Width and Depth controls and repeats horizontal rows with alternating half-step offsets, creating a grid of square diamonds. Model bounds spacing uses the minimum shared pitch that clears the placed models, keeping the diamonds square. Empty snap points reserve no model footprint; Distance = 0 allows the tightest pair of model bounds to touch. Turntable lets you enter the requested radius and displays the effective radius and minimum needed for spacing separately. The requested value remains editable when spacing requires a larger ring. Increasing Distance expands the ring when needed; increasing Radius beyond that minimum expands it further. Turntable also adds **Facing**: Parallel or Outward from center. Outward facing points each bow away from the circle center; manual rotation remains an offset from that heading. Drag a Fleet library tile onto an empty numbered snap point. A library asset can be placed more than once; copies share geometry and materials. Occupied slots do not accept replacement drops. **Show snap points** in Fleet Properties controls their normal visibility. While dragging a Fleet asset, empty snap points appear automatically, even when hidden; after placement or cancellation, the saved visibility setting applies again.
+
+**Model bounds** spacing sets a minimum gap between model bounds; **Center to center** sets the layout spacing between centers and permits overlap. Distances use native model units. Turntable increases its effective radius when needed to meet the spacing requirement. Bow/Center and Floor/Center align ships to their slot anchors. Empty slots use placeholder dimensions until ships are placed.
+
+Select a whole ship to enter position offsets and X/Y/Z rotations, or drag it for positioning in the camera plane. Available snap points appear during a model drag, even when hidden in Properties. Release with the cursor over an available point, including the model’s original point, to snap into alignment; occupied points cannot be replaced. Right-click a model for Focus, Free move, Restrict to X/Y/Z, Snap to assigned point, Reset rotation, Hide, and Detach model. Snap to assigned point clears the position offset while preserving rotation; Reset rotation clears the rotation while preserving the position offset. Detach removes the placed copy and leaves its library asset available. The selected model also has X/Y/Z drag handles. Axis restrictions preserve the other coordinates, and Escape cancels a drag. Orbit and pan use the navigation mouse bindings; the wheel zooms, and **Frame fleet** fits the arrangement. Layout changes preserve manual offsets and rotations. **Reset alignment** resets one ship; **Reapply layout** resets every ship. Manual placement can override the layout's minimum gap.
+
+Fleet has its own Undo/Redo history. The Outliner lists placed ships, synchronizes whole-ship selection with the viewport, and provides the standard Hide/Show, Isolate/Show all, and removal controls. Layout settings and the selected ship’s position offsets and rotation live in the Fleet-only Properties tab. The viewport retains its normal toolbar, navigation gizmos, shading controls, and overlays. Block editing and the Color Editor remain unavailable in Fleet mode. Switching back to Object or Paint mode restores the model tools. The Fleet library and arrangement are saved separately in this browser, and removing a library entry leaves its placed ships intact. Fleet assets do not include paint-region overrides.
+
+### Fleet visual exports
+
+Open **Fleet Properties > Advanced Export…** for **Image & Blueprint**. **Animation** is grayed out and unavailable in this beta release. Fleet Scene documents stay under **File > Save / Save As…**.
+
+Choose all visible models, selected models, or the current viewport. Image exports offer PNG, WebP, and JPEG, the current camera or a fitted composition, background and resolution controls, and optional model names, snap-point numbering, scale references, grid, axes, and snap points. Automatic framing includes placed models, not empty snap points. Preview and final export use the same composition.
+
+Blueprints reuse the single-view and combined-sheet editor. A side profile stacks models vertically in snap-point order with **Bow / Center** alignment and a minimum separation measured between model bounds. Front profiles use a horizontal showcase by default, with an optional vertical showcase. Profile comparisons use a common model heading; captured turret and component poses remain part of each model. Models retain their relative scale, and combined sheets use one scale across their views. These arrangements never change the Fleet scene.
+
+Animations offer **Orbit camera around fleet**, **Rotate entire formation**, and **Fixed camera**. Choose GIF or MP4, resolution, duration, frame rate, background, and rotation direction. Content scope and labels follow Fleet composition in Image & Blueprint. GIF supports binary transparency and optional looping, with a limit of 2048 pixels per side and 160 million frame-pixels. Silent H.264 MP4 requires browser encoder support and even dimensions; MP4 transparency is unavailable, and looping is controlled by the video player. Animation duration is 1–60 seconds at 5–60 fps. Previews use reduced resolution and frame rate.
+
+Exports reuse the merged Fleet geometry, including static attachments, rather than expanding each placed copy into editable blocks. Large exports may need a higher image memory budget. Cancelling or closing the dialog leaves model placement and viewport settings intact.
+
+### Turrets and components
 
 <!-- inline-capture:assets-area-options-70 -->
 :::{raw} html
@@ -117,7 +145,7 @@ Drag a turret tile onto a folder tile to move it there. Inside a folder, drop on
 
 ## Right-click actions
 
-On either **Turrets** or **Components**, right-click empty space to **Add folder…**, import XML, or import a folder. Empty folders are saved in this browser.
+On **Turrets**, **Components**, or **Fleet**, right-click empty space to **Add folder…**, import XML, or import a folder. Empty folders are saved in this browser.
 
 Right-click a folder to open it, add a subfolder, or **Delete folder (move contents up)**. Deleting a folder keeps every asset: direct contents move to the parent, and nested folders move with their contents.
 

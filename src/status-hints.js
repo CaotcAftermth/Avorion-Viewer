@@ -59,11 +59,13 @@ export function statusHint({editor,view={},category,target,activity,preferences=
  if(target==='search')return editor==='properties'?join(words('Search across all Properties categories','Enter / Shift + Enter cycles results')):join(words('Type to filter results'));
  if(target==='divider')return join(words('Drag to resize editors','Arrow keys resize focused divider'),keys('snapResize','Snap'));
  if(target==='header')return join(words('RMB for area options'),keys('maximize','Maximize'));
+ if(assetKind==='fleet'&&(target==='asset'||editor==='assets'))return join(words('Drag a Fleet asset onto an empty Fleet slot','Double-click its name to rename'));
  if(target==='asset')return join(words('Click to select','Double-click to edit','Drag to a compatible socket'));
  if(target==='symmetry')return join(words('Checkbox enables mirroring','Edit plane position','Eye toggles guide visibility'));
  if(target==='modelPalette')return join(words('Choose brush color','Hide or isolate blocks by color','Show All restores visibility'));
  if(target==='outlinerRow')return join(words('Click to select','Ctrl / Shift + click extend selection','Eye toggles visibility','RMB for actions'));
  if(editor==='viewport'){
+  if(view.interactionMode==='fleet')return join(words('LMB selects or moves whole ships','RMB model tools'),keys('orbitDrag','Orbit'),keys('panDrag','Pan'),keys('wheelZoom','Zoom'),keys('frame','Frame fleet'),keys('assetLibrary','Asset Library'));
   if(view.interactionMode==='paint')return join(words(paintHints[view.paint?.tool]||paintHints.select,'MMB opens palette or drag to orbit','Hold RMB for magnifier'),keys('undoPaint','Undo'));
   if(socketToolActive(view))return join(words('LMB select socket or attachment','Drag library asset onto socket','RMB mounted turret or component for tools'),keys('selected','Frame Selected'));
   if(coverageInspect)return join(words('Click a coverage point to inspect','Open Inspection & Statistics for contributors'),keys('frame','Frame All'));

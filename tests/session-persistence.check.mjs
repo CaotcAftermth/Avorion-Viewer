@@ -7,8 +7,8 @@ try{
  const waitAsync=async(fn,arg)=>{for(let i=0;i<100;i++){if(await page.evaluate(fn,arg))return;await new Promise(r=>setTimeout(r,100));}throw Error('Async persistence condition timed out');};
  await page.goto(base);
  const xml='<ship><block index="2" material="0" lx="10" ly="20" lz="30" ux="12" uy="24" uz="36" color="ff123456" custom="keep"/></ship>';
- const menu=async name=>{await page.getByRole('button',{name:'File',exact:true}).click();await page.getByRole('menuitem',{name,exact:true}).click();};
- const chooser=page.waitForEvent('filechooser');await menu('Import Avorion XML…');await (await chooser).setFiles({name:'Persistence ship.xml',mimeType:'application/xml',buffer:Buffer.from(xml)});
+ const menu=async name=>{await page.getByRole('button',{name:'File',exact:true}).click();await page.locator('#menu').getByText(name,{exact:true}).click();};
+ const chooser=page.waitForEvent('filechooser');await menu('Open…');await (await chooser).setFiles({name:'Persistence ship.xml',mimeType:'application/xml',buffer:Buffer.from(xml)});
  await page.waitForFunction(()=>document.querySelector('.project-title').textContent.includes('Persistence ship.xml'));
  await waitAsync(async()=>{const {openSessionStore}=await import('/src/session-persistence.js');return (await openSessionStore().get('model'))?.fileName==='Persistence ship.xml';});
  const original=await page.evaluate(async xml=>{
@@ -31,10 +31,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('.project-title').textContent.includes('Persistence ship.xml'));
  await waitAsync(async name=>(await import('/src/game-renderer.js')).textureLibrary.has(name),original.name);
  const restored=await page.evaluate(async name=>{const {textureLibrary}=await import('/src/game-renderer.js');return Array.from(new Uint8Array(await textureLibrary.blobs.get(name).arrayBuffer()));},original.name);assert.deepEqual(restored,original.bytes);
- await menu('Unload textures');await menu('Clear scene');
+ await menu('Textures');await page.getByRole('menuitem',{name:'Unload textures',exact:true}).click();await menu('Clear scene');
  await waitAsync(async()=>{const s=(await import('/src/session-persistence.js')).openSessionStore();return (await s.get('model'))?.empty&&(await s.get('textures'))?.length===0;});
  await page.reload();await page.waitForFunction(()=>document.querySelector('.project-title')?.textContent.includes('Untitled'));
- await page.getByRole('button',{name:'File',exact:true}).click();assert.ok(await page.getByRole('menuitem',{name:'Advanced Export…',exact:true}).isDisabled());
+ await page.getByRole('button',{name:'File',exact:true}).click();await page.locator('#menu').getByText('Model',{exact:true}).click();assert.ok(await page.getByRole('menuitem',{name:'Advanced Export…',exact:true}).isDisabled());
  assert.equal(await page.evaluate(async()=>(await import('/src/game-renderer.js')).textureLibrary.loadedCount),0);
  assert.deepEqual(errors,[]);console.log('Model XML, paint, placement, reload, original texture bytes, unload and clear persistence passed.');
 }finally{await browser.close();}

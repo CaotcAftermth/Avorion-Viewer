@@ -92,7 +92,7 @@ export function endImageRender(owner,view){
 export function createImageTarget(w,h){initialize();const target=new THREE.WebGLRenderTarget(w,h);target.samples=Math.min(4,renderer.capabilities.maxSamples||0);return target;}
 export function readImageTarget(target){if(renderer.getContext().isContextLost())throw Error("Graphics context lost during export. Reload the viewer and try a smaller image.");renderer.setRenderTarget(null);const pixels=new Uint8Array(target.width*target.height*4);renderer.readRenderTargetPixels(target,0,0,target.width,target.height,pixels);const gl=renderer.getContext(),error=gl.getError();if(error!==gl.NO_ERROR)throw Error("GPU image readback failed ("+error+"). Reduce resolution, supersampling, or effects.");return pixels;}
 const depthConfigured=new WeakSet();
-function configureDepth(material,slopeBias=false){
+export function configureDepth(material,slopeBias=false,depthMode=useLogDepth){
   // Instanced batches share materials; wrapping twice redeclares shader uniforms.
   if(depthConfigured.has(material))return;depthConfigured.add(material);
   const beforeCompile=material.onBeforeCompile;
@@ -100,7 +100,7 @@ function configureDepth(material,slopeBias=false){
   material.customProgramCacheKey=()=>programKey()+'|contact-depth-v2:'+Number(slopeBias);
   material.onBeforeCompile=shader=>{
     beforeCompile.call(material,shader);
-    shader.uniforms.uUseLogDepth=useLogDepth;
+    shader.uniforms.uUseLogDepth=depthMode;
     // Touching/near-coplanar blocks can expose edge-on internal faces through
     // the hull after depth quantization. A one-pixel slope offset favors the
     // less grazing exterior surface, including wedge/partial contacts that

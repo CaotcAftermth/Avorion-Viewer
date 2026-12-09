@@ -42,7 +42,11 @@ export function defaults() {
     { id: 'layout', name: 'General', root: general },
     { id: 'inspection', name: 'Multi-View', root: multi },
     { id: 'compare', name: 'Painting & Regions', root: painting },
-    { id: 'armament', name: 'Armament', root: armament }
+    { id: 'armament', name: 'Armament', root: armament },
+    { id: 'fleet', name: 'Fleet', root: split('x',.77,
+      split('y',clamp(1-200/Math.max(400,(globalThis.innerHeight||900)-64),.55,.9),
+        viewportArea(view(.8067,.4501,1,0,0,'perspective',{interactionMode:'fleet',display:{shading:'RENDERED',background:'THEME',objectOutline:false}})),editorArea('assets',{assetKind:'fleet'})),
+      split('y',.36,editorArea('outliner'),editorArea('properties',{propertyTab:'fleet'}))) }
   ] };
 }
 export function leaves(node) { return node.type === 'area' ? [node] : [...leaves(node.first), ...leaves(node.second)]; }
@@ -102,7 +106,7 @@ export function validateState(state) {
       && (n.view.roll === undefined || Number.isFinite(n.view.roll))
       && (n.view.projection === undefined || ['orthographic', 'perspective'].includes(n.view.projection))
       && (n.search === undefined || (typeof n.search === 'string' && n.search.length <= 1000))
-      && (n.propertyTab === undefined || ['object', 'scene', 'world', 'shaders', 'workspace', 'turrets', 'components', 'coverage'].includes(n.propertyTab))
+      && (n.propertyTab === undefined || ['object', 'scene', 'world', 'shaders', 'workspace', 'turrets', 'components', 'coverage', 'fleet'].includes(n.propertyTab))
       && (n.collectionClosed === undefined || typeof n.collectionClosed === 'boolean')
       && (n.panels === undefined || (n.panels && typeof n.panels === 'object' && Object.values(n.panels).every(v => typeof v === 'boolean')));
   };

@@ -1,12 +1,13 @@
 // Keep a flyout inside its parent menu for outside-click and dismissal handling.
 export function attachSubmenu(trigger,parent,items,closeMenu){
+ const label=trigger.textContent.trim()||'Options';
  const arrow=document.createElement('span');arrow.className='submenu-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');trigger.append(arrow);
  trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');
  let flyout;
  function close(){flyout?.remove();flyout=null;trigger.setAttribute('aria-expanded','false');}
  function open(focus=false){
   if(!flyout){
-   flyout=document.createElement('div');flyout.className='popup navigation-submenu';flyout.setAttribute('role','menu');flyout.setAttribute('aria-label','Navigation');
+   flyout=document.createElement('div');flyout.className='popup navigation-submenu';flyout.setAttribute('role','menu');flyout.setAttribute('aria-label',label);
    for(const item of items()){
     if(!item){flyout.append(document.createElement('hr'));continue;}
     const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.disabled=!!item.disabled;

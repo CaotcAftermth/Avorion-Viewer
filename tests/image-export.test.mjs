@@ -118,3 +118,7 @@ test('blueprint style applies to the hull and mounted attachment outline policy'
  const lines=imageView(snap,imageDefaults(view,600,400,'blueprint')).view.display;assert.equal(lines.blueprint,true);assert.equal(lines.blueprintAttachmentOutline,true);
  const shaded=imageView(snap,{...imageDefaults(view,600,400,'blueprint'),blueprintStyle:'shaded'}).view.display;assert.equal(shaded.blueprint,false);assert.equal(shaded.blueprintAttachmentOutline,false);
 });
+
+test('image export memory budget defaults to 1025 MiB',()=>{
+ const options=imageDefaults(area().view);assert.equal(options.budget,1025);assert.doesNotThrow(()=>validateImageOptions(options));
+});

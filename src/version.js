@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.1.19';
+export const APP_VERSION = '1.2.0';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,17 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.2.0',date:'2026-12-08',title:'Fleet Mode beta',changes:[
+  'Added a dedicated Fleet workspace with a multi-model viewport, Fleet Asset Library, model Outliner, and Fleet Properties. Shared merged geometry improves multi-ship rendering performance while preserving model paint and surface detail.',
+  'Import Fleet assets from XML files, folders, or the loaded model. Includes accurate model thumbnails, asset folders and right-click actions, plus an optional zero-thickness block filter beside the Fleet tab.',
+  'Arrange models with Linear, Grid, Formation, and Turntable layouts. Formation uses an unskewed diamond grid with Width and Depth controls; Turntable supports outward-facing ships. Choose Model bounds or Center to center spacing, Bow/Center alignment, and Floor/Center alignment.',
+  'Drag placed models onto available snap points, including their original point. Available points appear while dragging, even when hidden. Added XYZ movement handles and right-click Focus, axis restrictions, position snapping, Reset rotation, Hide, and Detach. Movement supports cancellation and Undo/Redo.',
+  'Save and reopen Fleet scenes as .avfleet files. File Open and Save workflows now support Fleet documents alongside model projects and workspace profiles.',
+  'Added dedicated Fleet image and blueprint exports. Side profiles stack models vertically with Bow/Center alignment; front profiles offer horizontal or vertical showcases. Fixed blueprint scale inputs and Frame All while preserving a common fitted baseline across views.',
+  'Corrected excessive Formation spacing caused by large models and empty slots. Slots can shrink by reassigning affected models without deleting them; numeric edits no longer snap back during refreshes. Requested and effective Turntable radius are shown separately.',
+  'Fixed Fleet selection, navigation cube interaction, and depth-precision surface artifacts with World backgrounds. Restored Outliner visibility/isolation controls and left-aligned names with decorative arrows. Cleaned up repeated Properties labels and made Scene/Export buttons visible at rest.',
+  'Export memory budgets now default to 1025 MiB. Fleet Animation access is grayed out and unavailable in this beta release.'
+ ]},
  {version:'1.1.19',date:'2026-12-06',title:'Textured section cuts',changes:['Section cut surfaces now use block paint and projected base material textures, with diagonal hatching and thin contour outlines. Hangar openings and modeled interiors remain intact.','Section settings include a hatch toggle, strength, and pixel spacing. Defaults are 0.75 strength and 25-pixel spacing. Blueprint exports retain line drawing.','Right-click now opens the selection radial menu in Paint Mode when the Select tool is equipped. Paint brushes retain the magnifier.']},
  {version:'1.1.18',date:'2026-12-06',title:'Shipyard Discord release',changes:['Join the Avorion Shipyard community through the Discord link in the top right of the app. The icon highlights for 20 seconds after closing Welcome or restoring a session.','New startup announcements appear at the top of the viewport. Disable them in Preferences or customize their message, duration, and appearance in notifications.json.']},
  {version:'1.1.17',date:'2026-12-05',title:'Wedge contact seam correction',changes:['Correct internal-face coverage for wedges and other block shapes, including faces covered by multiple neighbors. Removes repeated dark stripes on the verified Tachi sloping-hull close-up while preserving exposed edges, gaps, source geometry and material tuning.']},

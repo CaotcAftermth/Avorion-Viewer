@@ -16,10 +16,10 @@ export function mountImageExport(host,scene,sourceView,context={}){
   const view=sourceView||area().view,canvas=context.canvas;
   const size={width:canvas?.clientWidth||1200,height:canvas?.clientHeight||800};
   let options={...imageDefaults(view,canvas?.width||size.width,canvas?.height||size.height),dimensionCage:(context.preferences||FACTORY_PREFERENCES).dimensionCage!==false},controller,result,url,busy=false,disposed=false,active=false,previewing=false,timer,pending=null,revision=0,blueprintDialog;
-  const validate=(o,limits,blocks)=>o.type==='turntable'?validateTurntable(o,blocks):validateImageOptions(o,limits,blocks);
+  const validate=context.validateOptions||((o,limits,blocks)=>o.type==='turntable'?validateTurntable(o,blocks):validateImageOptions(o,limits,blocks));
   const fields={},el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
   // Remember the last settings for each export type, and offer one-click goals.
-  const STORE=context.entityName?'avorion-viewer.turret-image-export-settings.v1':'avorion-viewer.image-export-settings.v1',EXTRA_KEYS=['duration','fps','direction','elevation','blueprintSettings','blueprintLayout','blueprintStyle'];
+  const STORE=context.storeKey||(context.entityName?'avorion-viewer.turret-image-export-settings.v1':'avorion-viewer.image-export-settings.v1'),EXTRA_KEYS=['duration','fps','direction','elevation','blueprintSettings','blueprintLayout','blueprintStyle'];
   const GOALS={
     screenshot:{label:'Screenshot',hint:'PNG of the current viewport at viewport size.',values:{type:'viewport',format:'png',supersampling:1}},
     transparent:{label:'Transparent render',hint:'PNG with alpha background, ship framed to fit, 2× supersampling.',values:{type:'transparent',format:'png',background:'transparent',framing:'fit',supersampling:2}},
@@ -108,15 +108,15 @@ export function mountImageExport(host,scene,sourceView,context={}){
     clearTimeout(timer);pending=null;if(previewing)controller?.abort();
     let blueprintSnapshot,previewLease,previewJob;const previewOwner={};
     blueprintDialog=openBlueprintDialog(options,{
-      sourceView:view,preferences:context.preferences||FACTORY_PREFERENCES,
+      sourceView:view,preferences:context.preferences||FACTORY_PREFERENCES,entityName:context.entityName,
       renderPreview:(draft,signal,previewSize)=>previewJob=(async()=>{
-        await (previewLease??=beginImageRender(previewOwner,signal));
+        if(!context.renderImage)await (previewLease??=beginImageRender(previewOwner,signal));
         const factor=Math.min(previewSize?Infinity:1,(previewSize?.width||900)/draft.width,(previewSize?.height||650)/draft.height);
-        blueprintSnapshot??=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size);
-        return exportImage(blueprintSnapshot,{...draft,...context.imageOptions,width:Math.max(1,Math.round(draft.width*factor)),height:Math.max(1,Math.round(draft.height*factor)),supersampling:1,format:'png'},{signal,encode:false,renderOwner:previewOwner});
+        blueprintSnapshot??=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size,options);
+        return (context.renderImage||exportImage)(blueprintSnapshot,{...draft,...context.imageOptions,width:Math.max(1,Math.round(draft.width*factor)),height:Math.max(1,Math.round(draft.height*factor)),supersampling:1,format:'png'},{signal,encode:false,renderOwner:previewOwner});
       })(),
       onApply:draft=>{options=draft;invalidate();sync();},
-      onClose:()=>{Promise.resolve(previewJob).catch(()=>{}).finally(()=>endImageRender(previewOwner));blueprintDialog=null;if(!disposed)schedulePreview();}
+      onClose:()=>{if(!context.renderImage)Promise.resolve(previewJob).catch(()=>{}).finally(()=>endImageRender(previewOwner));blueprintDialog=null;if(!disposed)schedulePreview();}
     });
   }
   field('format','Image format','select',[['png','PNG'],['webp','WebP'],['jpeg','JPEG'],['gif','GIF (turntable)']]);
@@ -137,7 +137,7 @@ export function mountImageExport(host,scene,sourceView,context={}){
   field('framing','Framing','select',[['contain','Preserve view / contain'],['crop','Preserve view / crop'],['fit',context.entityName?'Fit included turret':'Fit visible ship']]);
   const margin=field('margin','Framing margin','number');margin.min=0;margin.max=.4;margin.step=.02;
   for(const [key,label] of [['overlays','Viewport overlays / axes'],['gizmos','Navigation gizmos'],['selection','Selection outlines / tint'],['grid','World grid'],['labels','Viewport labels'],['dimensions',context.entityName?'Turret dimensions':'Ship dimensions'],['dimensionCage','Dimension Cage']])field(key,label,'checkbox');
-  const budget=field('budget','Memory budget (MiB)','number');budget.min=128;budget.max=4096;budget.step=128;
+  const budget=field('budget','Memory budget (MiB)','number');budget.min=128;budget.max=4096;budget.step=1;
   const advanced=el('details');advanced.className='export-advanced';advanced.append(el('summary','Advanced'));advanced.open=!!stored.advanced;
   advanced.ontoggle=()=>{stored.advanced=advanced.open;writeStore();};
   for(const key of ['supersampling','projection','margin','budget'])advanced.append(fields[key].closest('label'));
@@ -181,17 +181,18 @@ export function mountImageExport(host,scene,sourceView,context={}){
     filename.textContent='Filename: '+imageFilename(scene.model?.fileName,options.type,options.format);
     try{const plan=validate(options,undefined,scene.model?.blocks.length||0);estimate.textContent=`Estimated working memory: ${Math.ceil(plan.estimatedBytes/1024**2)} MiB. Supersampling multiplies working pixels by ${options.supersampling**2}.`;}
     catch(error){estimate.textContent=error.message;}
+    context.onImageSync?.(options,fields);
   }
   let releaseImage;
   async function run(previewOnly){
     if(busy)return;result=null;download.disabled=true;controller=new AbortController();busy=true;previewing=previewOnly;const version=revision;sync();
     try{
       validate(options,undefined,scene.model?.blocks.length||0);
-      const started=diagnosticClock(),snapshot=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size),overlays=await captureViewportOverlays(canvas);
+      const started=diagnosticClock(),snapshot=(context.captureImage||captureImage)(scene,view,context.preferences||FACTORY_PREFERENCES,size,options),overlays=context.renderImage?[]:await captureViewportOverlays(canvas);
       if(started!==undefined)diagnosticPhase('image snapshot and overlays captured',null,started,{blocks:snapshot.scene.model.blocks.length});
       const renderOptions={...options,...context.imageOptions};if(previewOnly){const factor=Math.min(1,1000/options.width,700/options.height);renderOptions.width=Math.max(1,Math.round(options.width*factor));renderOptions.height=Math.max(1,Math.round(options.height*factor));renderOptions.supersampling=1;}
       if(options.type==='turntable'&&previewOnly){const factor=Math.min(1,360/renderOptions.width,360/renderOptions.height);renderOptions.width=Math.max(1,Math.round(renderOptions.width*factor));renderOptions.height=Math.max(1,Math.round(renderOptions.height*factor));renderOptions.fps=Math.min(10,options.fps);}
-      const prepared=await (options.type==='turntable'?exportTurntable:exportImage)(snapshot,renderOptions,{signal:controller.signal,overlays,preview:previewOnly,onProgress:(value,message)=>{progress.value=value;status.textContent=message;}});
+      const prepared=await (context.renderImage||(options.type==='turntable'?exportTurntable:exportImage))(snapshot,renderOptions,{signal:controller.signal,overlays,preview:previewOnly,onProgress:(value,message)=>{progress.value=value;status.textContent=message;}});
       if(disposed||version!==revision||controller.signal.aborted){prepared.canvas.width=prepared.canvas.height=1;return;}if(url)URL.revokeObjectURL(url);releaseImage?.();releaseImage=diagnosticAllocation('encodedExportOutput',prepared.blob.size,'image result');url=URL.createObjectURL(prepared.blob);image.src=url;image.hidden=false;placeholder.hidden=true;
       prepared.canvas.width=prepared.canvas.height=1;
       if(!previewOnly&&context.entityName){const link=el('a');link.href=url;link.download=prepared.name;link.click();}
@@ -204,5 +205,5 @@ export function mountImageExport(host,scene,sourceView,context={}){
   download.onclick=()=>{if(!result||!url)return;const link=el('a');link.href=url;link.download=result.name;link.click();};
   if(context.entityName){download.hidden=true;const output=el('details');output.className='export-group';output.open=true;output.append(el('summary',context.turntableOnly?'Output · GIF':'Output'));for(const child of [...controls.children])if(child!==advanced)output.append(child);controls.prepend(output);const appearance=el('details');appearance.className='export-group image-appearance';appearance.append(el('summary','Appearance'));for(const key of ['background','backgroundColor','camera','framing','overlays','gizmos','selection','grid','labels','dimensions','dimensionCage'])appearance.append(fields[key].closest('label'));controls.insertBefore(appearance,advanced);for(const key of ['overlays','gizmos','selection','grid','labels'])advanced.append(fields[key].closest('label'));fields.type.closest('label').hidden=!!context.turntableOnly;goals.hidden=true;goalHint.hidden=true;}
   sync();{const initial=context.turntableOnly?'turntable':context.imageType||((context.entityName&&!context.turntableOnly?['viewport','transparent','blueprint']:['viewport','transparent','blueprint','turntable']).includes(stored.lastType)?stored.lastType:'viewport');fields.type.value=initial;initializing=!context.imageType;try{fields.type.onchange();}finally{initializing=false;}}
-  return {invalidate, controls, setActive(value){active=value;if(value)schedulePreview();else{clearTimeout(timer);pending=null;if(previewing)controller?.abort();}},dispose(){disposed=true;blueprintDialog?.close();clearTimeout(timer);pending=null;controller?.abort();if(url)URL.revokeObjectURL(url);releaseImage?.();releaseImage=null;},get busy(){return busy&&!previewing;}};
+  return {invalidate, controls, get options(){return options;},setActive(value){active=value;if(value)schedulePreview();else{clearTimeout(timer);pending=null;if(previewing)controller?.abort();}},dispose(){disposed=true;blueprintDialog?.close();clearTimeout(timer);pending=null;controller?.abort();if(url)URL.revokeObjectURL(url);releaseImage?.();releaseImage=null;},get busy(){return busy&&!previewing;}};
 }

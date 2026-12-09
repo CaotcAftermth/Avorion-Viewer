@@ -4,7 +4,7 @@ A Workspace Profile (**.avprofile**) moves interface and workspace settings betw
 
 ## Export and import
 
-Choose **File > Export Workspace Profile…** to download the profile. Use **Import Workspace Profile…** to apply it. A profile can be applied while a model is loaded.
+Choose **File > Save As… > Workspace Profile…** to download the profile. Use **File > Open…** to apply it. A profile can be applied while a model is loaded.
 
 ## What it is for
 

@@ -27,6 +27,8 @@ async function openPage(){
 
 async function menu(page,label){
   await page.getByRole('button',{name:'File',exact:true}).click();
+  if(label==='Workspace Profile…')await page.locator('#menu').getByText('Save As…',{exact:true}).click();
+  if(['Replace Source XML…','Save Current Views with Project','Export Avorion XML…','Advanced Export…'].includes(label))await page.locator('#menu').getByText('Model',{exact:true}).click();
   await page.locator('#menu').getByText(label,{exact:true}).click({timeout:6000});
 }
 async function upload(page,label,name,content){
@@ -88,20 +90,20 @@ try{
   },source);
   await first.reload();
   await first.waitForFunction(()=>document.querySelector('.project-title').textContent.includes('Source.xml'));
-  const project=await download(first,'Save Project…');
+  const project=await download(first,'Save');
   const projectData=JSON.parse(project);
   assert.equal(projectData.model.sourceXml,source);
   assert.equal(projectData.model.xml,undefined);
   assert.deepEqual(projectData.model.paint,[{id:'b0',color:'ffaabbcc',secondaryColor:'00000000'}]);
   assert.equal(projectData.model.regions.length,2);
   assert.equal(projectData.model.turretMounts.length,1);
-  const workspace=await download(first,'Export Workspace Profile…');
+  const workspace=await download(first,'Workspace Profile…');
   const profile=JSON.parse(workspace);
   assert.equal(typeof profile.shaders.shaderBloom,'number');
   profile.shaders.shaderBloom=.55;
 
   const clean=await openPage();
-  await upload(clean,'Open Project…','Source.avproject',project);
+  await upload(clean,'Open…','Source.avproject',project);
   await clean.waitForFunction(()=>document.querySelector('.project-title').textContent==='Source · Project');
   const library=()=>clean.evaluate(async()=>{
     const {loadTurretLibrary}=await import('/src/turrets/library.js');
@@ -114,7 +116,7 @@ try{
   assert.ok(expectedLibrary.turrets.some(asset=>asset.id===projectData.model.turretMounts[0].asset.id));
   assert.ok(expectedLibrary.turrets.some(asset=>asset.name==='Source turret 2'));
   await clean.evaluate(()=>{document.querySelector('#toast').textContent='';});
-  await upload(clean,'Open Project…','Source.avproject',project);
+  await upload(clean,'Open…','Source.avproject',project);
   await clean.waitForFunction(()=>document.querySelector('#toast').textContent==='Project opened: Source');
   assert.deepEqual(await library(),expectedLibrary);
   const originalPaint=await clean.evaluate(async record=>{
@@ -127,7 +129,7 @@ try{
   assert.equal(originalPaint.working,'ffaabbcc');
   assert.match(originalPaint.export,/custom="keep"/);
   assert.match(originalPaint.export,/color="ffaabbcc"/);
-  await upload(clean,'Import Workspace Profile…','Layout.avprofile',JSON.stringify(profile));
+  await upload(clean,'Open…','Layout.avprofile',JSON.stringify(profile));
   await clean.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Workspace Profile applied'));
   assert.equal(await clean.locator('.project-title').textContent(),'Source · Project');
 
@@ -140,7 +142,7 @@ try{
   await upload(clean,'Replace Source XML…','Stretched.xml',revised);
   await preview.getByLabel('Default for paint conflicts').selectOption('project');
   await preview.getByRole('button',{name:'Replace Source',exact:true}).click();
-  const updated=JSON.parse(await download(clean,'Save Project…'));
+  const updated=JSON.parse(await download(clean,'Save'));
   assert.equal(updated.model.sourceXml,revised);
   assert.deepEqual(updated.model.paint,[{id:'b1',color:'ffaabbcc',secondaryColor:'00000000'}]);
   assert.deepEqual(updated.model.regions[0].ids,['b1']);
@@ -168,7 +170,7 @@ try{
   },hull);
   assert.equal(turretProject.asset.sourceXml,hull);
   assert.equal(turretProject.asset.blocks,undefined);
-  await upload(clean,'Open Project…','Refit Turret.avproject',JSON.stringify(turretProject));
+  await upload(clean,'Open…','Refit Turret.avproject',JSON.stringify(turretProject));
   const studio=clean.getByRole('dialog',{name:'Turret workspace'});
   const exportButton=studio.getByRole('button',{name:'Download editable project',exact:true});
   await studio.getByText('Refit Turret',{exact:true}).waitFor();
