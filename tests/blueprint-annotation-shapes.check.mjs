@@ -32,8 +32,18 @@ try{
  await page.mouse.move(mx,my);await page.mouse.down();await page.mouse.move(mx-150,my+40,{steps:5});await page.mouse.up();
  assert.equal(await overlay.locator('[data-annotation=joint]').count(),1);
  await d.getByRole('button',{name:'Add leader joint in View 1'}).click();assert.equal(await overlay.locator('[data-annotation=joint]').count(),2);
+ // extra leader: ring + stub move together, then the free end snaps onto the main leader
+ await d.getByRole('button',{name:'Add leader line in View 1',exact:true}).click();
+ const ring2=overlay.getByRole('button',{name:'Move leader 2 reference point',exact:true}),tail2=overlay.getByRole('button',{name:'Move leader 2 free end',exact:true});
+ const tailBefore=Number(await tail2.getAttribute('cx')),rb=await ring2.boundingBox();
+ await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2);await page.mouse.down();await page.mouse.move(rb.x+rb.width/2-60,rb.y+rb.height/2+80,{steps:4});await page.mouse.up();
+ assert.ok(Number(await tail2.getAttribute('cx'))<tailBefore-20,'stub moves with its reference ring');
+ const mainStart=(await overlay.locator('.blueprint-leader-hit').first().getAttribute('points')).split(' ')[0].split(',').map(Number);
+ const tb=await tail2.boundingBox();await page.mouse.move(tb.x+tb.width/2,tb.y+tb.height/2);await page.mouse.down();
+ await page.mouse.move(r.x+mainStart[0]*sx+3,r.y+mainStart[1]*sy+3,{steps:6});assert.equal(await overlay.locator('.blueprint-snap').count(),1);await page.mouse.up();
+ assert.equal(await overlay.locator('polygon').count(),2,'one arrow per leader');
  // move reference point away from the centre
- const ring=await overlay.locator('[data-annotation=target]').boundingBox();await page.mouse.move(ring.x+ring.width/2,ring.y+ring.height/2);await page.mouse.down();await page.mouse.move(r.x+r.width*.8,r.y+r.height*.85,{steps:4});await page.mouse.up();
+ const ring=await overlay.getByRole('button',{name:'Move annotation reference point',exact:true}).boundingBox();await page.mouse.move(ring.x+ring.width/2,ring.y+ring.height/2);await page.mouse.down();await page.mouse.move(r.x+r.width*.8,r.y+r.height*.85,{steps:4});await page.mouse.up();
  // shapes
  await d.getByText('Shapes',{exact:true}).click();
  for(const type of ['circle','triangle','square','pentagon','hexagon','octagon']){
@@ -48,10 +58,10 @@ try{
  const h=await d.locator('[data-shape=size]').boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+30,h.y,{steps:3});await page.mouse.up();
  assert.ok(Number(await d.getByLabel('Shape size',{exact:true}).inputValue())>40,'size handle resizes the shape');
  await overlay.getByRole('button',{name:'Move annotation 1 in view 1'}).click();
- await page.screenshot({path:'test-results/images/blueprint-annotation-shapes.png'});
+ await page.screenshot({path:'test-results/images/blueprint-annotation-shapes.png'});await page.screenshot({path:'/tmp/chk/editor2.png'});
  await d.getByRole('button',{name:'Apply blueprint'}).click();
  const applied=await page.evaluate(()=>window.applied.blueprintSettings.single);
- assert.equal(applied.annotations[0].joints.length,2);assert.equal(applied.shapes.length,6);
+ assert.equal(applied.annotations[0].joints.length,2);assert.deepEqual(applied.annotations[0].leaders[0].snap,{to:'leader',leader:0,t:0});assert.equal(applied.shapes.length,6);
  // final render via canvas
  await page.evaluate(async v=>{const {drawBlueprintAnnotations}=await import('/src/export/blueprint-annotations.js');const c=document.createElement('canvas');c.width=1600;c.height=1200;const x=c.getContext('2d');x.fillStyle='#10283f';x.fillRect(0,0,1600,1200);drawBlueprintAnnotations(x,v,1600,1200);const img=document.createElement('img');img.src=c.toDataURL();img.id='out';img.style='position:fixed;inset:0;width:800px;z-index:99';document.body.append(img);await img.decode();},applied);
  await page.locator('#out').screenshot({path:'test-results/images/blueprint-annotation-shapes-export.png'});

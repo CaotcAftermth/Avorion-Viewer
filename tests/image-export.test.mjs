@@ -118,6 +118,25 @@ test('annotation leaders start on the text border, bend at joints and text wraps
  for(const joints of [[{x:2,y:0}],Array(11).fill({x:.5,y:.5}),'x'])assert.throws(()=>validateAnnotations({annotations:[{...a,joints}]}));
 });
 
+test('extra leader lines start free, at the text or along another leader, and snap there',async()=>{
+ const {annotationGeometry,snapLeaderTail,validateAnnotations}=await import('../src/export/blueprint-annotations.js');
+ const measure=(text,size)=>text.length*size*.5,a={text:'Engine',fontSize:20,color:'#ffcc55',x:.1,y:.1,target:{x:.9,y:.9},leader:true,arrow:true,
+  leaders:[{target:{x:.2,y:.9},tail:{x:.15,y:.8}},{target:{x:.9,y:.2},tail:{x:0,y:0},snap:{to:'leader',leader:0,t:.5}},{target:{x:.5,y:.95},tail:{x:0,y:0},snap:{to:'text'}}]};
+ const g=annotationGeometry(a,400,400,measure);
+ assert.equal(g.leaders.length,4);assert.deepEqual(g.leaders[1].start,{x:60,y:320});
+ const main=g.leaders[0],mid={x:(main.start.x+main.end.x)/2,y:(main.start.y+main.end.y)/2};
+ assert.ok(Math.hypot(g.leaders[2].start.x-mid.x,g.leaders[2].start.y-mid.y)<1e-6,'leader attached halfway along the main leader');
+ assert.ok(Math.abs(g.leaders[3].start.y-g.box.bottom)<1e-9,'leader attached to the text border');
+ const hidden=annotationGeometry({...a,leader:false},400,400,measure);assert.deepEqual(hidden.leaders[2].start,{x:0,y:0},'falls back to its own tail when the main leader is hidden');
+ assert.deepEqual(snapLeaderTail(a,g,1,{x:main.start.x+3,y:main.start.y+2},10).snap,{to:'leader',leader:0,t:0},'prefers the end of a leader at the text');
+ const third={x:main.start.x+(main.end.x-main.start.x)*.3,y:main.start.y+(main.end.y-main.start.y)*.3},along=snapLeaderTail(a,g,1,{x:third.x+2,y:third.y-2},10).snap;assert.equal(along.leader,0);assert.ok(Math.abs(along.t-.3)<.05);
+ assert.equal(snapLeaderTail(a,g,1,{x:200,y:20},10),null);
+ const cyclic={...a,leaders:[{target:{x:.2,y:.9},tail:{x:.1,y:.1},snap:{to:'leader',leader:2,t:.5}},{target:{x:.3,y:.9},tail:{x:.2,y:.2},snap:{to:'leader',leader:1,t:.5}}]};
+ assert.doesNotThrow(()=>annotationGeometry(cyclic,400,400,measure));
+ assert.doesNotThrow(()=>validateAnnotations({annotations:[a]}));
+ for(const leaders of [[{target:{x:2,y:0},tail:{x:0,y:0}}],[{target:{x:.5,y:.5}}],[{target:{x:.5,y:.5},tail:{x:0,y:0},snap:{to:'leader',leader:1,t:0}}],Array(11).fill(a.leaders[0])])assert.throws(()=>validateAnnotations({annotations:[{...a,leaders}]}));
+});
+
 test('blueprint shapes have bounded sizes, borders and colours',async()=>{
  const {shapeGeometry,validateAnnotations,SHAPE_TYPES}=await import('../src/export/blueprint-annotations.js');
  const s={type:'square',x:.5,y:.5,size:40,rotation:0,stroke:'#b8e0ff',strokeWidth:2,fill:true,fillColor:'#ffffff',fillOpacity:.25};
