@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.1';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,12 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.2.1',date:'2026-12-09',title:'Blueprint shapes and annotation tools',changes:[
+  'Added blueprint shapes: circles, triangles, squares, pentagons, hexagons, and octagons. Adjust size, rotation, border color and width, optional fill color, and fill opacity; drag shapes and their resize handles directly in the preview.',
+  'Expanded annotations with multiple leader lines and editable joints. Leader tails can attach to the text border or another leader line for branched callouts.',
+  'Annotation text now wraps across multiple lines and adjusts within its view bounds. Leader lines connect to the text box border, and arrowheads follow the final line segment.',
+  'Shapes and annotations have separate per-view visibility controls and coordinated selection. Their geometry and styling scale with export resolution and are included in blueprint output.'
+ ]},
  {version:'1.2.0',date:'2026-12-08',title:'Fleet Mode beta',changes:[
   'Added a dedicated Fleet workspace with a multi-model viewport, Fleet Asset Library, model Outliner, and Fleet Properties. Shared merged geometry improves multi-ship rendering performance while preserving model paint and surface detail.',
   'Import Fleet assets from XML files, folders, or the loaded model. Includes accurate model thumbnails, asset folders and right-click actions, plus an optional zero-thickness block filter beside the Fleet tab.',

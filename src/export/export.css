@@ -33,7 +33,12 @@
 .blueprint-annotation-add{display:flex;gap:5px;margin:8px 0;}.blueprint-annotation-add input[type=text]{width:auto;flex:1;}
 .blueprint-view-cards select[size]{width:100%;font-size:12px;}
 .blueprint-stage .blueprint-annotations{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none;}
-.blueprint-annotations [data-annotation]{pointer-events:all;cursor:move;touch-action:none;}
+.blueprint-stage .blueprint-shapes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.blueprint-annotations [data-annotation],.blueprint-shapes [data-shape]{pointer-events:all;cursor:move;touch-action:none;}
+.blueprint-shapes [data-shape=body]{pointer-events:visiblePainted;}.blueprint-shapes [data-shape=size]{cursor:nwse-resize;}
+.blueprint-annotations .blueprint-leader-hit{pointer-events:stroke;cursor:copy;}.blueprint-annotations [data-annotation=target]{cursor:crosshair;}
+.blueprint-annotation-joints{display:flex;align-items:center;gap:5px;margin:6px 0;font-size:12px;}.blueprint-annotation-joints>span{flex:1;}
+.blueprint-shape-add select{flex:1;}
 .blueprint-stage .blueprint-cube{z-index:2;}
 .blueprint-dialog .dialog-actions{padding:10px 16px;margin:0;border-top:1px solid #333;}.blueprint-dialog [hidden]{display:none!important;}
 @media(max-width:680px){.blueprint-body{grid-template-columns:1fr;}.blueprint-preview{position:static;grid-row:1;}.blueprint-preview img{max-height:24vh;}.blueprint-layout-map{display:none;}}

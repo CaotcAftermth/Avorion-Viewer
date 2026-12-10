@@ -2,6 +2,7 @@ import {icon} from '../icons.js';
 import {BLUEPRINT_CAMERAS,blueprintSettings,blueprintPanels,validateBlueprintSettings} from './image-options.js';
 import {blueprintCamera,orbitBlueprint,panBlueprint,frameBlueprint} from './blueprint-camera.js';
 import {mountAnnotationEditor} from './blueprint-annotation-editor.js';
+import {mountShapeEditor,SHAPE_DEFAULTS} from './blueprint-shape-editor.js';
 import {dragMode} from '../navigation.js';
 import {mountViewCube,selectCubeView,rotatePoleView} from '../view-cube.js';
 import {COPLANAR_DEFAULTS,coplanarSettings} from './coplanar-edges.js';
@@ -65,7 +66,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   const setCamera=value=>{if(multi())current().camera=value;else draft.camera=value;delete current().orientation;};
   const panels=()=>multi()?blueprintPanels(draft):[{...settings.single,camera:draft.camera,x:0,y:0,width:draft.width,height:draft.height}];
   const resets=[];
-  const defaults={'Blueprint views':'single','Model appearance':'lines','Blueprint page grid':true,'Blueprint title block':true,'Blueprint ship name':'','Left column width (%)':50,'Top row height (%)':50,'Dimension Cage':true,'Ship dimensions':false,'Dimensions font size':12,'View Annotations':true,'Annotation font size':18,'Annotation color':'#b8e0ff','Leader line':true,'Arrow at reference point':true};
+  const defaults={'Blueprint views':'single','Model appearance':'lines','Blueprint page grid':true,'Blueprint title block':true,'Blueprint ship name':'','Left column width (%)':50,'Top row height (%)':50,'Dimension Cage':true,'Ship dimensions':false,'Dimensions font size':12,'View Annotations':true,'Annotation font size':18,'Annotation color':'#b8e0ff','Leader line':true,'Arrow at reference point':true,'View Shapes':true,'Shape type':'circle','Shape size':SHAPE_DEFAULTS.size,'Border color':SHAPE_DEFAULTS.stroke,'Border width':SHAPE_DEFAULTS.strokeWidth,'Fill shape':SHAPE_DEFAULTS.fill,'Fill color':SHAPE_DEFAULTS.fillColor,'Fill opacity (%)':SHAPE_DEFAULTS.fillOpacity*100};
   defaults['Coplanar angle tolerance (degrees)']=COPLANAR_DEFAULTS.angle;defaults['Acceptable gap (model units)']=COPLANAR_DEFAULTS.gap;
   function factoryValue(label,type){
     if(Object.hasOwn(defaults,label))return defaults[label];
@@ -104,9 +105,12 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   field(splits,'Left column width (%)','number',settings.columnSplit*100,value=>settings.columnSplit=value/100,{min:20,max:80});
   field(splits,'Top row height (%)','number',settings.rowSplit*100,value=>settings.rowSplit=value/100,{min:20,max:80});
   const groups=el('div');groups.className='property-content blueprint-view-cards';controls.append(groups);
-  const annotations=mountAnnotationEditor(stage,{panels,views:()=>multi()?settings.views:[settings.single],selectView:selectActive,changed:()=>update()});
+  const editorViews=()=>multi()?settings.views:[settings.single];
+  // Shapes mount first so their overlay sits beneath annotation text and leaders.
+  const shapes=mountShapeEditor(stage,{panels,views:editorViews,selectView:selectActive,changed:()=>update(),onSelect:()=>annotations.deselect()});
+  const annotations=mountAnnotationEditor(stage,{panels,views:editorViews,selectView:selectActive,changed:()=>update(),onSelect:()=>shapes.deselect()});
   function rebuildViews(){
-    annotations.reset();groups.replaceChildren();viewFields=[];splits.hidden=!multi();
+    annotations.reset();shapes.reset();groups.replaceChildren();viewFields=[];splits.hidden=!multi();
     (multi()?settings.views:[settings.single]).forEach((view,i)=>{
       const group=el('details'),name=multi()?`View ${i+1}`:'View 1';group.className='panel';group.open=i===active;
       group.append(el('summary',multi()?`${name} - ${['top left','top right','bottom left','bottom right'][i]}`:name));
@@ -123,7 +127,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
       const fontSize=field(dimensionsGroup,'Dimensions font size','number',view.dimensionFontSize??12,value=>view.dimensionFontSize=value,{min:6,max:96});fontSize.disabled=!view.dimensions;
       fontSize.title='Font size relative to an 800-pixel view. Scales with export resolution.';
       dimensionsGroup.insertBefore(dimensions.closest('label'),cage.closest('label'));
-      annotations.mount(group,view,i,field,el);
+      annotations.mount(group,view,i,field,el);shapes.mount(group,view,i,field,el);
       viewFields.push({group,label,rotation,scale});groups.append(group);
     });
     syncNavigation();
@@ -152,7 +156,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     try{const p=panels()[active];Object.assign(selection.style,{left:`${p.x/draft.width*100}%`,top:`${p.y/draft.height*100}%`,width:`${p.width/draft.width*100}%`,height:`${p.height/draft.height*100}%`});selection.hidden=!multi();}catch{selection.hidden=true;}
   }
   function selectActive(index,reveal=true){
-    if(active!==index)annotations.selectView(index);active=index;
+    if(active!==index){annotations.selectView(index);shapes.selectView(index);}active=index;
     viewFields.forEach((fields,i)=>{fields.group.classList.toggle('blueprint-active-view',i===index);fields.group.open=i===index;});
     const group=viewFields[index]?.group;
     if(reveal&&group){group.open=true;if(!fullscreen){const top=group.getBoundingClientRect().top-controls.getBoundingClientRect().top+controls.scrollTop;if(top<controls.scrollTop||top+group.offsetHeight>controls.scrollTop+controls.clientHeight)controls.scrollTop=top;}}
@@ -163,7 +167,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     try{return panels().findIndex(p=>x>=p.x&&x<=p.x+p.width&&y>=p.y&&y<=p.y+p.height);}catch{return -1;}
   }
   stage.addEventListener('pointerdown',event=>{
-    if(event.target.closest('.view-cube,.blueprint-annotations'))return;
+    if(event.target.closest('.view-cube,.blueprint-annotations,.blueprint-shapes'))return;
     const mode=dragMode(event,tool,preferences);if(!['orbit','pan','zoom','move sheet'].includes(mode))return;
     const index=panelAt(event);if(index<0)return;event.preventDefault();selectActive(index);stage.focus();
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,mode,scrollX:stageFrame.scrollLeft,scrollY:stageFrame.scrollTop,before:structuredClone(current())};stage.setPointerCapture(event.pointerId);
@@ -202,7 +206,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     try{
       syncResets();updateCube(blueprintCamera(camera(),current(),source));
       const p=panels()[active];Object.assign(selection.style,{left:`${p.x/draft.width*100}%`,top:`${p.y/draft.height*100}%`,width:`${p.width/draft.width*100}%`,height:`${p.height/draft.height*100}%`});selection.hidden=!multi();
-      annotations.refresh();syncResets();
+      shapes.refresh();annotations.refresh();syncResets();
       status.textContent='Updating preview...';if(timer==null&&!rendering)timer=setTimeout(render,interactive?0:180);
     }catch(error){status.textContent=error.message;}
   }

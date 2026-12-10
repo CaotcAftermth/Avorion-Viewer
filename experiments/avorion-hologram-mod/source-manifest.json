@@ -1,0 +1,7 @@
+{
+  "nativeShader": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Avorion\\data\\shaders\\blocks\\hologram.frag",
+  "nativeSha256": "96faca65e858cba60339780b78cfca8d8f59d270eb5704ce5647e4f17b1bdf7b",
+  "testShader": "AVHologramTest/data/shaders/blocks/hologram.frag",
+  "inGameValidated": false,
+  "selfContainedFragment": true
+}
