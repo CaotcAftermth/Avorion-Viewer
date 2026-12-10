@@ -100,6 +100,36 @@ test('blueprint gestures remain independent and export normalized pan at any res
 });
 
 
+test('annotation leaders start on the text border, bend at joints and text wraps inside the view',async()=>{
+ const {annotationGeometry,validateAnnotations}=await import('../src/export/blueprint-annotations.js');
+ const measure=(text,size)=>text.length*size*.5,a={text:'Engine',fontSize:20,color:'#ffcc55',x:.1,y:.1,target:{x:.9,y:.9},leader:true,arrow:true};
+ const g=annotationGeometry(a,400,400,measure),{box}=g,onEdge=(v,edge)=>Math.abs(v-edge)<1e-9;
+ assert.ok(onEdge(g.start.x,box.right)||onEdge(g.start.y,box.bottom),'leader leaves through the text border');
+ assert.ok(g.start.y>g.y+g.size*.6,'leader no longer starts on the text centerline');
+ const left=annotationGeometry({...a,x:.5,y:.5,target:{x:.05,y:.52}},400,400,measure);assert.ok(onEdge(left.start.x,left.box.left));
+ const bent=annotationGeometry({...a,joints:[{x:.1,y:.8}]},400,400,measure);
+ assert.equal(bent.points.length,3);assert.deepEqual(bent.points[1],{x:40,y:320});assert.ok(onEdge(bent.start.y,bent.box.bottom),'first segment heads to the joint');
+ assert.ok(Math.abs(Math.atan2(bent.arrow[0].y-bent.arrow[1].y,bent.arrow[0].x-bent.arrow[1].x))<.5,'arrow follows the last segment');
+ const long=annotationGeometry({...a,x:.7,text:'Primary reactor coolant intake manifold'},400,400,measure);
+ assert.ok(long.lines.length>1,'long text wraps');assert.ok(long.x+long.textWidth<=400,'wrapped text stays inside the view');
+ const word=annotationGeometry({...a,x:0,text:'x'.repeat(120)},400,400,measure);assert.ok(word.lines.length>1&&word.textWidth<=400);
+ const bottom=annotationGeometry({...a,y:1,text:'Long text '.repeat(10)},400,400,measure);assert.ok(bottom.y+bottom.textHeight<=400);
+ assert.doesNotThrow(()=>validateAnnotations({annotations:[{...a,joints:[{x:.2,y:.3}]}]}));
+ for(const joints of [[{x:2,y:0}],Array(11).fill({x:.5,y:.5}),'x'])assert.throws(()=>validateAnnotations({annotations:[{...a,joints}]}));
+});
+
+test('blueprint shapes have bounded sizes, borders and colours',async()=>{
+ const {shapeGeometry,validateAnnotations,SHAPE_TYPES}=await import('../src/export/blueprint-annotations.js');
+ const s={type:'square',x:.5,y:.5,size:40,rotation:0,stroke:'#b8e0ff',strokeWidth:2,fill:true,fillColor:'#ffffff',fillOpacity:.25};
+ assert.deepEqual(SHAPE_TYPES.map(([type])=>type),['circle','triangle','square','pentagon','hexagon','octagon']);
+ for(const [type,sides] of [['triangle',3],['square',4],['pentagon',5],['hexagon',6],['octagon',8]])assert.equal(shapeGeometry({...s,type},400,400).points.length,sides);
+ const square=shapeGeometry(s,400,400);assert.ok(Math.abs(square.points[1].y-square.points[2].y)<1e-9,'squares sit flat');
+ assert.equal(shapeGeometry({...s,type:'circle'},800,800).r,80);
+ assert.doesNotThrow(()=>validateAnnotations({shapes:[s],shapesVisible:false}));
+ for(const patch of [{type:'star'},{size:1},{size:401},{strokeWidth:-1},{stroke:'red'},{fillOpacity:2},{x:1.5}])assert.throws(()=>validateAnnotations({shapes:[{...s,...patch}]}));
+ assert.throws(()=>validateAnnotations({shapes:Array(51).fill(s)}));
+});
+
 test('annotation coordinates and typography scale together, with bounded editable data',async()=>{
  const {annotationGeometry,validateAnnotations}=await import('../src/export/blueprint-annotations.js');
  const a={text:'Engine',fontSize:24,color:'#ffcc55',x:.1,y:.2,target:{x:.7,y:.8},leader:true,arrow:true};

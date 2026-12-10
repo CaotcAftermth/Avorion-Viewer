@@ -1,0 +1,59 @@
+import {serveWorkspace} from './local-route.mjs';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+await mkdir('test-results/images',{recursive:true});
+try{
+ const page=await browser.newPage({viewport:{width:1400,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await serveWorkspace(page);await page.goto('http://127.0.0.1:5173/src/');
+ await page.addStyleTag({url:'http://127.0.0.1:5173/src/export/export.css'});
+ await page.evaluate(async()=>{
+  const {openBlueprintDialog}=await import('/src/export/blueprint-dialog.js');
+  const {imageDefaults}=await import('/src/export/image-options.js');const {area}=await import('/src/layout.js');
+  const o=imageDefaults(area().view,800,600,'blueprint');
+  window.dialog=openBlueprintDialog(o,{sourceView:area().view,onApply:v=>window.applied=v,renderPreview:async()=>{const canvas=document.createElement('canvas');canvas.width=800;canvas.height=600;const c=canvas.getContext('2d');c.fillStyle='#10283f';c.fillRect(0,0,800,600);return {canvas};}});
+ });
+ await page.waitForFunction(()=>document.querySelector('.blueprint-stage canvas')?.hidden===false);
+ const d=page.locator('.blueprint-dialog');
+ await d.getByText('Annotations',{exact:true}).click();
+ await d.getByLabel('View 1 new annotation').fill('Main engine cluster with redundant reactor coolant intake manifold');
+ await d.getByRole('button',{name:'Add annotation to View 1'}).click();
+ const overlay=d.locator('.blueprint-annotations');
+ // drag text far right: must stay on screen
+ const t=overlay.getByRole('button',{name:'Move annotation 1 in view 1'});let b=await t.boundingBox();
+ await page.mouse.move(b.x+5,b.y+5);await page.mouse.down();await page.mouse.move(b.x+600,b.y+20,{steps:5});await page.mouse.up();
+ const stage=await d.locator('.blueprint-stage').boundingBox();b=await t.boundingBox();
+ assert.ok(b.x+b.width<=stage.x+stage.width+1,'text stays on sheet');assert.ok(await overlay.locator('tspan').count()>1,'long text wraps');
+ // add joint by dragging leader
+ const leader=overlay.locator('.blueprint-leader-hit');const pts=(await leader.getAttribute('points')).split(' ').map(p=>p.split(',').map(Number));
+ const r=await d.locator('.blueprint-stage').boundingBox(),sx=r.width/800,sy=r.height/600;
+ const mx=(pts[0][0]+pts[1][0])/2*sx+r.x,my=(pts[0][1]+pts[1][1])/2*sy+r.y;
+ await page.mouse.move(mx,my);await page.mouse.down();await page.mouse.move(mx-150,my+40,{steps:5});await page.mouse.up();
+ assert.equal(await overlay.locator('[data-annotation=joint]').count(),1);
+ await d.getByRole('button',{name:'Add leader joint in View 1'}).click();assert.equal(await overlay.locator('[data-annotation=joint]').count(),2);
+ // move reference point away from the centre
+ const ring=await overlay.locator('[data-annotation=target]').boundingBox();await page.mouse.move(ring.x+ring.width/2,ring.y+ring.height/2);await page.mouse.down();await page.mouse.move(r.x+r.width*.8,r.y+r.height*.85,{steps:4});await page.mouse.up();
+ // shapes
+ await d.getByText('Shapes',{exact:true}).click();
+ for(const type of ['circle','triangle','square','pentagon','hexagon','octagon']){
+  await d.getByLabel('View 1 new shape type').selectOption(type);await d.getByRole('button',{name:'Add shape to View 1'}).click();
+  await d.locator('.blueprint-shapes [data-shape=body]').last().evaluate(()=>0);
+  const i=['circle','triangle','square','pentagon','hexagon','octagon'].indexOf(type);
+  const s=await d.locator('.blueprint-shapes [data-shape=body]').nth(i).boundingBox();
+  await page.mouse.move(s.x+s.width/2,s.y+s.height/2);await page.mouse.down();await page.mouse.move(r.x+90+i*120,r.y+r.height*.55,{steps:4});await page.mouse.up();
+  if(i===3){await d.getByLabel('Fill shape',{exact:true}).check();}
+  if(i===5){await d.getByLabel('Border width',{exact:true}).fill('5');await d.getByLabel('Border color',{exact:true}).fill('#ffcc55');}
+ }
+ const h=await d.locator('[data-shape=size]').boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+30,h.y,{steps:3});await page.mouse.up();
+ assert.ok(Number(await d.getByLabel('Shape size',{exact:true}).inputValue())>40,'size handle resizes the shape');
+ await overlay.getByRole('button',{name:'Move annotation 1 in view 1'}).click();
+ await page.screenshot({path:'test-results/images/blueprint-annotation-shapes.png'});
+ await d.getByRole('button',{name:'Apply blueprint'}).click();
+ const applied=await page.evaluate(()=>window.applied.blueprintSettings.single);
+ assert.equal(applied.annotations[0].joints.length,2);assert.equal(applied.shapes.length,6);
+ // final render via canvas
+ await page.evaluate(async v=>{const {drawBlueprintAnnotations}=await import('/src/export/blueprint-annotations.js');const c=document.createElement('canvas');c.width=1600;c.height=1200;const x=c.getContext('2d');x.fillStyle='#10283f';x.fillRect(0,0,1600,1200);drawBlueprintAnnotations(x,v,1600,1200);const img=document.createElement('img');img.src=c.toDataURL();img.id='out';img.style='position:fixed;inset:0;width:800px;z-index:99';document.body.append(img);await img.decode();},applied);
+ await page.locator('#out').screenshot({path:'test-results/images/blueprint-annotation-shapes-export.png'});
+ assert.deepEqual(errors,[]);console.log('ok');
+}finally{await browser.close();}
