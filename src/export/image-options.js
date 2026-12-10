@@ -13,6 +13,7 @@ export function blueprintSettings(o={}){
 }
 export function validateBlueprintSettings(o){
   validateCoplanarSettings(o);
+  if(o.blueprintOutline!==undefined&&typeof o.blueprintOutline!=='boolean')throw Error('Invalid blueprint model outline setting.');
   const settings=blueprintSettings(o);
   for(const key of ['columnSplit','rowSplit'])if(!Number.isFinite(settings[key])||settings[key]<.2||settings[key]>.8)throw Error('Blueprint row and column sizes must be between 20% and 80%.');
   if(!Array.isArray(settings.views)||settings.views.length!==4||!settings.single)throw Error('Blueprint needs one single-view configuration and four multi-view configurations.');
@@ -21,6 +22,7 @@ export function validateBlueprintSettings(o){
     if(!view||!Number.isFinite(view.rotation)||view.rotation<-180||view.rotation>180)throw Error('Blueprint rotation must be between -180 and 180 degrees.');
     if(!Number.isFinite(view.scale)||view.scale<.25||view.scale>2)throw Error('Blueprint model scale must be between 25% and 200%.');
     if(view.orientation&&(!Number.isFinite(view.orientation.yaw)||!Number.isFinite(view.orientation.pitch)||Math.abs(view.orientation.pitch)>Math.PI/2))throw Error('Choose a valid blueprint camera orientation.');
+    if(view.projection!==undefined&&!['orthographic','perspective'].includes(view.projection))throw Error('Choose orthographic or perspective for each blueprint view.');
     if(view.pan&&['x','y'].some(axis=>!Number.isFinite(view.pan[axis])||Math.abs(view.pan[axis])>2))throw Error('Blueprint pan must stay within two panel widths or heights.');
   }
   if(settings.views.some(view=>!BLUEPRINT_CAMERAS.includes(view.camera)))throw Error('Choose a valid blueprint view orientation.');
@@ -33,7 +35,7 @@ export function imageDefaults(view,width=1200,height=800,type='viewport'){
     overlays:type==='viewport'&&d.showOverlays,gizmos:type==='viewport'&&d.showGizmo,selection:type==='viewport'&&d.outlineSelected,
     grid:type==='viewport'&&!!view.grid,labels:type==='viewport'&&d.showText,dimensions:type==='viewport'&&d.showModelDimensions,dimensionCage:true,
     projection:type==='blueprint'?'orthographic':'current',camera:type==='blueprint'?'isometric':'current',framing:type==='blueprint'?'fit':'contain',margin:.12,
-    blueprintStyle:'lines',blueprintCoplanarAngle:COPLANAR_DEFAULTS.angle,blueprintCoplanarGap:COPLANAR_DEFAULTS.gap,blueprintLayout:'single',pageGrid:type==='blueprint',titleBlock:type==='blueprint',shipName:'',budget:1025};
+    blueprintStyle:'lines',blueprintOutline:true,blueprintCoplanarAngle:COPLANAR_DEFAULTS.angle,blueprintCoplanarGap:COPLANAR_DEFAULTS.gap,blueprintLayout:'single',pageGrid:type==='blueprint',titleBlock:type==='blueprint',shipName:'',budget:1025};
 }
 export function imageFilename(name,type,format){
   const stem=String(name||'ship').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/,'').slice(0,100)||'ship';

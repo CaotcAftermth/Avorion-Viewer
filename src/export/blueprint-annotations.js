@@ -74,7 +74,10 @@ export function annotationGeometry(a,width,height,measure){
     if(resolved[k])return resolved[k];visiting.add(k);
     const spec=specs[k],joints=(spec.joints||[]).map(px),end=px(spec.target),next=joints[0]||end,snap=spec.snap;let start,snapped=false;
     if(snap?.to==='text'){start=boxExit(box,next);snapped=true;}
-    else if(snap?.to==='leader'&&Number.isInteger(snap.leader)&&specs[snap.leader]&&snap.leader!==k&&!visiting.has(snap.leader)&&(snap.leader>0||a.leader)){start=pointAlong(resolve(snap.leader).points,snap.t);snapped=true;}
+    else if((snap?.to==='leader'||snap?.to==='joint')&&Number.isInteger(snap.leader)&&specs[snap.leader]&&snap.leader!==k&&!visiting.has(snap.leader)&&(snap.leader>0||a.leader)){
+      const other=resolve(snap.leader),joint=snap.to==='joint'?other.joints[snap.joint]:null;
+      if(snap.to==='leader'||joint){start=joint?{...joint}:pointAlong(other.points,snap.t);snapped=true;}else start=spec.tail?px(spec.tail):boxExit(box,next);
+    }
     else start=spec.tail?px(spec.tail):boxExit(box,next);
     const points=[start,...joints,end];visiting.delete(k);
     return resolved[k]={start,joints,end,points,snapped,arrow:arrowHead(points,size)};
@@ -90,6 +93,7 @@ export function snapLeaderTail(a,g,k,q,radius){
     if(i===k||(i===0&&!a.leader))return;
     let owner=i,guard=0;while(owner>0&&a.leaders[owner-1].snap?.to==='leader'&&guard++<20){owner=a.leaders[owner-1].snap.leader;if(owner===k)return;}
     const startDistance=Math.hypot(leader.start.x-q.x,leader.start.y-q.y);consider(startDistance,{to:'leader',leader:i,t:0},leader.start,radius*.5);
+    leader.joints.forEach((j,joint)=>consider(Math.hypot(j.x-q.x,j.y-q.y),{to:'joint',leader:i,joint},j,radius*.5));
     const near=nearestAlong(leader.points,q);consider(near.distance,{to:'leader',leader:i,t:near.t},near.point);
   });
   const cx=Math.max(g.box.left,Math.min(g.box.right,q.x)),cy=Math.max(g.box.top,Math.min(g.box.bottom,q.y));
@@ -100,19 +104,33 @@ export function snapLeaderTail(a,g,k,q,radius){
 }
 export function shapeGeometry(s,width,height){
   const r=s.size*height/400,cx=s.x*width,cy=s.y*height,strokeWidth=s.strokeWidth*height/400;
-  if(s.type==='circle')return {cx,cy,r,strokeWidth,points:null};
+  if(s.type==='circle'){const path=`M ${cx-r} ${cy} A ${r} ${r} 0 1 1 ${cx+r} ${cy} A ${r} ${r} 0 1 1 ${cx-r} ${cy} Z`;return {cx,cy,r,strokeWidth,points:null,path};}
   // Even-sided shapes sit flat on their base; odd-sided shapes point upward.
   const n=SIDES[s.type],first=-Math.PI/2+(n%2?0:Math.PI/n)+(s.rotation||0)*Math.PI/180;
-  return {cx,cy,r,strokeWidth,points:Array.from({length:n},(_,i)=>({x:cx+r*Math.cos(first+i*2*Math.PI/n),y:cy+r*Math.sin(first+i*2*Math.PI/n)}))};
+  const points=Array.from({length:n},(_,i)=>({x:cx+r*Math.cos(first+i*2*Math.PI/n),y:cy+r*Math.sin(first+i*2*Math.PI/n)}));
+  return {cx,cy,r,strokeWidth,points,path:roundedPath(points,(s.cornerRadius||0)*height/400)};
+}
+// Closed polygon path with circular-arc corners; the radius shrinks where an
+// edge is too short to hold it.
+function roundedPath(points,radius){
+  if(!(radius>0))return 'M '+points.map(p=>`${p.x} ${p.y}`).join(' L ')+' Z';
+  const n=points.length,parts=[];
+  points.forEach((p,i)=>{
+    const prev=points[(i+n-1)%n],next=points[(i+1)%n],a={x:prev.x-p.x,y:prev.y-p.y},b={x:next.x-p.x,y:next.y-p.y};
+    const la=Math.hypot(a.x,a.y),lb=Math.hypot(b.x,b.y),angle=Math.acos(Math.max(-1,Math.min(1,(a.x*b.x+a.y*b.y)/(la*lb)))),tan=Math.tan(angle/2);
+    const cut=Math.min(radius/tan,la/2,lb/2),arc=cut*tan;
+    const p1={x:p.x+a.x/la*cut,y:p.y+a.y/la*cut},p2={x:p.x+b.x/lb*cut,y:p.y+b.y/lb*cut};
+    parts.push(`${i?'L':'M'} ${p1.x} ${p1.y} A ${arc} ${arc} 0 0 1 ${p2.x} ${p2.y}`);
+  });
+  return parts.join(' ')+' Z';
 }
 export function drawBlueprintShapes(ctx,view,width,height){
   if(view.shapesVisible===false)return;
   ctx.save();ctx.lineJoin='miter';
   for(const s of view.shapes||[]){
-    const g=shapeGeometry(s,width,height);ctx.beginPath();
-    if(g.points){g.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();}else ctx.arc(g.cx,g.cy,g.r,0,Math.PI*2);
-    if(s.fill){ctx.globalAlpha=s.fillOpacity;ctx.fillStyle=s.fillColor;ctx.fill();ctx.globalAlpha=1;}
-    if(g.strokeWidth>0){ctx.strokeStyle=s.stroke;ctx.lineWidth=g.strokeWidth;ctx.stroke();}
+    const g=shapeGeometry(s,width,height),path=new Path2D(g.path);
+    if(s.fill){ctx.globalAlpha=s.fillOpacity;ctx.fillStyle=s.fillColor;ctx.fill(path);ctx.globalAlpha=1;}
+    if(g.strokeWidth>0){ctx.strokeStyle=s.stroke;ctx.lineWidth=g.strokeWidth;ctx.stroke(path);}
   }ctx.restore();
 }
 export function drawBlueprintAnnotations(ctx,view,width,height){
@@ -148,7 +166,8 @@ function validJoints(joints){return Array.isArray(joints)&&joints.length<=MAX_JO
 function validLeader(l,i,count){
   if(!l||!l.target||!unit(l.target.x)||!unit(l.target.y)||!l.tail||!unit(l.tail.x)||!unit(l.tail.y)||(l.joints!==undefined&&!validJoints(l.joints)))return false;
   if(l.snap===undefined||l.snap.to==='text')return true;
-  return l.snap.to==='leader'&&Number.isInteger(l.snap.leader)&&l.snap.leader>=0&&l.snap.leader<=count&&l.snap.leader!==i+1&&unit(l.snap.t);
+  if(!Number.isInteger(l.snap.leader)||l.snap.leader<0||l.snap.leader>count||l.snap.leader===i+1)return false;
+  return l.snap.to==='leader'?unit(l.snap.t):l.snap.to==='joint'&&Number.isInteger(l.snap.joint)&&l.snap.joint>=0&&l.snap.joint<MAX_JOINTS;
 }
 function validateShapes(view){
   if(view.shapes===undefined)return;
@@ -156,6 +175,6 @@ function validateShapes(view){
   for(const s of view.shapes){
     if(!s||!SHAPE_TYPES.some(([type])=>type===s.type)||!unit(s.x)||!unit(s.y))throw Error('Shapes must stay inside their view box.');
     if(!Number.isFinite(s.size)||s.size<2||s.size>400||!Number.isFinite(s.rotation)||Math.abs(s.rotation)>180||!Number.isFinite(s.strokeWidth)||s.strokeWidth<0||s.strokeWidth>20
-      ||!HEX.test(s.stroke)||typeof s.fill!=='boolean'||!HEX.test(s.fillColor)||!Number.isFinite(s.fillOpacity)||s.fillOpacity<0||s.fillOpacity>1)throw Error('Invalid shape size, border or color.');
+      ||(s.cornerRadius!==undefined&&(!Number.isFinite(s.cornerRadius)||s.cornerRadius<0||s.cornerRadius>200))||!HEX.test(s.stroke)||typeof s.fill!=='boolean'||!HEX.test(s.fillColor)||!Number.isFinite(s.fillOpacity)||s.fillOpacity<0||s.fillOpacity>1)throw Error('Invalid shape size, border or color.');
   }
 }

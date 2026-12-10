@@ -36,7 +36,7 @@ export function imageView(snapshot,o){
   if(o.type==='blueprint'){
     const settings=o.blueprintView??blueprintSettings(o).single;
     Object.assign(view,blueprintCamera(o.camera,{...settings,rotation:o.blueprintRotation??settings.rotation},snapshot.view));
-    Object.assign(d,{blueprint:o.blueprintStyle!=='shaded',blueprintAttachmentOutline:o.blueprintStyle!=='shaded',shading:'SOLID',xray:false,ambientOnly:false,shadows:false,dof:false,objectOutline:true,outlineColor:'#b8e0ff',wireOverlay:false,wireThreshold:.85});
+    Object.assign(d,{blueprint:o.blueprintStyle!=='shaded',blueprintAttachmentOutline:o.blueprintStyle!=='shaded',shading:'SOLID',xray:false,ambientOnly:false,shadows:false,dof:false,objectOutline:o.blueprintStyle!=='shaded'||o.blueprintOutline!==false,outlineColor:'#b8e0ff',wireOverlay:false,wireThreshold:.85});
     d.blueprintCoplanar=o.blueprintStyle==='coplanar'?coplanarSettings(o):null;
     // Geometry supplies the contours too: a screen-space outline would redraw
     // the very narrow gap boundaries this mode deliberately suppresses.
@@ -98,7 +98,6 @@ async function renderImage(snapshot,options,{signal,onProgress,overlays,forcedLi
   try{
     check(signal);onProgress(0,'Preparing image and local assets…');if(!renderOwner){await beginImageRender(owner,signal);acquired=true;}check(signal);
     if(o.type==='blueprint'){
-      if(o.background!=='transparent'){ctx.fillStyle=o.backgroundColor;ctx.fillRect(0,0,o.width,o.height);}
       drawBlueprintPage(ctx,o,snapshot,o.width,o.height);
     }
     const sheet=o,multi=sheet.type==='blueprint'&&sheet.blueprintLayout==='multi';

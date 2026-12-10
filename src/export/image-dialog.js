@@ -11,6 +11,7 @@ import {openBlueprintDialog} from './blueprint-dialog.js';
 import { reportError } from '../app-log.js';
 import {ringForProgress} from '../loading-indicator.js';
 import {attachRestoreDefault} from '../restore-default.js';
+import {icon} from '../icons.js';
 
 export function mountImageExport(host,scene,sourceView,context={}){
   const view=sourceView||area().view,canvas=context.canvas;
@@ -102,7 +103,10 @@ export function mountImageExport(host,scene,sourceView,context={}){
   controls.append(goals,goalHint);
   field('type','Export type','select',[['viewport','Current viewport'],['transparent',context.entityName?'Transparent '+context.entityName:'Transparent ship'],['blueprint','Blueprint'],...(!context.entityName||context.turntableOnly?[['turntable','Turntable GIF']]:[])]);
   if(context.entityName){fields.type.options[0].textContent='Rendered still';if(context.turntableOnly)fields.type.closest('label').hidden=true;}
-  const customize=el('button','Customize blueprint...');customize.type='button';customize.onclick=customizeBlueprint;controls.append(customize);
+  const customize=el('button');customize.type='button';customize.className='export-action-button';customize.innerHTML=icon('settings');customize.append(el('span','Customize blueprint...'));customize.onclick=customizeBlueprint;
+  // Button and preset rows line up with the input column, right-aligned under it.
+  const actionRow=child=>{const row=el('div');row.className='export-field export-action-row';const slot=el('span');slot.className='restore-slot';slot.setAttribute('aria-hidden','true');row.append(el('span'),child,slot);controls.append(row);return row;};
+  actionRow(customize);
   function customizeBlueprint(){
     if(disposed||blueprintDialog||options.type!=='blueprint'||busy&&!previewing)return;
     clearTimeout(timer);pending=null;if(previewing)controller?.abort();
@@ -124,7 +128,7 @@ export function mountImageExport(host,scene,sourceView,context={}){
   const fps=field('fps','Frames per second','number');fps.min=5;fps.max=30;fps.step=1;
   field('direction','Rotation direction','select',[['clockwise','Clockwise'],['counterclockwise','Counterclockwise']]);
   const presets=el('select');presets.setAttribute('aria-label','Resolution preset');for(const [v,t] of [['','Resolution preset...'],['viewport','Viewport size'],['1920x1080','Full HD - 1920 x 1080'],['2560x1440','2K / QHD - 2560 x 1440'],['2048x1080','2K / DCI - 2048 x 1080'],['3840x2160','4K / UHD - 3840 x 2160'],['4096x4096','4096 x 4096']])presets.add(new Option(t,v));
-  presets.onchange=()=>{if(!presets.value)return;[options.width,options.height]=presets.value==='viewport'?[size.width,size.height]:presets.value.split('x').map(Number);constrain();invalidate();sync();};controls.append(presets);
+  presets.onchange=()=>{if(!presets.value)return;[options.width,options.height]=presets.value==='viewport'?[size.width,size.height]:presets.value.split('x').map(Number);constrain();invalidate();sync();};actionRow(presets);
   for(const key of ['width','height']){const input=field(key,key==='width'?'Width (pixels)':'Height (pixels)','number');input.min=1;input.max=32768;input.step=1;}
   const aspect=el('input');aspect.type='checkbox';aspect.checked=true;const aspectLabel=el('label',' Lock aspect ratio ');aspectLabel.prepend(aspect);controls.append(aspectLabel);
   field('supersampling','Supersampling','select',[[1,'1×'],[2,'2× per axis'],[4,'4× per axis']]);
@@ -155,7 +159,7 @@ export function mountImageExport(host,scene,sourceView,context={}){
     const turntable=options.type==='turntable',locked=busy&&!previewing;
     for(const [key,input] of Object.entries(fields)){if(input.type==='checkbox')input.checked=options[key];else input.value=options[key];input.disabled=locked;}
     fields.dimensions.closest('label').hidden=options.type==='blueprint';fields.dimensionCage.closest('label').hidden=!options.dimensions||options.type==='blueprint';fields.dimensionCage.disabled=locked||!options.dimensions;
-    customize.hidden=options.type!=='blueprint';customize.disabled=locked;
+    customize.closest('.export-action-row').hidden=options.type!=='blueprint';customize.disabled=locked;
     for(const key of ['gizmos','labels','grid'])fields[key].disabled=locked||options.type==='blueprint';
     margin.disabled=locked||options.framing!=='fit'&&options.camera==='current';
     fields.backgroundColor.disabled=locked||options.background==='viewport';

@@ -64,9 +64,29 @@ export function mountAnnotationEditor(stage,{panels,views,selectView,changed,onS
       const s=leader.points[i],e=leader.points[i+1],dx=e.x-s.x,dy=e.y-s.y,t=Math.max(0,Math.min(1,((q.x-s.x)*dx+(q.y-s.y)*dy)/(dx*dx+dy*dy||1)));
       const d=Math.hypot(s.x+dx*t-q.x,s.y+dy*t-q.y);if(d<distance){distance=d;at=i;}
     }
-    spec.joints.splice(at,0,point);return at;
+    spec.joints.splice(at,0,point);remapJointSnaps(a,index,k,j=>j>=at?j+1:j);return at;
   }
-  function removeJoint(a,k,joint){const spec=leaderSpec(a,k);if(!spec?.joints?.length)return;spec.joints.splice(joint>=0?joint:spec.joints.length-1,1);if(!spec.joints.length)delete spec.joints;}
+  function removeJoint(a,k,joint,index=selectedView){
+    const spec=leaderSpec(a,k);if(!spec?.joints?.length)return;const at=joint>=0?joint:spec.joints.length-1;
+    remapJointSnaps(a,index,k,j=>j===at?-1:j>at?j-1:j);spec.joints.splice(at,1);if(!spec.joints.length)delete spec.joints;
+  }
+  // Keep leaders attached to leader k's joints when its joints are renumbered;
+  // a leader whose joint goes away stays where it is now.
+  function remapJointSnaps(a,index,k,map){
+    if(!a.leaders?.some(l=>l.snap?.to==='joint'&&l.snap.leader===k))return;
+    const p=panels()[index],g=geometry(a,p);
+    a.leaders.forEach((l,i)=>{
+      if(l.snap?.to!=='joint'||l.snap.leader!==k)return;
+      const next=map(l.snap.joint);if(next>=0){l.snap.joint=next;return;}
+      l.tail={x:clamp(g.leaders[i+1].start.x/p.width),y:clamp(g.leaders[i+1].start.y/p.height)};delete l.snap;
+    });
+  }
+  function disconnect(a,index,k){
+    const l=a.leaders?.[k-1];if(!l?.snap)return;const p=panels()[index],g=geometry(a,p),start=g.leaders[k].start;
+    // Step the free end slightly towards the reference ring so it is visibly loose.
+    const end=g.leaders[k].end,length=Math.hypot(end.x-start.x,end.y-start.y)||1,step=Math.min(length*.25,p.height*.04);
+    l.tail={x:clamp((start.x+(end.x-start.x)/length*step)/p.width),y:clamp((start.y+(end.y-start.y)/length*step)/p.height)};delete l.snap;
+  }
   function addLeader(a,index){
     a.leaders??=[];if(a.leaders.length>=MAX_LEADERS)return -1;
     const p=panels()[index],offset=.08,target={x:clamp(a.target.x+offset*p.height/p.width),y:clamp(a.target.y+offset)};
@@ -79,7 +99,7 @@ export function mountAnnotationEditor(stage,{panels,views,selectView,changed,onS
     const p=panels()[index],g=geometry(a,p);
     a.leaders.forEach((l,i)=>{l.tail={x:clamp(g.leaders[i+1].start.x/p.width),y:clamp(g.leaders[i+1].start.y/p.height)};});
     a.leaders.splice(k-1,1);
-    for(const l of a.leaders)if(l.snap?.to==='leader'){if(l.snap.leader===k)delete l.snap;else if(l.snap.leader>k)l.snap.leader--;}
+    for(const l of a.leaders)if(l.snap?.to==='leader'||l.snap?.to==='joint'){if(l.snap.leader===k)delete l.snap;else if(l.snap.leader>k)l.snap.leader--;}
     if(!a.leaders.length)delete a.leaders;
   }
   svg.addEventListener('pointerdown',event=>{
@@ -117,14 +137,36 @@ export function mountAnnotationEditor(stage,{panels,views,selectView,changed,onS
   svg.addEventListener('lostpointercapture',()=>{drag=null;});
   svg.addEventListener('dblclick',event=>{
     const hit=event.target.closest('[data-annotation=joint]');if(!hit)return;event.preventDefault();event.stopPropagation();
-    const index=Number(hit.dataset.view),item=Number(hit.dataset.item),leader=Number(hit.dataset.leader||0);removeJoint(views()[index].annotations[item],leader,Number(hit.dataset.joint));select(index,item,leader);changed();
+    const index=Number(hit.dataset.view),item=Number(hit.dataset.item),leader=Number(hit.dataset.leader||0);removeJoint(views()[index].annotations[item],leader,Number(hit.dataset.joint),index);select(index,item,leader);changed();
   });
   svg.addEventListener('keydown',event=>{
     const hit=event.target.closest('[data-annotation]');if(!hit)return;
     const index=Number(hit.dataset.view),item=Number(hit.dataset.item),leader=Number(hit.dataset.leader||0),joint=hit.dataset.annotation==='joint'?Number(hit.dataset.joint):-1;
     if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();select(index,item,leader,joint);}
-    else if(joint>=0&&(event.key==='Delete'||event.key==='Backspace')){event.preventDefault();event.stopPropagation();removeJoint(views()[index].annotations[item],leader,joint);select(index,item,leader);changed();}
+    else if(joint>=0&&(event.key==='Delete'||event.key==='Backspace')){event.preventDefault();event.stopPropagation();removeJoint(views()[index].annotations[item],leader,joint,index);select(index,item,leader);changed();}
   });
+  function addAnnotation(index,at,text='New annotation'){
+    const view=views()[index];view.annotations??=[];if(view.annotations.length>=50)return;
+    const x=clamp(at?.x??.08),y=clamp(at?.y??.12);
+    view.annotations.push({text,fontSize:18,color:'#b8e0ff',x,y,target:{x:clamp(x+.15),y:clamp(y+.2)},leader:true,arrow:true});
+    select(index,view.annotations.length-1);changed();editors.get(index)?.focusText();
+  }
+  function deleteAnnotation(index,item){views()[index].annotations.splice(item,1);select(index,-1);changed();}
+  // Right-click menu entries over annotation text or a leader, otherwise null.
+  function contextMenu(event){
+    const hit=event.target.closest?.('[data-annotation]');if(!hit)return null;
+    const index=Number(hit.dataset.view),item=Number(hit.dataset.item),a=views()[index].annotations[item],kind=hit.dataset.annotation,k=Number(hit.dataset.leader||0);
+    const addLeaderItem={label:'Add leader line',disabled:(a.leaders?.length||0)>=MAX_LEADERS,action:()=>{const added=addLeader(a,index);if(added>0)select(index,item,added);changed();}};
+    if(kind==='text'){select(index,item);return {title:a.text||`Annotation ${item+1}`,items:[addLeaderItem,null,{label:'Delete annotation',action:()=>deleteAnnotation(index,item)}]};}
+    select(index,item,k);
+    const name=k?`Leader line ${k+1}`:'Main leader line';
+    return {title:name,items:[
+      {label:'Disconnect',disabled:!k||!a.leaders[k-1].snap,action:()=>{disconnect(a,index,k);select(index,item,k);changed();}},
+      {label:'Add joint',disabled:(leaderSpec(a,k).joints?.length||0)>=MAX_JOINTS,action:()=>{const joint=addJoint(a,index,k);select(index,item,k,joint);changed();}},
+      addLeaderItem,null,
+      {label:'Delete leader line',action:()=>{if(k)removeLeader(a,index,k);else a.leader=false;select(index,item,k?0:(a.leaders?.length?1:0));changed();}}]};
+  }
+  const addItems=(index,at)=>[{label:'Add annotation',disabled:(views()[index].annotations?.length||0)>=50,action:()=>addAnnotation(index,at)}];
   function mount(host,view,index,field,el){
     const title=`View ${index+1}`,section=el('details');section.className='blueprint-subsection';section.append(el('summary','Annotations'));host.append(section);
     const list=el('select'),newText=el('input'),add=el('button','Add annotation'),row=el('div');row.className='blueprint-annotation-add';
@@ -149,7 +191,7 @@ export function mountAnnotationEditor(stage,{panels,views,selectView,changed,onS
     addLeaderButton.onclick=()=>{const a=item();if(!a)return;const k=addLeader(a,index);if(k>0)select(index,local,k);changed();};
     removeLeaderButton.onclick=()=>{const a=item();if(!a||!selectedLeader)return;removeLeader(a,index,selectedLeader);select(index,local,0);changed();};
     addJointButton.onclick=()=>{const a=item();if(!a)return;const joint=addJoint(a,index,selectedLeader);if(joint>=0)select(index,local,selectedLeader,joint);changed();};
-    removeJointButton.onclick=()=>{const a=item();if(!a)return;removeJoint(a,selectedLeader,selectedJoint);select(index,local,selectedLeader);changed();};
+    removeJointButton.onclick=()=>{const a=item();if(!a)return;removeJoint(a,selectedLeader,selectedJoint,index);select(index,local,selectedLeader);changed();};
     function sync(){
       local=selectedView===index?selected:-1;
       list.replaceChildren();view.annotations.forEach((a,i)=>list.add(new Option(a.text||'(empty)',i)));list.value=local;
@@ -170,12 +212,12 @@ export function mountAnnotationEditor(stage,{panels,views,selectView,changed,onS
     newText.oninput=()=>{if(item())select(index,-1);};
     newText.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();select(index,-1);add.click();}};
     add.onclick=()=>{if(item()){view.annotations.splice(local,1);select(index,-1);changed();return;}if(!newText.value.trim()||view.annotations.length>=50)return;view.annotations.push({text:newText.value,fontSize:18,color:'#b8e0ff',x:.08,y:.12,target:{x:.5,y:.5},leader:true,arrow:true});newText.value='';select(index,view.annotations.length-1);changed();};
-    list.onchange=()=>select(index,Number(list.value));editors.set(index,{sync,reveal(){
+    list.onchange=()=>select(index,Number(list.value));editors.set(index,{sync,focusText(){text.focus();text.select();},reveal(){
       section.open=true;const inspector=host.closest('.blueprint-sidebar');
       if(inspector?.offsetParent){const bounds=inspector.getBoundingClientRect(),rect=section.getBoundingClientRect();if(rect.top<bounds.top||rect.bottom>bounds.bottom)inspector.scrollTop+=rect.top-bounds.top;}
     }});sync();
     section.append(el('p','Drag text to position it and a dashed ring to set its reference point. Add leader line places another ring with a short line; drag that line\'s free end onto another leader or the text to join it. Drag any leader to bend it at a new joint; double-click a joint to remove it.'));
   }
-  return {mount,refresh,deselect(){if(selected<0)return;selected=-1;selectedLeader=0;selectedJoint=-1;for(const editor of editors.values())editor.sync();refresh();},
+  return {mount,refresh,contextMenu,addItems,deselect(){if(selected<0)return;selected=-1;selectedLeader=0;selectedJoint=-1;for(const editor of editors.values())editor.sync();refresh();},
     reset(){editors.clear();selected=-1;selectedLeader=0;selectedJoint=-1;selectedView=0;},selectView(index){selectedView=index;selected=-1;selectedLeader=0;selectedJoint=-1;for(const editor of editors.values())editor.sync();refresh();}};
 }

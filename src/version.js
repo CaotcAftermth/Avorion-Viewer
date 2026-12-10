@@ -2,7 +2,7 @@
 // stable release. Bump MAJOR for changes that break saved projects or established
 // workflows, MINOR for new features, PATCH for fixes.
 // Keep package.json "version" in step (tests/version.test.mjs checks it).
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.2.2';
 // The 0.x pre-releases each added one feature area; the About dialog lists them.
 export const FEATURE_AREAS = [
   ['0.1', 'Workspace', 'Blender-style tiled areas, workspaces, menus, maximize and focus mode'],
@@ -33,6 +33,14 @@ export const STABLE_RELEASE_HIGHLIGHTS = [
  'Sphinx user manual, responsive navigation, workflow references, feedback reporting, and export validation.'
 ];
 export const RELEASE_NOTES = [
+ {version:'1.2.2',date:'2026-12-10',title:'Blueprint editing and presentation refinements',changes:[
+  'Added right-click blueprint menus for creating annotations and shapes, editing leader lines and joints, disconnecting callouts, scaling or rotating shapes, and deleting selected elements.',
+  'Leader tails can snap directly to another leader joint. Joint insertions and removals update connected callouts; connections whose target is removed retain their current position.',
+  'Added adjustable corner rounding for polygon shapes, with rounded geometry shared by the preview and exported blueprint.',
+  'Blueprint views can switch independently between orthographic and perspective projection. Shaded blueprints now include an optional model silhouette outline.',
+  'Blueprint sheet and title-block backgrounds now follow the selected background. Title blocks use the view name and display dimension units only when dimensions are enabled, matching the selected meters or block units.',
+  'Refined export controls with a settings icon for Customize blueprint and aligned customization and resolution-preset rows with the input column.'
+ ]},
  {version:'1.2.1',date:'2026-12-09',title:'Blueprint shapes and annotation tools',changes:[
   'Added blueprint shapes: circles, triangles, squares, pentagons, hexagons, and octagons. Adjust size, rotation, border color and width, optional fill color, and fill opacity; drag shapes and their resize handles directly in the preview.',
   'Expanded annotations with multiple leader lines and editable joints. Leader tails can attach to the text border or another leader line for branched callouts.',
