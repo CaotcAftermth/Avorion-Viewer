@@ -58,10 +58,35 @@ try{
  const h=await d.locator('[data-shape=size]').boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+30,h.y,{steps:3});await page.mouse.up();
  assert.ok(Number(await d.getByLabel('Shape size',{exact:true}).inputValue())>40,'size handle resizes the shape');
  await overlay.getByRole('button',{name:'Move annotation 1 in view 1'}).click();
- await page.screenshot({path:'test-results/images/blueprint-annotation-shapes.png'});await page.screenshot({path:'/tmp/chk/editor2.png'});
+ await page.screenshot({path:'test-results/images/blueprint-annotation-shapes.png'});
+ // selected shape turns Add into Delete
+ await d.getByLabel('View 1 shapes',{exact:true}).selectOption('0');assert.ok(await d.getByRole('button',{name:'Delete shape from View 1',exact:true}).isVisible());
+ await d.getByLabel('Corner radius',{exact:true}).evaluate(el=>el.closest('label').hidden).then(hidden=>assert.ok(hidden,'circles have no corner radius'));
+ await d.getByLabel('View 1 shapes',{exact:true}).selectOption('2');await d.getByLabel('Corner radius',{exact:true}).fill('12');
+ assert.ok((await d.locator('.blueprint-shapes path[data-shape=body]').nth(2).getAttribute('d')).includes(' A '),'square corners are rounded');
+ // right-click a shape: rotate interactively, click to keep
+ const sq=await d.locator('.blueprint-shapes [data-shape=body]').nth(2).boundingBox(),scx=sq.x+sq.width/2,scy=sq.y+sq.height/2;
+ await page.mouse.click(scx+sq.width*.45,scy,{button:'right'});const menu=d.locator('.blueprint-context-menu');
+ assert.deepEqual(await menu.getByRole('menuitem').allTextContents(),['Scale','Rotate','Delete shape']);
+ await menu.getByRole('menuitem',{name:'Rotate'}).click();await page.mouse.move(scx,scy+sq.height*.45,{steps:4});await page.mouse.click(scx,scy+sq.height*.45);
+ const rotated=Number(await d.getByLabel('Shape rotation (degrees)',{exact:true}).inputValue());assert.ok(Math.abs(rotated)>30,'rotate follows the pointer: '+rotated);
+ // right-click empty sheet: add annotation there
+ await page.mouse.click(r.x+r.width*.3,r.y+r.height*.2,{button:'right'});
+ assert.ok((await menu.getByRole('menuitem').allTextContents()).includes('Add annotation'));await menu.getByRole('menuitem',{name:'Add annotation'}).click();
+ assert.equal(await overlay.locator('text').count(),2);
+ // right-click the joined extra leader: disconnect
+ await overlay.getByRole('button',{name:'Move annotation 1 in view 1'}).click();
+ const tail=await overlay.getByRole('button',{name:'Move leader 2 free end',exact:true}).boundingBox();
+ await page.mouse.click(tail.x+tail.width/2,tail.y+tail.height/2,{button:'right'});
+ assert.equal(await menu.getAttribute('aria-label'),'Leader line 2');await menu.getByRole('menuitem',{name:'Disconnect'}).click();
+ // projection toggle and shaded-model outline option
+ await d.getByRole('button',{name:/^Projection: orthographic/}).click();assert.ok(await d.getByRole('button',{name:/^Projection: perspective/}).isVisible());
+ assert.ok(await d.getByLabel('Model outline',{exact:true}).isHidden());await d.getByLabel('Model appearance',{exact:true}).selectOption('shaded');assert.ok(await d.getByLabel('Model outline',{exact:true}).isVisible());
+ await d.getByLabel('Model outline',{exact:true}).uncheck();
+ await overlay.getByRole('button',{name:'Move annotation 1 in view 1'}).click();await page.screenshot({path:'/tmp/chk/editor3.png'});
  await d.getByRole('button',{name:'Apply blueprint'}).click();
- const applied=await page.evaluate(()=>window.applied.blueprintSettings.single);
- assert.equal(applied.annotations[0].joints.length,2);assert.deepEqual(applied.annotations[0].leaders[0].snap,{to:'leader',leader:0,t:0});assert.equal(applied.shapes.length,6);
+ const applied=await page.evaluate(()=>({...window.applied.blueprintSettings.single,single:window.applied.blueprintSettings.single,outline:window.applied.blueprintOutline}));assert.equal(applied.outline,false);
+ assert.equal(applied.annotations[0].joints.length,2);assert.equal(applied.annotations[0].leaders[0].snap,undefined,'disconnected');assert.equal(applied.single.projection,'perspective');assert.equal(applied.shapes.length,6);
  // final render via canvas
  await page.evaluate(async v=>{const {drawBlueprintAnnotations}=await import('/src/export/blueprint-annotations.js');const c=document.createElement('canvas');c.width=1600;c.height=1200;const x=c.getContext('2d');x.fillStyle='#10283f';x.fillRect(0,0,1600,1200);drawBlueprintAnnotations(x,v,1600,1200);const img=document.createElement('img');img.src=c.toDataURL();img.id='out';img.style='position:fixed;inset:0;width:800px;z-index:99';document.body.append(img);await img.decode();},applied);
  await page.locator('#out').screenshot({path:'test-results/images/blueprint-annotation-shapes-export.png'});

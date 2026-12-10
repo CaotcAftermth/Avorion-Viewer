@@ -137,6 +137,20 @@ test('extra leader lines start free, at the text or along another leader, and sn
  for(const leaders of [[{target:{x:2,y:0},tail:{x:0,y:0}}],[{target:{x:.5,y:.5}}],[{target:{x:.5,y:.5},tail:{x:0,y:0},snap:{to:'leader',leader:1,t:0}}],Array(11).fill(a.leaders[0])])assert.throws(()=>validateAnnotations({annotations:[{...a,leaders}]}));
 });
 
+test('leader tails snap to joints, shapes round their corners',async()=>{
+ const {annotationGeometry,snapLeaderTail,validateAnnotations,shapeGeometry}=await import('../src/export/blueprint-annotations.js');
+ const measure=(text,size)=>text.length*size*.5,a={text:'Engine',fontSize:20,color:'#ffcc55',x:.1,y:.1,target:{x:.9,y:.9},joints:[{x:.5,y:.2}],leader:true,arrow:true,
+  leaders:[{target:{x:.2,y:.9},tail:{x:0,y:0},snap:{to:'joint',leader:0,joint:0}}]};
+ const g=annotationGeometry(a,400,400,measure);assert.deepEqual(g.leaders[1].start,{x:200,y:80});
+ assert.deepEqual(snapLeaderTail(a,g,1,{x:203,y:82},10).snap,{to:'joint',leader:0,joint:0});
+ assert.deepEqual(annotationGeometry({...a,joints:undefined},400,400,measure).leaders[1].start,{x:0,y:0},'a missing joint falls back to the stored tail');
+ assert.doesNotThrow(()=>validateAnnotations({annotations:[a]}));
+ assert.throws(()=>validateAnnotations({annotations:[{...a,leaders:[{...a.leaders[0],snap:{to:'joint',leader:0,joint:-1}}]}]}));
+ const s={type:'hexagon',x:.5,y:.5,size:40,rotation:0,stroke:'#b8e0ff',strokeWidth:2,fill:false,fillColor:'#ffffff',fillOpacity:.25};
+ assert.ok(!shapeGeometry(s,400,400).path.includes(' A '));assert.equal((shapeGeometry({...s,cornerRadius:10},400,400).path.match(/ A /g)||[]).length,6);
+ assert.doesNotThrow(()=>validateAnnotations({shapes:[{...s,cornerRadius:10}]}));for(const cornerRadius of [-1,201,NaN])assert.throws(()=>validateAnnotations({shapes:[{...s,cornerRadius}]}));
+});
+
 test('blueprint shapes have bounded sizes, borders and colours',async()=>{
  const {shapeGeometry,validateAnnotations,SHAPE_TYPES}=await import('../src/export/blueprint-annotations.js');
  const s={type:'square',x:.5,y:.5,size:40,rotation:0,stroke:'#b8e0ff',strokeWidth:2,fill:true,fillColor:'#ffffff',fillOpacity:.25};

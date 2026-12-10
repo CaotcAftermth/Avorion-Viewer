@@ -3,6 +3,7 @@ import {BLUEPRINT_CAMERAS,blueprintSettings,blueprintPanels,validateBlueprintSet
 import {blueprintCamera,orbitBlueprint,panBlueprint,frameBlueprint} from './blueprint-camera.js';
 import {mountAnnotationEditor} from './blueprint-annotation-editor.js';
 import {mountShapeEditor,SHAPE_DEFAULTS} from './blueprint-shape-editor.js';
+import {showBlueprintMenu,closeBlueprintMenu} from './blueprint-context-menu.js';
 import {dragMode} from '../navigation.js';
 import {mountViewCube,selectCubeView,rotatePoleView} from '../view-cube.js';
 import {COPLANAR_DEFAULTS,coplanarSettings} from './coplanar-edges.js';
@@ -66,7 +67,7 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   const setCamera=value=>{if(multi())current().camera=value;else draft.camera=value;delete current().orientation;};
   const panels=()=>multi()?blueprintPanels(draft):[{...settings.single,camera:draft.camera,x:0,y:0,width:draft.width,height:draft.height}];
   const resets=[];
-  const defaults={'Blueprint views':'single','Model appearance':'lines','Blueprint page grid':true,'Blueprint title block':true,'Blueprint ship name':'','Left column width (%)':50,'Top row height (%)':50,'Dimension Cage':true,'Ship dimensions':false,'Dimensions font size':12,'View Annotations':true,'Annotation font size':18,'Annotation color':'#b8e0ff','Leader line':true,'Arrow at reference point':true,'View Shapes':true,'Shape type':'circle','Shape size':SHAPE_DEFAULTS.size,'Border color':SHAPE_DEFAULTS.stroke,'Border width':SHAPE_DEFAULTS.strokeWidth,'Fill shape':SHAPE_DEFAULTS.fill,'Fill color':SHAPE_DEFAULTS.fillColor,'Fill opacity (%)':SHAPE_DEFAULTS.fillOpacity*100};
+  const defaults={'Blueprint views':'single','Model appearance':'lines','Blueprint page grid':true,'Blueprint title block':true,'Blueprint ship name':'','Left column width (%)':50,'Top row height (%)':50,'Dimension Cage':true,'Ship dimensions':false,'Dimensions font size':12,'View Annotations':true,'Annotation font size':18,'Annotation color':'#b8e0ff','Leader line':true,'Arrow at reference point':true,'Model outline':true,'View Shapes':true,'Shape type':'circle','Shape size':SHAPE_DEFAULTS.size,'Border color':SHAPE_DEFAULTS.stroke,'Border width':SHAPE_DEFAULTS.strokeWidth,'Fill shape':SHAPE_DEFAULTS.fill,'Fill color':SHAPE_DEFAULTS.fillColor,'Fill opacity (%)':SHAPE_DEFAULTS.fillOpacity*100,'Corner radius':SHAPE_DEFAULTS.cornerRadius};
   defaults['Coplanar angle tolerance (degrees)']=COPLANAR_DEFAULTS.angle;defaults['Acceptable gap (model units)']=COPLANAR_DEFAULTS.gap;
   function factoryValue(label,type){
     if(Object.hasOwn(defaults,label))return defaults[label];
@@ -91,13 +92,15 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   }
   const sheetControls=el('details');sheetControls.className='panel blueprint-sheet-controls';sheetControls.open=true;sheetControls.append(el('summary','Sheet'));controls.prepend(sheetControls);
   field(sheetControls,'Blueprint views','select',draft.blueprintLayout,value=>{draft.blueprintLayout=value;active=0;rebuildViews();},{choices:[['single','Single view'],['multi','Multi-view (4 views)']]});
-  field(sheetControls,'Model appearance','select',draft.blueprintStyle||'lines',value=>{draft.blueprintStyle=value;coplanarControls.hidden=value!=='coplanar';},{choices:[['lines','Line drawing'],['coplanar','Line drawing (coplanar)'],['shaded','Shaded model']]});
+  field(sheetControls,'Model appearance','select',draft.blueprintStyle||'lines',value=>{draft.blueprintStyle=value;coplanarControls.hidden=value!=='coplanar';outline.closest('label').hidden=value!=='shaded';},{choices:[['lines','Line drawing'],['coplanar','Line drawing (coplanar)'],['shaded','Shaded model']]});
   const coplanarControls=el('div');sheetControls.append(coplanarControls);coplanarControls.hidden=draft.blueprintStyle!=='coplanar';
   const tolerance=coplanarSettings(draft);
   const angle=field(coplanarControls,'Coplanar angle tolerance (degrees)','number',tolerance.angle,value=>draft.blueprintCoplanarAngle=value,{min:0,max:89.9,step:'any'});
   angle.title='Suppress seams between connected faces whose normals differ by 0 up to this angle. Acceptable gap can also merge closely matched slopes; set both tolerances to 0 for strict coplanarity.';
   const gap=field(coplanarControls,'Acceptable gap (model units)','number',tolerance.gap,value=>draft.blueprintCoplanarGap=value,{min:0,step:'any'});
   gap.title='Treat gaps and slope differences up to this distance as coplanar, even above the angle tolerance. Default: 0.00541 native model units, matching the thruster separation tolerance.';
+  const outline=field(sheetControls,'Model outline','checkbox',draft.blueprintOutline!==false,value=>draft.blueprintOutline=value);
+  outline.title='Draw the silhouette outline around the shaded model.';outline.closest('label').classList.add('blueprint-subfield');outline.closest('label').hidden=draft.blueprintStyle!=='shaded';
   field(sheetControls,'Blueprint page grid','checkbox',draft.pageGrid,value=>draft.pageGrid=value);
   field(sheetControls,'Blueprint title block','checkbox',draft.titleBlock,value=>draft.titleBlock=value);
   field(sheetControls,'Blueprint ship name','text',draft.shipName,value=>draft.shipName=value);
@@ -137,6 +140,8 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     const button=el('button',name);button.type='button';(name==='Move sheet'?sheetTools:modelTools).append(button);buttons[name]=button;
     button.onclick=()=>{if(name==='Frame All'){frameBlueprint(current());syncNavigation();update(true);}else{tool=name.toLowerCase();syncNavigation();}};
   }
+  const projection=el('button');projection.type='button';projection.className='blueprint-projection';projection.title='Swap the selected view between orthographic and perspective projection.';modelTools.append(projection);buttons.Projection=projection;
+  projection.onclick=()=>{current().projection=current().projection==='perspective'?'orthographic':'perspective';syncNavigation();update(true);};
   function saveCamera(view){current().orientation={yaw:view.yaw,pitch:view.pitch};current().rotation=view.roll*180/Math.PI;syncNavigation();update(true);}
   const updateCube=mountViewCube(cube,name=>{const view=blueprintCamera(camera(),current(),source);selectCubeView(view,name);saveCamera(view);},command=>{
     if(command.action==='home'){setCamera('isometric');current().rotation=0;frameBlueprint(current());}
@@ -146,7 +151,9 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
   });
   function syncNavigation(){
     buttons.Orbit.setAttribute('aria-pressed',String(tool==='orbit'));buttons.Pan.setAttribute('aria-pressed',String(tool==='pan'));
-    buttons['Move sheet'].setAttribute('aria-pressed',String(tool==='move sheet'));stage.style.cursor=tool==='pan'||tool==='move sheet'?'move':'grab';
+    buttons['Move sheet'].setAttribute('aria-pressed',String(tool==='move sheet'));
+    const perspective=current().projection==='perspective';buttons.Projection.textContent=perspective?'Perspective':'Orthographic';
+    buttons.Projection.setAttribute('aria-label',`Projection: ${perspective?'perspective':'orthographic'}. Switch to ${perspective?'orthographic':'perspective'}`);stage.style.cursor=tool==='pan'||tool==='move sheet'?'move':'grab';
     (multi()?settings.views:[settings.single]).forEach((view,i)=>{
       const fields=viewFields[i];if(!fields)return;
       fields.group.classList.toggle('blueprint-active-view',i===active);
@@ -193,10 +200,24 @@ export function openBlueprintDialog(options,{renderPreview,sourceView,preference
     setSheetZoom(sheetZoom*Math.exp(-event.deltaY*unit*.001),event);
   },{passive:false});
   stage.addEventListener('keydown',event=>{if(event.target!==stage)return;if(event.key==='Home'){event.preventDefault();buttons['Frame All'].click();}});
-  stage.addEventListener('contextmenu',event=>event.preventDefault());
+  // Right-click: actions for the annotation, leader or shape under the pointer,
+  // or Add entries on an empty part of a view. A right-drag (pan/orbit bindings) opens nothing.
+  let rightDown=null;
+  stage.addEventListener('pointerdown',event=>{if(event.button===2)rightDown={x:event.clientX,y:event.clientY};},true);
+  stage.addEventListener('contextmenu',event=>{
+    event.preventDefault();if(event.target.closest('.view-cube'))return;
+    if(rightDown&&Math.hypot(event.clientX-rightDown.x,event.clientY-rightDown.y)>4){rightDown=null;return;}rightDown=null;
+    let menu=annotations.contextMenu(event)??shapes.contextMenu(event);
+    if(!menu){
+      const index=panelAt(event);if(index<0)return;selectActive(index,false);
+      const p=panels()[index],rect=stage.getBoundingClientRect(),at={x:((event.clientX-rect.left)/rect.width*draft.width-p.x)/p.width,y:((event.clientY-rect.top)/rect.height*draft.height-p.y)/p.height};
+      menu={title:multi()?`View ${index+1}`:'View',items:[...annotations.addItems(index,at),null,...shapes.addItems(index,at)]};
+    }
+    showBlueprintMenu(dialog,event.clientX,event.clientY,menu.title,menu.items);
+  });
   const actions=el('div');actions.className='dialog-actions';const cancel=el('button','Cancel'),apply=el('button','Apply blueprint');cancel.type='button';apply.type='submit';actions.append(cancel,apply);
   body.append(controls,preview);form.append(body,actions);dialog.append(heading,form);
-  const close=()=>{if(closed)return;closed=true;resizeObserver.disconnect();clearTimeout(timer);controller?.abort();dialog.close();dialog.remove();onClose();};
+  const close=()=>{if(closed)return;closed=true;closeBlueprintMenu();shapes.cancelTransform();resizeObserver.disconnect();clearTimeout(timer);controller?.abort();dialog.close();dialog.remove();onClose();};
   cancel.onclick=close;dialog.addEventListener('cancel',event=>{event.preventDefault();if(fullscreen)setFullscreen(false);else close();});dialog.addEventListener('close',close);
   form.onsubmit=event=>{event.preventDefault();try{validateBlueprintSettings(draft);if(multi())blueprintPanels(draft);onApply(structuredClone(draft));close();}catch(error){status.textContent=error.message;}};
   function update(interactive=false){
